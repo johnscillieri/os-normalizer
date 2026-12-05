@@ -116,3 +116,17 @@ def update_confidence(p: OSData, precision: PrecisionLevel | str) -> None:
         PrecisionLevel.PRODUCT: 0.60,
     }
     p.confidence = max(p.confidence, boost_map.get(level, 0.5))
+
+
+# Confidence ceiling for results inferred from rules rather than matched in the data tables.
+INFERRED_CONFIDENCE_CAP = 0.65
+
+
+def mark_inferred(p: OSData, field: str, reason: str) -> None:
+    """Record that ``field`` was inferred (not found in the data tables) and cap confidence.
+
+    Call after the parser's final confidence update.
+    """
+    inferred = p.evidence.setdefault("inferred", {})
+    inferred[field] = reason
+    p.confidence = min(p.confidence, INFERRED_CONFIDENCE_CAP)

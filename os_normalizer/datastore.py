@@ -105,6 +105,8 @@ class Tables:
     windows_cpe_products: dict[str, str]
     # lowercased marketing channels of NT 10+ client releases (e.g. "24h2")
     windows_channels: frozenset[str]
+    # NT 10.0 client builds at/above this are Windows 11 even when not listed
+    windows11_min_build: int
     # darwin major -> ("macOS", version, codename)
     macos_darwin: dict[int, tuple[str, str, str]]
     # lowercased codename/alias -> "macOS <version>"
@@ -159,6 +161,7 @@ def tables() -> Tables:
         windows_product_defaults=defaults,
         windows_cpe_products={p["name"].lower(): p["cpe"] for p in products if p.get("cpe")},
         windows_channels=channels,
+        windows11_min_build=int(win.get("windows11_min_build", 22000)),
         macos_darwin=darwin,
         macos_aliases=aliases,
         distros=distros,

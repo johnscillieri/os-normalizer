@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import extract_arch_from_text, update_confidence
+from os_normalizer.helpers import extract_arch_from_text, mark_inferred, update_confidence
 
 if TYPE_CHECKING:
     from os_normalizer.models import OSData
@@ -59,6 +59,9 @@ class VersionState:
     patch: int | None = None
     channel: str | None = None
     explicit: bool = False
+    # Why the product was inferred from rules rather than matched in the data, if it was.
+    inferred: str | None = None
+    inferred_product: str | None = None
 
 
 def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
@@ -83,6 +86,9 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
 
     if defaults is None and not state.explicit:
         p.kernel_name = None
+
+    if state.inferred and p.product and p.product == state.inferred_product:
+        mark_inferred(p, "product", state.inferred)
 
     return p
 
@@ -143,8 +149,17 @@ def _apply_build_context(state: VersionState, product: str | None, server_hint: 
         return product, server_hint
 
     product_from_build, channel, is_server_build = _lookup_build(build_num, server_hint)
+    inferred = None
+    if product_from_build is None:
+        product_from_build, inferred = _infer_from_build(build_num, server_hint, state)
+        is_server_build = bool(product_from_build and product_from_build.startswith("Windows Server"))
+    if product_from_build and inferred and product:
+        # A product named in the text beats a rule-based guess.
+        product_from_build = None
     if product_from_build and (not product or _build_inference_should_replace(product, product_from_build)):
         product = product_from_build
+        if inferred:
+            state.inferred, state.inferred_product = inferred, product
     if is_server_build:
         server_hint = True
     state.channel = channel
@@ -247,6 +262,9 @@ def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | 
     t = datastore.tables()
     if server_hint:
         tables_to_try.extend(t.windows_server_builds)
+        if t.windows_server_builds and build_num > t.windows_server_builds[-1][1]:
+            # Newer than any known server release: don't mislabel it as a client build.
+            return candidate
     tables_to_try.extend(t.windows_client_builds)
     for start, end, prod, channel in tables_to_try:
         if start <= build_num <= end:
@@ -254,6 +272,24 @@ def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | 
             candidate = (prod, channel, is_server)
             break
     return candidate
+
+
+def _infer_from_build(build_num: int, server_hint: bool, state: VersionState) -> tuple[str | None, str | None]:
+    """Guess the product for an NT 10.0 build that isn't in the build tables.
+
+    Returns (product, reason) or (None, None). Newer-than-known server builds map to the
+    newest known Server release; client builds at/above the Windows 11 threshold to Windows 11.
+    """
+    if state.nt_major is not None and state.nt_major != 10:  # noqa: PLR2004
+        return None, None
+    t = datastore.tables()
+    if server_hint and t.windows_server_builds:
+        _start, newest_end, newest, _ch = t.windows_server_builds[-1]
+        if build_num > newest_end:
+            return newest, f"build {build_num} is newer than the newest known server build ({newest_end})"
+    if not server_hint and build_num >= t.windows11_min_build:
+        return "Windows 11", f"build {build_num} is not in the build table; NT 10.0 builds >= {t.windows11_min_build} are Windows 11"
+    return None, None
 
 
 def _build_inference_should_replace(existing: str, inferred: str) -> bool:
