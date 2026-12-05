@@ -435,3 +435,137 @@ def test_real_sysdescr(text, build, patch, kernel, model, series, precision, os_
     assert r.evidence.get("series") == series
     assert r.precision == precision
     assert r.os_key == os_key
+
+
+# Live SNMP sysDescr values from Shodan (snmp.description of "Huawei Versatile Routing Platform" banners on
+# port 161, pulled 2026-12-05; issue #31). Banner text only: no IPs, hostnames or locations. One example per
+# format; the full set was 649 banners / 184 unique strings.
+# Fields: text, version_build, kernel_version, hw_model, evidence["series"], evidence["patch"], os_key
+LIVE_SYSDESCR_CASES = [
+    # NE40E&80E series (126 banners)
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP (R) software, Version 5.160 (NE40E&80E V600R008C10SPC300)\r\nCopyright (C) 2000-2014 Huawei Technologies Co., Ltd.\r\nHUAWEI NE40E',
+        'V600R008C10SPC300', '5.160', 'NE40E', 'NE40E&80E', None,
+        'cpe:2.3:o:huawei:ne40e_firmware:v600r008c10spc300:*:*:*:*:*:*:*',
+    ),
+    # NetEngine 8000, the most common banner
+    (
+        'Huawei Versatile Routing Platform Software \r\nVRP (R) software, Version 8.240 (NetEngine 8000 V800R024C00SPC500) \r\nCopyright (C) 2012-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI NetEngine 8000 M14',
+        'V800R024C00SPC500', '8.240', 'NetEngine 8000 M14', 'NetEngine 8000', None,
+        'cpe:2.3:o:huawei:netengine_8000_firmware:v800r024c00spc500:*:*:*:*:*:*:*',
+    ),
+    # series after version, no parentheses
+    (
+        'Huawei Versatile Routing Platform Software\r\nSoftware Version: VRP (R) Software, Version 5.170 USG6500 V500R001C60SPC500\r\nCopyright (C) 2014-2018 Huawei Technologies Co., Ltd.',
+        'V500R001C60SPC500', '5.170', 'USG6500', 'USG6500', None,
+        'cpe:2.3:o:huawei:usg6500_firmware:v500r001c60spc500:*:*:*:*:*:*:*',
+    ),
+    # same, older USG wording
+    (
+        'Huawei Versatile Routing Platform \r\nSoftware Version: VRP (R) software, Version 5.30 USG2110-F V300R001C00SPC100 \r\nCopyright (C) 2008-2012 Huawei Technologies Co., Ltd.',
+        'V300R001C00SPC100', '5.30', 'USG2110-F', 'USG2110-F', None,
+        'cpe:2.3:o:huawei:usg2100_firmware:v300r001c00spc100:*:*:*:*:*:*:*',
+    ),
+    # series with a space
+    (
+        'Huawei Versatile Routing Platform Software\r\nSoftware Version: VRP (R) Software, Version 3.30 Eudemon 1000E V100R002C01SPC200\r\nCopyright (C) 2008-2010 Huawei Technologies Co., Ltd.',
+        'V100R002C01SPC200', '3.30', 'Eudemon 1000E', 'Eudemon 1000E', None,
+        'cpe:2.3:o:huawei:eudemon1000e_firmware:v100r002c01spc200:*:*:*:*:*:*:*',
+    ),
+    # SBC series and a 'Patch:' line
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP (R) Software, Version 5.30(SBC V200R007C01SPC180)\r\nCopyright (c) 2002-2008 HUAWEI TECH CO., LTD.\r\n\r\nPatch: V200R007C01SPH192',
+        'V200R007C01SPC180', '5.30', 'SBC', 'SBC', 'V200R007C01SPH192',
+        'cpe:2.3:o:huawei:sbc_firmware:v200r007c01spc180:*:*:*:*:*:*:*',
+    ),
+    # ME60 series
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP (R) software, Version 5.160 (ME60 V600R007C00SPC600)\r\nCopyright (C) 2000-2014 Huawei Technologies Co., Ltd.\r\nMultiserviceEngine 60-X8',
+        'V600R007C00SPC600', '5.160', 'ME60', 'ME60', None,
+        'cpe:2.3:o:huawei:me60_firmware:v600r007c00spc600:*:*:*:*:*:*:*',
+    ),
+    # ASG series
+    (
+        'HUAWEI Versatile Routing Platform \r\nSoftware Version: VRP (R) software, Version 5.30 ASG2100 V100R001C10SPC200 \r\nCopyright (C) 2012-2016 Huawei Technologies Co., Ltd.',
+        'V100R001C10SPC200', '5.30', 'ASG2100', 'ASG2100', None,
+        'cpe:2.3:o:huawei:asg2100_firmware:v100r001c10spc200:*:*:*:*:*:*:*',
+    ),
+    # MA5200G series
+    (
+        'Quidway MA5200G-8\r\nHuawei Versatile Routing Platform Software\r\nVRP (R) software, Version 5.30 (MA5200G V300R003C01B085)\r\nCopyright (C) 2000-2008 Huawei Technologies Co., Ltd',
+        'V300R003C01B085', '5.30', 'MA5200G-8', 'MA5200G', None,
+        'cpe:2.3:o:huawei:ma5200g_firmware:v300r003c01b085:*:*:*:*:*:*:*',
+    ),
+    # ATN series
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP (R) software, Version 5.160 (ATN V200R005C10SPC100)\r\nCopyright (C) 2014-2015 Huawei Technologies Co., Ltd.\r\nATN910B',
+        'V200R005C10SPC100', '5.160', 'ATN910B', 'ATN', None,
+        'cpe:2.3:o:huawei:atn_firmware:v200r005c10spc100:*:*:*:*:*:*:*',
+    ),
+    # glued series and version
+    (
+        'Huawei Versatile Routing Platform \r\nSoftware Version: VRP (R) software, Version 5.30(SVN5560V200R001C01) \r\nCopyright (C) 2008-2012 Huawei Technologies Co., Ltd',
+        'V200R001C01', '5.30', 'SVN5560', 'SVN5560', None,
+        'cpe:2.3:o:huawei:svn5560_firmware:v200r001c01:*:*:*:*:*:*:*',
+    ),
+    # Quidway model prefix
+    (
+        'Quidway S9303\r\nHuawei Versatile Routing Platform Software\r\nVRP (R) Software, Version 5.170 (S9300 V200R010C00SPC600)\r\nCopyright (c) 2000-2016 Huawei Technologies Co., Ltd',
+        'V200R010C00SPC600', '5.170', 'S9303', 'S9300', None,
+        'cpe:2.3:o:huawei:s9300_firmware:v200r010c00spc600:*:*:*:*:*:*:*',
+    ),
+    # '+' in the series
+    (
+        'Huawei AR207G-HSPA+7 Huawei Versatile Routing Platform Software  VRP (R) software,Version 5.160 (AR207G-HSPA+7 V200R007C00SPC900) Copyright (C) 2011-2016 Huawei Technologies Co., Ltd',
+        'V200R007C00SPC900', '5.160', 'AR207G-HSPA+7', 'AR207G-HSPA+7', None,
+        'cpe:2.3:o:huawei:ar200_firmware:v200r007c00spc900:*:*:*:*:*:*:*',
+    ),
+    # old VRP 5.20 banner
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP Software Version 5.20, Release 2207P02\r\nQuidway Series Router AR29-21\r\nCopyright(c) 1998-2010 Huawei Technologies Co., Ltd.',
+        None, '5.20', 'AR29-21', None, None,
+        'cpe:2.3:o:huawei:ar29_firmware:*:*:*:*:*:*:*:*',
+    ),
+    # old VRP 3.10 banner
+    (
+        'Huawei Versatile Routing Platform Software, Software Version 3.10, Release 2107\r\nQuidway S2008TP-MI\r\nCopyright (c) 1998-2008 Huawei Technologies Co.,Ltd. All rights reserved.',
+        None, '3.10', 'S2008TP-MI', None, None,
+        'cpe:2.3:o:huawei:s2008tp_firmware:*:*:*:*:*:*:*:*',
+    ),
+    # old VRP 3.10 banner, Product Version line
+    (
+        'Huawei Versatile Routing Platform Software Version 3.10\r\nQuidway S3552F Product Version 0020\r\nCopyright (c) 2000-2004 By HUAWEI TECH CO., LTD.\r\nCompiled Sep 14 2005 16:37:14, RELEASE SOFTWARE',
+        None, '3.10', 'S3552F', None, None,
+        'cpe:2.3:o:huawei:s3552f_firmware:*:*:*:*:*:*:*:*',
+    ),
+    # no series or version string
+    (
+        'Huawei Versatile Routing Platform Software\r\nVRP E-200 Software Version V200R001B01D036SP02 Software.\r\nCopyright (c) 2002-2004 By 8060 Team Beijing Institute HuaWei Tech, Inc.\r\nCompiled May 27 2006 12:37:15 By E-200 GROUP',
+        'V200R001B01D036SP02', None, None, None, None,
+        'cpe:2.3:o:huawei:vrp:v200r001b01d036sp02:*:*:*:*:*:*:*',
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "build", "kernel", "model", "series", "patch", "os_key"),
+    LIVE_SYSDESCR_CASES,
+    ids=[f"live_{i:02d}" for i in range(len(LIVE_SYSDESCR_CASES))],
+)
+def test_live_sysdescr(text, build, kernel, model, series, patch, os_key):
+    r = normalize_os(text)
+    assert r.vendor == "Huawei"
+    assert r.product == "VRP"
+    assert r.version_build == build
+    assert r.kernel_version == kernel
+    assert r.hw_model == model
+    assert r.evidence.get("series") == series
+    assert r.evidence.get("patch") == patch
+    assert r.os_key == os_key
+
+
+def test_series_that_is_just_a_prefix():
+    series = tables().huawei_series
+    assert _huawei_candidates("SBC", series) == ["sbc"]
+    assert _huawei_candidates("Eudemon", series) == ["eudemon"]
+    assert _huawei_candidates("Secoway", series) == []  # starts with "S" but isn't a series

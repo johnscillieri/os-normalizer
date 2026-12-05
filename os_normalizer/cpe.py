@@ -341,6 +341,8 @@ def _huawei_candidates(model: str | None, series: tuple[tuple[str, str], ...]) -
     upper = model.upper().replace(" ", "")  # "NetEngine 8000" -> NETENGINE8000
     found = None
     for prefix, cpe in series:  # longest prefix first
+        if upper == prefix.upper():
+            return [cpe.rstrip("_")]  # the series is just the prefix: "SBC", "ATN"
         m = re.match(rf"{re.escape(prefix.upper())}(\d+)([A-Z]*\d*)", upper)
         if m:
             found = (cpe, m)
