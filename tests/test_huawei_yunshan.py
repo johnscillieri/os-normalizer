@@ -18,13 +18,13 @@ YUNSHAN_LIVE_CASES = [
     (
         'Huawei YunShan OS \r\nVersion 1.24.0.1 (Eudemon V600R024C00SPC100) \r\nCopyright (C) 2021-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8',
         'V600R024C00SPC100', '1.24.0.1', 'Eudemon9000E-X8', 'Eudemon',
-        'cpe:2.3:o:huawei:eudemon_firmware:v600r024c00spc100:*:*:*:*:*:*:*',
+        'cpe:2.3:o:huawei:eudemon9000e_firmware:v600r024c00spc100:*:*:*:*:*:*:*',
     ),
     # 3 banners
     (
         'Huawei YunShan OS \r\nVersion 1.25.0.1 (Eudemon V600R025C00SPC100) \r\nCopyright (C) 2021-2025 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8',
         'V600R025C00SPC100', '1.25.0.1', 'Eudemon9000E-X8', 'Eudemon',
-        'cpe:2.3:o:huawei:eudemon_firmware:v600r025c00spc100:*:*:*:*:*:*:*',
+        'cpe:2.3:o:huawei:eudemon9000e_firmware:v600r025c00spc100:*:*:*:*:*:*:*',
     ),
     # 1 banner
     (

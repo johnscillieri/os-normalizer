@@ -500,7 +500,7 @@ LIVE_SYSDESCR_CASES = [
     (
         'Huawei Versatile Routing Platform Software\r\nVRP (R) software, Version 5.160 (ATN V200R005C10SPC100)\r\nCopyright (C) 2014-2015 Huawei Technologies Co., Ltd.\r\nATN910B',
         'V200R005C10SPC100', '5.160', 'ATN910B', 'ATN', None,
-        'cpe:2.3:o:huawei:atn_firmware:v200r005c10spc100:*:*:*:*:*:*:*',
+        'cpe:2.3:o:huawei:atn910b_firmware:v200r005c10spc100:*:*:*:*:*:*:*',
     ),
     # glued series and version
     (
