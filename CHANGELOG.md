@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
-## Unreleased
+## `v0.8.0` — [2026-12-05]
 
 ### Added
 
