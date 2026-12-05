@@ -16,30 +16,32 @@ def _clean(monkeypatch):
     datastore.reset()
 
 
-NEW_BUILD = {"windows": {"client_builds": [{"start": 26300, "end": 26399, "product": "Windows 11", "channel": "26H2"}]}}
+# A build beyond the packaged data, with a channel name the data doesn't use.
+B = max(end for _s, end, _p, _c in datastore.tables().windows_client_builds) + 500
+NEW_BUILD = {"windows": {"client_builds": [{"start": B, "product": "Windows 11", "channel": "99H9"}]}}
 
 
 def test_dict_override_adds_windows_build():
-    assert "inferred" in normalize_os("Windows NT 10.0 build 26300").evidence
+    assert "inferred" in normalize_os(f"Windows NT 10.0 build {B}").evidence
     load_overrides(NEW_BUILD)
-    r = normalize_os("Windows NT 10.0 build 26300")
-    assert r.kernel_version == "26H2"
+    r = normalize_os(f"Windows NT 10.0 build {B}")
+    assert r.kernel_version == "99H9"
     assert "inferred" not in r.evidence
-    assert r.os_key.split(":")[4] == "windows_11_26h2"  # new channel flows into CPE
+    assert r.os_key.split(":")[4] == "windows_11_99h9"  # new channel flows into CPE
 
 
 def test_clear_overrides_restores_packaged_data():
     load_overrides(NEW_BUILD)
     clear_overrides()
-    assert normalize_os("Windows NT 10.0 build 26300").kernel_version != "26H2"
+    assert normalize_os(f"Windows NT 10.0 build {B}").kernel_version != "99H9"
 
 
 def test_toml_file_override_updates_existing_row(tmp_path):
     f = tmp_path / "data.toml"
-    f.write_text('[[apple.macos]]\ndarwin = 26\nversion = "27"\ncodename = "Example"\n', encoding="utf-8")
+    f.write_text('[[apple.macos]]\ndarwin = 40\nversion = "41"\ncodename = "Example"\n', encoding="utf-8")
     load_overrides(f)
-    r = normalize_os("Darwin 26.0.0 arm64")
-    assert (r.version_major, r.codename) == (27, "Example")
+    r = normalize_os("Darwin 40.0.0 arm64")
+    assert (r.version_major, r.codename) == (41, "Example")
     assert "inferred" not in r.evidence
 
 
@@ -62,9 +64,9 @@ def test_env_var_layer(tmp_path, monkeypatch):
 
 
 def test_later_layers_win():
-    load_overrides({"windows": {"client_builds": [{"start": 26300, "product": "Windows 11", "channel": "A"}]}})
-    load_overrides({"windows": {"client_builds": [{"start": 26300, "channel": "B"}]}})
-    assert normalize_os("Windows NT 10.0 build 26300").kernel_version == "B"
+    load_overrides({"windows": {"client_builds": [{"start": B, "product": "Windows 11", "channel": "A"}]}})
+    load_overrides({"windows": {"client_builds": [{"start": B, "channel": "B"}]}})
+    assert normalize_os(f"Windows NT 10.0 build {B}").kernel_version == "B"
 
 
 def test_unknown_override_section_rejected():
