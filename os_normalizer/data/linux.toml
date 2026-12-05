@@ -3,7 +3,8 @@
 # name: product name (os-release NAME) used when the distro is found in free text.
 # aliases: lowercase names that identify the distro in free text (longest match wins).
 # codenames: version -> codename, used when the input doesn't give one.
-# vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format.
+# vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format
+# (strategy omitted: generic major.minor). An os-release CPE_NAME, when present, overrides the tokens.
 [[distros]]
 id = "ubuntu"
 name = "Ubuntu"
@@ -39,18 +40,24 @@ id = "centos"
 name = "CentOS Linux"
 aliases = ["centos stream", "centos linux", "centos"]
 vendor = "Red Hat"
+cpe_vendor = "centos"
+cpe_product = "centos"
 
 [[distros]]
 id = "rocky"
 name = "Rocky Linux"
 aliases = ["rocky linux"]
 vendor = "Rocky"
+cpe_vendor = "rocky"
+cpe_product = "rocky"
 
 [[distros]]
 id = "almalinux"
 name = "AlmaLinux"
 aliases = ["almalinux", "alma linux"]
 vendor = "AlmaLinux"
+cpe_vendor = "almalinux"
+cpe_product = "almalinux"
 
 [[distros]]
 id = "fedora"
@@ -95,18 +102,24 @@ id = "arch"
 name = "Arch Linux"
 aliases = ["arch linux"]
 vendor = "Arch"
+cpe_vendor = "archlinux"
+cpe_product = "arch_linux"
 
 [[distros]]
 id = "ol"
 name = "Oracle Linux Server"
 aliases = ["oracle linux"]
 vendor = "Oracle"
+cpe_vendor = "oracle"
+cpe_product = "linux"
 
 [[distros]]
 id = "alpine"
 name = "Alpine Linux"
 aliases = ["alpine linux"]
 vendor = "Alpine"
+cpe_vendor = "alpinelinux"
+cpe_product = "alpine_linux"
 
 [meta]
 generated_at = "2026-12-05"
