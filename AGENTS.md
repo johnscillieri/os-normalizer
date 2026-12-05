@@ -19,6 +19,22 @@
    output to the user, and note it on the issue, so the user can review whether the test or the
    code is wrong.
 6. Work on a branch, reference issues in commit messages (`Refs #n` / `Closes #n`), and open a PR.
+7. **Work in your own git worktree.** Several agents work in this repo at once, so never edit files,
+   switch branches, commit, or run tests in the main checkout (`~/workspace/os_normalizer`).
+   Before your first change, make a worktree on a new branch from the latest `main`, and do
+   everything inside it:
+
+   ```sh
+   git fetch origin
+   git worktree add -b <branch> ~/.herdr/worktrees/os_normalizer/<branch> origin/main
+   cd ~/.herdr/worktrees/os_normalizer/<branch>
+   ```
+
+   Agents started by the Herdr Issues panel already start in one (`issue-<n>`); stay in it. To
+   continue earlier work, check out its existing branch in your worktree instead of creating a new
+   one. When the work has landed, leave the worktree (`cd` out of it) and run
+   `git worktree remove <path>`; keep the branch until its PR is merged. Never remove another
+   agent's worktree, and never use `--force` on one that has uncommitted changes.
 
 ## Issue labels (agent hand-off)
 
