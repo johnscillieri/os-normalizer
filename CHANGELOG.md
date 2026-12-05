@@ -3,7 +3,35 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
-## `v0.5.1` — [Unreleased]
+## `v0.6.0` — [2026-12-05]
+
+### Added
+
+- OS release knowledge (Windows builds/products, macOS Darwin map, Linux distros, CPE tokens) now lives in packaged data files, `os_normalizer/data/*.toml`, instead of code (#3).
+- Runtime data overrides: `load_overrides()` / `clear_overrides()` and the `OS_NORMALIZER_DATA` environment variable add or replace data without a new release. No network access at runtime (#10).
+- Newer releases: Windows 11 25H2, 26H1 and 26H2, macOS 27 "Golden Gate", Ubuntu 26.04–27.04 and Debian 15 (#4, #12).
+- Windows Server 2025 is detected by name, and `Windows Server <year>` / `Windows 12+` names work as a generic fallback (#5).
+- Linux distro, version and codename are read from free text when os-release data is absent (#8).
+- When nothing else names the distro, a kernel release tag picks it: `el9` → RHEL 9, `fc40` → Fedora 40, `amzn2023` → Amazon Linux 2023. Confidence is capped at 0.65, and the result is marked with `evidence["distro_source"] = "kernel_tag"` (#8).
+- macOS versions are derived from the Darwin major when it isn't in the data: Darwin 5–18 map to Mac OS X 10.1–10.14, and Darwin 26+ to future macOS versions (#6).
+- `scripts/update_data.py` and a monthly GitHub Action refresh the data files and open a PR (#12).
+
+### Changed
+
+- Results guessed by rule rather than found in the data are marked in `evidence["inferred"]`, with confidence capped at 0.65.
+- Unknown NT 10.0 builds ≥ 22000 are inferred as Windows 11, and newer Server builds stay Server (#4).
+- An os-release `CPE_NAME` wins over the generated CPE when present (#9).
+- Windows results fill in the version from the kernel version or the build the product implies. For example, `Windows Server 2016 10.0.20348` is now Windows Server 2022, the OS that build belongs to (#13).
+
+### Fixed
+
+- iOS and Android browser user agents ("like Mac OS X") are no longer classified as macOS, Linux or network gear, and underscore versions are parsed (#7).
+- CPE tokens for Rocky, AlmaLinux, CentOS, Oracle, Alpine, Arch, Windows Server 2025/2003 and the new Windows channels, and tokens no longer contain escaped spaces (#9).
+- `Win7 SP1` and other Windows product names with an `SP<n>` suffix map to the right CPE product, `windows_7`, instead of the generic `windows` (#19).
+- Windows ME and Windows 98 get explicit `windows_me` / `windows_98` CPE tokens and keep their full version (#20).
+- Codename matching prefers the longest name, so "Mountain Lion" is no longer read as "Lion" (#6).
+
+## `v0.5.1` — [2025-11-10]
 
 - Added BSD parser support for `/etc/os-release` blobs (FreeBSD, OpenBSD, NetBSD) plus fixtures that lock codename/channel/distro handling.
 - Normalized the hyphenated `x86-64` architecture alias to `x86_64` and added regression coverage in the Linux suite.
