@@ -59,7 +59,7 @@ SOLARIS_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "solaris"},
-            os_key="cpe:2.3:o:oracle:solaris:10:150400-64:*:*:*:*:*:sparc:*",
+            os_key="cpe:2.3:o:oracle:solaris:10:150400-64:*:*:*:*:sparc:*",
         ),
     ),
 ]
@@ -69,3 +69,6 @@ SOLARIS_CASES = [
 def test_solaris_normalization(text: str, data: dict | None, expected: OSData) -> None:
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key

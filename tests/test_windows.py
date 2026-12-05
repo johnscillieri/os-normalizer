@@ -123,7 +123,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "10.0"},
-            os_key="cpe:2.3:o:microsoft:windows_10_1803:10.0.17134:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_10_1803:10.0.17134.81:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -143,7 +143,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "5.2"},
-            os_key="cpe:2.3:o:microsoft:windows:5.2.3790:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2003:5.2.3790:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -162,7 +162,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "6.1"},
-            os_key="cpe:2.3:o:microsoft:windows:6.1.7601:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -200,7 +200,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_11:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_11:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -219,7 +219,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows:*:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -237,7 +237,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_10:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -275,7 +275,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_server_2019:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2019:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -295,7 +295,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_7:*:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -315,7 +315,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "6.1"},
-            os_key="cpe:2.3:o:microsoft:windows_7:*:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -374,7 +374,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "5.2"},
-            os_key="cpe:2.3:o:microsoft:windows:5.2.3790:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2003:5.2.3790:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -472,7 +472,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_server_2016:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2016:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -490,7 +490,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_11:*:*:*:*:*:*:arm64:*",
+            os_key="cpe:2.3:o:microsoft:windows_11:10.0:*:*:*:*:*:arm64:*",
         ),
     ),
     (
@@ -510,7 +510,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "5.0"},
-            os_key="cpe:2.3:o:microsoft:windows:5.0.2195:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_2000:5.0.2195:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -550,7 +550,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows:3000:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_me:4.90.3000:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -570,7 +570,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows:1998:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_98:4.10.1998:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -688,7 +688,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_11:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_11:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -706,7 +706,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_11:*:*:*:*:*:*:arm64:*",
+            os_key="cpe:2.3:o:microsoft:windows_11:10.0:*:*:*:*:*:arm64:*",
         ),
     ),
     (
@@ -724,7 +724,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_10:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -742,7 +742,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_10:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -760,7 +760,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_server_2022:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2022:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -778,7 +778,7 @@ WINDOWS_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_server_2019:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2019:10.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -798,7 +798,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_server_2012_r2:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2012_r2:6.3.9600:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -858,7 +858,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "6.1"},
-            os_key="cpe:2.3:o:microsoft:windows:6.1.7601:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -1038,7 +1038,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "10.0"},
-            os_key="cpe:2.3:o:microsoft:windows:10.0.26100:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2025:10.0.26100:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -1057,7 +1057,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "6.1"},
-            os_key="cpe:2.3:o:microsoft:windows:6.1.7601:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -1295,7 +1295,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "10.0"},
-            os_key="cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -1315,7 +1315,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows:*:*:*:*:*:*:x86:*",
+            os_key="cpe:2.3:o:microsoft:windows_7:6.1.7601:*:*:*:*:*:x86:*",
         ),
     ),
     (
@@ -1335,7 +1335,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows"},
-            os_key="cpe:2.3:o:microsoft:windows_8.1:*:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_8.1:6.3.9600:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -1353,7 +1353,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "10.0"},
-            os_key="cpe:2.3:o:microsoft:windows_11_23h2:10.0.20348:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_server_2022:10.0.20348:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -1371,7 +1371,7 @@ WINDOWS_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "windows", "nt_version": "10.0"},
-            os_key="cpe:2.3:o:microsoft:windows_10_22h2:10.0.19045:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:microsoft:windows_10_22h2:10.0.19045:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -1395,3 +1395,6 @@ def test_windows_normalize_os(text: str, data: dict | None, expected: OSData) ->
     """Ensure windows inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key

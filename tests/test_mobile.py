@@ -128,7 +128,7 @@ MOBILE_OSDATA_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "harmonyos"},
-            os_key="cpe:2.3:o:huawei:harmonyos:5.0.0:107:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:huawei:harmonyos:5.0.0:107:*:*:*:*:*:*",
         ),
     ),
 ]
@@ -139,3 +139,6 @@ def test_mobile_normalize_os(text: str, data: dict | None, expected: OSData) -> 
     """Ensure mobile inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key
