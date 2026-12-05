@@ -2,7 +2,7 @@
 
 import pytest
 
-from os_normalizer import normalize_os
+from os_normalizer import datastore, normalize_os
 from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
 from os_normalizer.parsers.macos import version_for_darwin
 
@@ -26,12 +26,19 @@ def test_mojave_from_darwin_18():
 
 
 def test_future_darwin_is_inferred():
-    r = normalize_os("Darwin 26.0.0 arm64")
-    assert r.version_major == 27
+    darwin = max(datastore.tables().macos_darwin) + 5  # beyond the data, however current it is
+    r = normalize_os(f"Darwin {darwin}.0.0 arm64")
+    assert r.version_major == darwin + 1
     assert r.codename is None
-    assert "Darwin 26" in r.evidence["inferred"]["version"]
+    assert f"Darwin {darwin}" in r.evidence["inferred"]["version"]
     assert r.confidence <= INFERRED_CONFIDENCE_CAP
-    assert r.os_key == "cpe:2.3:o:apple:macos:27.0:*:*:*:*:*:arm64:*"
+    assert r.os_key == f"cpe:2.3:o:apple:macos:{darwin + 1}.0:*:*:*:*:*:arm64:*"
+
+
+def test_darwin_26_is_macos_27_from_data():
+    r = normalize_os("Darwin 26.0.0 arm64")
+    assert (r.version_major, r.codename) == (27, "Golden Gate")
+    assert "inferred" not in r.evidence
 
 
 @pytest.mark.parametrize(

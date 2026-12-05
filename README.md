@@ -99,9 +99,9 @@ Version knowledge (Windows builds and products, macOS Darwin versions and codena
 distribution names, codenames and CPE tokens) lives in TOML files shipped with the package:
 `os_normalizer/data/windows.toml`, `apple.toml`, and `linux.toml`.
 
-Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds
-and `Windows Server <year>` / `Windows 1N` names map to the expected product and are flagged in
-`evidence["inferred"]`.
+Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds,
+`Windows Server <year>` / `Windows 1N` names, and Darwin versions map to the expected product/version
+and are flagged in `evidence["inferred"]`.
 
 To teach the library about a release before a new version of the package ships, layer your own
 data over the packaged files. Use the same keys, nested under the file name:
