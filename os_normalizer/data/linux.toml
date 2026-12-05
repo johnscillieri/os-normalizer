@@ -9,7 +9,7 @@
 id = "ubuntu"
 name = "Ubuntu"
 aliases = ["ubuntu"]
-codenames = { "14.04" = "trusty", "16.04" = "xenial", "18.04" = "bionic", "20.04" = "focal", "22.04" = "jammy", "24.04" = "noble", "24.10" = "oracular", "25.04" = "plucky", "25.10" = "questing" }
+codenames = { "14.04" = "trusty", "16.04" = "xenial", "18.04" = "bionic", "20.04" = "focal", "22.04" = "jammy", "24.04" = "noble", "24.10" = "oracular", "25.04" = "plucky", "25.10" = "questing", "26.04" = "resolute", "26.10" = "stonking", "27.04" = "tenacious" }
 vendor = "Canonical"
 cpe_vendor = "canonical"
 cpe_product = "ubuntu_linux"
@@ -19,7 +19,7 @@ cpe_strategy = "ubuntu"
 id = "debian"
 name = "Debian GNU/Linux"
 aliases = ["debian gnu/linux", "debian"]
-codenames = { "9" = "stretch", "10" = "buster", "11" = "bullseye", "12" = "bookworm", "13" = "trixie", "14" = "forky" }
+codenames = { "9" = "stretch", "10" = "buster", "11" = "bullseye", "12" = "bookworm", "13" = "trixie", "14" = "forky", "15" = "duke" }
 vendor = "Debian"
 cpe_vendor = "debian"
 cpe_product = "debian_linux"
