@@ -7,6 +7,8 @@ is out of scope; instead we provide a curated mapping for popular OSes.
 
 from __future__ import annotations
 
+import re
+
 from typing import TYPE_CHECKING
 
 from os_normalizer import datastore
@@ -55,7 +57,7 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
     if family == OSFamily.WINDOWS:
         vtok = "microsoft"
         prod_map = datastore.tables().windows_cpe_products
-        base = prod_map.get(product, "windows")
+        base = prod_map.get(product) or _windows_slug(product)
         if base in ("windows_10", "windows_11"):
             token = _windows_channel_token(p)
             if token:
@@ -250,6 +252,16 @@ def _fmt_version(p: OSData, strategy: str) -> tuple[str, str, str]:
     else:
         ver = "*"
     return ver, "*", "*"
+
+
+_WINDOWS_NAME_RE = re.compile(r"^windows(?: server)? \d+(?: r2)?$")
+
+
+def _windows_slug(product: str) -> str:
+    """CPE token for a Windows name not in the data file ('windows server 2031' -> 'windows_server_2031')."""
+    if _WINDOWS_NAME_RE.match(product):
+        return product.replace(" ", "_")
+    return "windows"
 
 
 def _windows_channel_token(p: OSData) -> str | None:

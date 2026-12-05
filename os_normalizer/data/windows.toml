@@ -135,6 +135,7 @@ kernel = "4.10"
 name = "Windows Server 2025"
 aliases = ["windows server 2025", "windows 2025", "win2k25", "win2025"]
 nt = "10.0"
+cpe = "windows_server_2025"
 
 [[products]]
 name = "Windows Server 2022"
@@ -192,6 +193,7 @@ aliases = ["windows server 2003", "windows 2003", "win2k3", "win2003"]
 nt = "5.2"
 build = "3790"
 kernel = "5.2"
+cpe = "windows_server_2003"
 
 [[products]]
 name = "Windows Server 2000"
