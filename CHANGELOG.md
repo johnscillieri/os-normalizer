@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
+## Unreleased
+
+### Added
+
+- Huawei YunShan OS (VRP's successor) is recognized (#27). Its banners used to be reported as `product="VRP"` with no platform version. Now:
+  - `product="YunShan OS"`, `kernel_name="yunshan"`, and the YunShan OS version (`Version 1.25.0.1`) goes in `kernel_version`;
+  - the product version (`V600R025C00SPC100`), series and model are parsed as for VRP;
+  - `os_key` uses the same NVD `<series>_firmware` scheme as VRP (`huawei:ar5700_firmware:v600r025c00spc100`), and `huawei:yunshan_os` when there is no model. NVD had no YunShan products on 2026-12-05.
+
+### Changed
+
+- **Huawei `os_key` for series that are only a name:** when the version line gives just a name (`ATN`, `Eudemon`), the CPE product now comes from the exact model when there is one. Before: `huawei:atn_firmware`, `huawei:eudemon_firmware`. After: `huawei:atn910b_firmware`, `huawei:eudemon9000e_firmware`. Banners with no model (`SBC`) are unchanged (#27).
+
 ## `v0.7.1` — [2026-12-05]
 
 ### Fixed

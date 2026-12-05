@@ -110,7 +110,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
         if vendor == "fortinet":
             return "fortinet", "fortios", "fortios"
         if vendor == "huawei":
-            return "huawei", _huawei_firmware_product(p) or "vrp", "vrp"
+            fallback = "yunshan_os" if product and "yunshan" in product else "vrp"
+            return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
@@ -319,13 +320,19 @@ def _huawei_firmware_product(p: OSData) -> str | None:
     """NVD product for a Huawei device: '<series>_firmware' (S5720-28X-SI-AC -> s5700_firmware).
 
     Candidates come from the series in the version line, then the exact model; the first that NVD
-    knows (data/huawei.toml) wins, otherwise the most specific candidate is used. Editions (S5720-28X-EI)
-    are ignored on purpose: NVD files current releases under the family (s5700_firmware), and its
-    edition products (s5720ei_firmware) only list old releases.
+    knows (data/huawei.toml) wins, otherwise the most specific candidate is used. A series that is
+    only a name ("ATN", "Eudemon") comes after the model, so ATN910B gives atn910b_firmware.
+    Editions (S5720-28X-EI) are ignored on purpose: NVD files current releases under the family
+    (s5700_firmware), and its edition products (s5720ei_firmware) only list old releases.
     """
     t = datastore.tables()
+    series = (p.evidence or {}).get("series")
+    sources = [series, p.hw_model]
+    if series and series.upper().replace(" ", "") in {prefix.upper() for prefix, _cpe in t.huawei_series}:
+        # The series is only a name ("ATN", "Eudemon"): the exact model is more specific (ATN910B -> atn910b).
+        sources.reverse()
     candidates: list[str] = []
-    for model in ((p.evidence or {}).get("series"), p.hw_model):
+    for model in sources:
         for cand in _huawei_candidates(model, t.huawei_series):
             if cand not in candidates:
                 candidates.append(cand)
