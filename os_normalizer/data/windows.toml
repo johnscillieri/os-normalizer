@@ -125,6 +125,7 @@ aliases = ["windows me", "windows millenium"]
 nt = "4.90"
 build = "3000"
 kernel = "4.9"
+cpe = "windows_me"
 
 [[products]]
 name = "Windows 98"
@@ -132,6 +133,7 @@ aliases = ["windows 98", "win98"]
 nt = "4.10"
 build = "1998"
 kernel = "4.10"
+cpe = "windows_98"
 
 [[products]]
 name = "Windows Server 2025"

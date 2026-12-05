@@ -590,3 +590,6 @@ def test_macos_normalize_os(text: str, data: dict | None, expected: OSData) -> N
     """Ensure macos inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key

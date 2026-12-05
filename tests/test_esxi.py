@@ -72,3 +72,6 @@ ESXI_CASES = [
 def test_esxi_normalization(text: str, data: dict | None, expected: OSData) -> None:
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key

@@ -84,7 +84,7 @@ LINUX_OSDATA_CASES = [
             precision="family",
             confidence=0.6,
             evidence={"hit": "linux"},
-            os_key="cpe:2.3:o:arch:arch\\ linux:*:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:archlinux:arch_linux:*:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -128,7 +128,7 @@ LINUX_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "linux"},
-            os_key="cpe:2.3:o:rocky:rocky\\ linux:9.4:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:rocky:rocky:9.4:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -190,7 +190,7 @@ LINUX_OSDATA_CASES = [
             precision="major",
             confidence=0.7,
             evidence={"hit": "linux"},
-            os_key="cpe:2.3:o:red\\ hat:centos\\ linux:7:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:centos:centos:7:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -342,3 +342,6 @@ def test_linux_normalize_os(text: str, data: dict | None, expected: OSData) -> N
     """Ensure linux inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
     assert result == expected
+    # os_key is compare=False on OSData, so == alone never checks it (#13).
+    if expected.os_key is not None:
+        assert result.os_key == expected.os_key

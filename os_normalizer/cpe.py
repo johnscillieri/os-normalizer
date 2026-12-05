@@ -57,7 +57,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
     if family == OSFamily.WINDOWS:
         vtok = "microsoft"
         prod_map = datastore.tables().windows_cpe_products
-        base = prod_map.get(product) or _windows_slug(product)
+        name = _WINDOWS_SP_SUFFIX_RE.sub("", product)
+        base = prod_map.get(name) or _windows_slug(name)
         if base in ("windows_10", "windows_11"):
             token = _windows_channel_token(p)
             if token:
@@ -279,6 +280,7 @@ def _vendor_product_from_cpe_name(cpe_name: str | None) -> tuple[str, str] | Non
     return None
 
 
+_WINDOWS_SP_SUFFIX_RE = re.compile(r"\s+sp\d+$")
 _WINDOWS_NAME_RE = re.compile(r"^windows(?: server)? \d+(?: r2)?$")
 
 
