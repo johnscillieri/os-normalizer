@@ -20,6 +20,25 @@
    code is wrong.
 6. Work on a branch, reference issues in commit messages (`Refs #n` / `Closes #n`), and open a PR.
 
+## Issue labels (agent hand-off)
+
+The owner's Herdr Issues panel reads these labels to start and resume agents, so keep them accurate.
+Agents comment from the owner's GitHub account, so the marker below is the only way to tell an
+agent's comment from the owner's reply.
+
+- **Mark your comments.** End every comment you post on an issue with the line
+  `<!-- herdr-agent -->` (it's invisible on GitHub). An unmarked comment posted after `needs-input`
+  counts as the owner's reply and starts a new agent on the issue.
+- **`in-progress`:** add it when you start work on an issue
+  (`gh issue edit <n> --add-label in-progress --remove-label agent-ready`). Remove it when the work
+  lands (PR opened or issue closed), or when you stop without finishing.
+- **`needs-input`:** when you need the owner's decision to continue, post the question as a comment
+  first, then run `gh issue edit <n> --remove-label in-progress --add-label needs-input`, and stop
+  working on that issue. Add the label after the comment, never before it. The owner's reply
+  resumes the work in a new agent.
+- **`agent-ready`:** only the owner adds it, to approve a new issue for an agent to start. Agents
+  never add `agent-ready`, not even to issues they create.
+
 ## Project notes
 
 - Run tests: `uv run pytest -q` (all Python versions: `uv run nox`).
