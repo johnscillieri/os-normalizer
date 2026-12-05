@@ -20,6 +20,31 @@
    code is wrong.
 6. Work on a branch, reference issues in commit messages (`Refs #n` / `Closes #n`), and open a PR.
 
+## Issue labels (agent hand-off)
+
+The owner's Herdr Issues panel reads these labels to start and resume agents, so keep them accurate.
+Agents comment from the owner's GitHub account, so the marker below is the only way to tell an
+agent's comment from the owner's reply.
+
+- **Mark your comments.** End every comment you post on an issue with the line
+  `<!-- herdr-agent -->` (it's invisible on GitHub). An unmarked comment posted after `needs-input`
+  counts as the owner's reply and resumes work on the issue. This applies to every work-log comment
+  from workflow steps 2 and 3.
+- **Mark the closing summary.** End the closing summary (workflow step 3) with the line
+  `<!-- herdr-agent summary -->` instead of the usual marker. Once the issue is closed, the panel
+  ends the issue's idle agent (the one in a tab named `#<n> …`, which is how the panel starts them)
+  only after it finds this summary; without it, it asks you to write one. Agents in other tabs are
+  never ended automatically.
+- **`in-progress`:** add it when you start work on an issue
+  (`gh issue edit <n> --add-label in-progress --remove-label agent-ready`). Remove it when the work
+  lands (PR opened or issue closed), or when you stop without finishing.
+- **`needs-input`:** when you need the owner's decision to continue, post the question as a comment
+  first, then run `gh issue edit <n> --remove-label in-progress --add-label needs-input`, and stop
+  working on that issue. Add the label after the comment, never before it. The owner's reply
+  resumes the work: your session is woken if it's still open, otherwise a new agent starts.
+- **`agent-ready`:** only the owner adds it, to approve a new issue for an agent to start. Agents
+  never add `agent-ready`, not even to issues they create.
+
 ## Project notes
 
 - Run tests: `uv run pytest -q` (all Python versions: `uv run nox`).
