@@ -113,6 +113,8 @@ class Tables:
     macos_aliases: dict[str, str]
     # distro id (incl. alternate ids) -> distro row
     distros: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # (lowercase alias, distro row), longest alias first
+    distro_aliases: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -165,6 +167,11 @@ def tables() -> Tables:
         macos_darwin=darwin,
         macos_aliases=aliases,
         distros=distros,
+        distro_aliases=sorted(
+            ((a.lower(), row) for row in linux.get("distros", []) for a in row.get("aliases", [])),
+            key=lambda pair: len(pair[0]),
+            reverse=True,
+        ),
     )
 
 
