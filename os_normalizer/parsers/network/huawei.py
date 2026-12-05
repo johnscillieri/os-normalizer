@@ -28,20 +28,30 @@ HUAWEI_RE = re.compile(r"\bhuawei\b|\bvrp\b|\bversatile (?:routing|security) pla
 # Product version: V200R011 plus any suffix (C10, SPC500, SPH017, SPCc00, PWE, T, B023, ...)
 _VRP_VER = r"V\d{3}R\d{3}[A-Z0-9]*"
 HUAWEI_VER_RE = re.compile(r"\b(V(\d{3})R(\d{3})([A-Z0-9]*))\b", re.IGNORECASE)
-# Series and version together: in parentheses on the VRP line, or after "Software Version:" (USG).
-# The series may contain a space: "(NetEngine 8000 V800R012C10SPC300)".
+# Series and version together, after "(", "Software Version:" or "Version X.Y". Examples seen in real banners:
+# Version 5.170 (S5720 V200R011C10SPC500) / Software Version: USG6000V1 V500R001C20SPC300 /
+# Version 5.170 USG6500 V500R001C60SPC500 / Version 3.30 Eudemon 1000E V100R002C01SPC200 /
+# (NetEngine 8000 V800R012C10SPC300) / (NE40E&80E V600R008C10SPC300) / Version 5.30(SVN5560V200R001C01)
+# The series is matched lazily so a version glued to it (SVN5560V200R001C01) is split off.
 HUAWEI_SERIES_VER_RE = re.compile(
-    rf"(?:\(|\bSoftware Version\s*:)\s*([A-Z][\w-]*(?: \d[\w-]*)?)\s+({_VRP_VER})\b", re.IGNORECASE
+    rf"(?:\(|\bSoftware Version\s*:|\bVersion\s+\d+(?:\.\d+)+)\s*\(?\s*"
+    rf"([A-Z][\w&+-]*?(?: \d[\w&+-]*?)?)\s*({_VRP_VER})\b",
+    re.IGNORECASE,
 )
-HUAWEI_PATCH_RE = re.compile(rf"\bPatch\s+Version\s*:\s*({_VRP_VER})\b", re.IGNORECASE)
-HUAWEI_PLATFORM_RE = re.compile(r"\bVRP\s*\(R\)\s*software,?\s*Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE)
+# "Patch Version: V200R005SPH005" (display version) or "Patch: V200R007C01SPH192" (some sysDescr)
+HUAWEI_PATCH_RE = re.compile(rf"\bPatch(?:\s+Version)?\s*:\s*({_VRP_VER})\b", re.IGNORECASE)
+# VRP platform version: "VRP (R) software, Version 5.170", "VRP Software Version 5.20, Release 2207P02",
+# "Versatile Routing Platform Software, Software Version 3.10, Release 2107"
+HUAWEI_PLATFORM_RE = re.compile(
+    r"\b(?:VRP|Versatile Routing Platform)\b[^\n]*?\bVersion\s+(\d+(?:\.\d+)+)", re.IGNORECASE
+)
 # "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ..."
 HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE)
 
 # sysDescr often starts with the model:
-# "S5720-56C-PWR-EI-AC\nHuawei Versatile ...", "Huawei AR1220 Huawei Versatile ..."
+# "S5720-56C-PWR-EI-AC\nHuawei Versatile ...", "Huawei AR1220 Huawei Versatile ...", "Quidway S9300\r\nHuawei ..."
 HUAWEI_LEADING_MODEL_RE = re.compile(
-    r"^\W*(?:HUAWEI\s+)?([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\s+Huawei\s+Versatile", re.IGNORECASE
+    r"^\W*(?:(?:HUAWEI|Quidway)\s+)?([A-Z][A-Z0-9+-]*\d[A-Z0-9+-]*)\s*,?\s*Huawei\s+Versatile", re.IGNORECASE
 )
 # ...or ends with it on its own line: "HUAWEICE12804", "HUAWEI NE05E-SQ", "HUAWEI NetEngine 8000 M8"
 HUAWEI_TRAILING_MODEL_RE = re.compile(r"^HUAWEI\s*([A-Z][\w-]*(?: [\w-]+)*)$", re.IGNORECASE)
@@ -109,6 +119,8 @@ def _exact_model(text: str) -> str | None:
         m = HUAWEI_TRAILING_MODEL_RE.match(lines[-1])
         if m and any(ch.isdigit() for ch in m.group(1)) and "versatile" not in m.group(1).lower():
             return m.group(1)
+        if _model_re().fullmatch(lines[-1]):  # a bare model on the last line: "ATN910B"
+            return lines[-1]
     return None
 
 

@@ -8,7 +8,7 @@
 # number+suffix (cloudengine_6850ei, usg6000v1, then usg6000v), number (s5720), then the number rounded down to
 # tens/hundreds (s5700, cloudengine_6800). If none is known, the first candidate is used. Editions (-EI, -SI) are
 # ignored: NVD files current releases under the family product (s5700_firmware), not s5720ei_firmware.
-# Longer prefixes are matched first.
+# A series that is just a prefix ("SBC", "ATN", "Eudemon") maps to that prefix. Longer prefixes are matched first.
 series = [
   { prefix = "CE", cpe = "cloudengine_" },
   { prefix = "S", cpe = "s" },
@@ -23,6 +23,11 @@ series = [
   { prefix = "SVN", cpe = "svn" },
   { prefix = "AC", cpe = "ac" },
   { prefix = "AP", cpe = "ap" },
+  { prefix = "ASG", cpe = "asg" },
+  { prefix = "ATN", cpe = "atn" },
+  { prefix = "MA", cpe = "ma" },
+  { prefix = "ME", cpe = "me" },
+  { prefix = "SBC", cpe = "sbc" },
 ]
 
 # Network-device firmware products that exist in the NVD CPE dictionary (products starting with a series
