@@ -5,14 +5,16 @@
 #
 # series: model prefix -> CPE product prefix. A model like CE6850EI or S5720-28X-SI-AC is read as
 # prefix + number + suffix, and candidate products are tried in order (first one in `firmware` wins):
-# number+suffix (cloudengine_6850ei), number+edition from the model (s5720si), number (s5720), then the
-# number rounded down to tens/hundreds (s5700, cloudengine_6800). If none is known, the first candidate is used.
+# number+suffix (cloudengine_6850ei, usg6000v1, then usg6000v), number (s5720), then the number rounded down to
+# tens/hundreds (s5700, cloudengine_6800). If none is known, the first candidate is used. Editions (-EI, -SI) are
+# ignored: NVD files current releases under the family product (s5700_firmware), not s5720ei_firmware.
 # Longer prefixes are matched first.
 series = [
   { prefix = "CE", cpe = "cloudengine_" },
   { prefix = "S", cpe = "s" },
   { prefix = "AR", cpe = "ar" },
   { prefix = "NE", cpe = "ne" },
+  { prefix = "NetEngine", cpe = "netengine_" },
   { prefix = "CX", cpe = "cx" },
   { prefix = "USG", cpe = "usg" },
   { prefix = "Eudemon", cpe = "eudemon" },

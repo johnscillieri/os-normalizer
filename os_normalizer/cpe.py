@@ -315,20 +315,18 @@ def _windows_channel_token(p: OSData) -> str | None:
     return None
 
 
-_HUAWEI_EDITIONS = frozenset({"SI", "EI", "HI", "LI"})
-
-
 def _huawei_firmware_product(p: OSData) -> str | None:
     """NVD product for a Huawei device: '<series>_firmware' (S5720-28X-SI-AC -> s5700_firmware).
 
     Candidates come from the series in the version line, then the exact model; the first that NVD
-    knows (data/huawei.toml) wins, otherwise the most specific candidate is used.
+    knows (data/huawei.toml) wins, otherwise the most specific candidate is used. Editions (S5720-28X-EI)
+    are ignored on purpose: NVD files current releases under the family (s5700_firmware), and its
+    edition products (s5720ei_firmware) only list old releases.
     """
     t = datastore.tables()
-    edition = next((seg for seg in (p.hw_model or "").upper().split("-")[1:] if seg in _HUAWEI_EDITIONS), None)
     candidates: list[str] = []
     for model in ((p.evidence or {}).get("series"), p.hw_model):
-        for cand in _huawei_candidates(model, edition, t.huawei_series):
+        for cand in _huawei_candidates(model, t.huawei_series):
             if cand not in candidates:
                 candidates.append(cand)
     for cand in candidates:
@@ -337,10 +335,10 @@ def _huawei_firmware_product(p: OSData) -> str | None:
     return f"{candidates[0]}_firmware" if candidates else None
 
 
-def _huawei_candidates(model: str | None, edition: str | None, series: tuple[tuple[str, str], ...]) -> list[str]:
+def _huawei_candidates(model: str | None, series: tuple[tuple[str, str], ...]) -> list[str]:
     if not model:
         return []
-    upper = model.upper()
+    upper = model.upper().replace(" ", "")  # "NetEngine 8000" -> NETENGINE8000
     found = None
     for prefix, cpe in series:  # longest prefix first
         m = re.match(rf"{re.escape(prefix.upper())}(\d+)([A-Z]*\d*)", upper)
@@ -358,8 +356,6 @@ def _huawei_candidates(model: str | None, edition: str | None, series: tuple[tup
         trimmed = suffix.rstrip("0123456789")
         if trimmed and trimmed != suffix:
             out.append(base + trimmed)  # usg6000v
-    if edition:
-        out.append(base + edition.lower())  # s5720si
     out.append(base)
     # Round down to tens, then hundreds, ... keeping two leading digits: 5735 -> 5730, 5700
     for k in range(1, len(digits) - 1):

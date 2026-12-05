@@ -274,11 +274,19 @@ def test_series_lookup(model, product):
     assert r.os_key.split(":")[4] == product
 
 
-def test_series_and_model_edition_candidates():
+def test_series_candidates():
     series = tables().huawei_series
-    assert _huawei_candidates("S5720", "SI", series) == ["s5720si", "s5720", "s5700"]
-    assert _huawei_candidates("USG6000V1", None, series) == ["usg6000v1", "usg6000v", "usg6000"]
-    assert _huawei_candidates("Unknown1", None, series) == []
+    assert _huawei_candidates("S5720", series) == ["s5720", "s5700"]
+    assert _huawei_candidates("S5735-L24P4S-A1", series) == ["s5735", "s5730", "s5700"]
+    assert _huawei_candidates("USG6000V1", series) == ["usg6000v1", "usg6000v", "usg6000"]
+    assert _huawei_candidates("NetEngine 8000", series) == ["netengine_8000"]
+    assert _huawei_candidates("Unknown1", series) == []
+
+
+def test_edition_does_not_pick_the_edition_product():
+    # s5720ei_firmware exists in NVD but only lists V200R006 releases; current ones are under s5700_firmware.
+    r = normalize_os("Huawei VRP V200R011C10SPC600 S5720-56C-PWR-EI-AC")
+    assert r.os_key == "cpe:2.3:o:huawei:s5700_firmware:v200r011c10spc600:*:*:*:*:*:*:*"
 
 
 def test_firmware_list_is_network_gear_only():
@@ -287,3 +295,143 @@ def test_firmware_list_is_network_gear_only():
     assert "cloudengine_6800_firmware" in firmware
     assert all(name.endswith("_firmware") for name in firmware)
     assert "rh2288_v3_firmware" not in firmware  # servers aren't VRP devices
+
+
+# Real SNMP sysDescr values (OID 1.3.6.1.2.1.1.1.0) from devices captured in LibreNMS's test suite,
+# https://github.com/librenms/librenms/tree/master/tests/snmpsim (file named above each case). Kept verbatim,
+# including \r\n line endings and the stray quotes some captures have; identical values are listed once.
+# Fields: text, version_build, version_patch, kernel_version, hw_model, evidence["series"], precision, os_key
+REAL_SYSDESCR_CASES = [
+    # vrp.snmprec
+    (
+        'Huawei AR1220 Huawei Versatile Routing Platform Software  VRP (R) software,Version 5.120 (AR1220 V200R003C01SPC900) Copyright (C) 2011-2013 Huawei Technologies Co., Ltd',
+        'V200R003C01SPC900', 1, '5.120', 'AR1220', 'AR1220', 'build',
+        'cpe:2.3:o:huawei:ar1220_firmware:v200r003c01spc900:*:*:*:*:*:*:*',
+    ),
+    # vrp_1.snmprec
+    (
+        'VRP Software Version',
+        None, None, None, None, None, 'product',
+        'cpe:2.3:o:huawei:vrp:*:*:*:*:*:*:*:*',
+    ),
+    # vrp_2.snmprec
+    (
+        'Software Version VRP',
+        None, None, None, None, None, 'product',
+        'cpe:2.3:o:huawei:vrp:*:*:*:*:*:*:*:*',
+    ),
+    # vrp_3.snmprec
+    (
+        'Versatile Routing Platform Software',
+        None, None, None, None, None, 'product',
+        'cpe:2.3:o:huawei:vrp:*:*:*:*:*:*:*:*',
+    ),
+    # vrp_4.snmprec
+    (
+        'S2700-9TP-EI-AC Huawei Versatile Routing Platform Software VRP (R) software,Version 5.70 (S2700 V100R006C05) Copyright (C) 2003-2013 Huawei Technologies Co., Ltd.',
+        'V100R006C05', 5, '5.70', 'S2700-9TP-EI-AC', 'S2700', 'patch',
+        'cpe:2.3:o:huawei:s2700_firmware:v100r006c05:*:*:*:*:*:*:*',
+    ),
+    # vrp_5720-32x-ei.snmprec
+    (
+        'S5720-32X-EI-24S-AC\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.170 (S5720 V200R010C00SPC600) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd.',
+        'V200R010C00SPC600', 0, '5.170', 'S5720-32X-EI-24S-AC', 'S5720', 'build',
+        'cpe:2.3:o:huawei:s5700_firmware:v200r010c00spc600:*:*:*:*:*:*:*',
+    ),
+    # vrp_5720-vrf.snmprec, vrp_5720.snmprec, vrp_nac.snmprec
+    (
+        'S5720-56C-PWR-EI-AC\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.170 (S5720 V200R010C00SPC600) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd.',
+        'V200R010C00SPC600', 0, '5.170', 'S5720-56C-PWR-EI-AC', 'S5720', 'build',
+        'cpe:2.3:o:huawei:s5700_firmware:v200r010c00spc600:*:*:*:*:*:*:*',
+    ),
+    # vrp_ac6605-26.snmprec
+    (
+        'Huawei AC6605-26-PWR Huawei Versatile Routing Platform Software  VRP (R) software,Version 5.170 (AC6605-26-PWR V200R010C00SPC500) Copyright (C) 2011-2019 Huawei Technologies Co., Ltd',
+        'V200R010C00SPC500', 0, '5.170', 'AC6605-26-PWR', 'AC6605-26-PWR', 'build',
+        'cpe:2.3:o:huawei:ac6605_firmware:v200r010c00spc500:*:*:*:*:*:*:*',
+    ),
+    # vrp_ar169fgwl.snmprec
+    (
+        'Huawei AR169FGW-L Huawei Versatile Routing Platform Software  VRP (R) software,Version 5.170 (AR160 V200R009C00SPC500) Copyright (C) 2011-2018 Huawei Technologies Co., Ltd',
+        'V200R009C00SPC500', 0, '5.170', 'AR169FGW-L', 'AR160', 'build',
+        'cpe:2.3:o:huawei:ar160_firmware:v200r009c00spc500:*:*:*:*:*:*:*',
+    ),
+    # vrp_ar169sfp.snmprec
+    (
+        'Huawei AR169F Huawei Versatile Routing Platform Software  VRP (R) software,Version 5.170 (AR160 V200R009C00SPC500) Copyright (C) 2011-2018 Huawei Technologies Co., Ltd',
+        'V200R009C00SPC500', 0, '5.170', 'AR169F', 'AR160', 'build',
+        'cpe:2.3:o:huawei:ar160_firmware:v200r009c00spc500:*:*:*:*:*:*:*',
+    ),
+    # vrp_ce12804-entity.snmprec, vrp_ce12804-withvrf.snmprec
+    (
+        'Huawei Versatile Routing Platform Software\nVRP (R) software, Version 8.150 (CE12800 V200R002C50SPC800) \r\nCopyright (C) 2012-2017 Huawei Technologies Co., Ltd. \r\nHUAWEICE12804',
+        'V200R002C50SPC800', 50, '8.150', 'CE12804', 'CE12800', 'build',
+        'cpe:2.3:o:huawei:cloudengine_12800_firmware:v200r002c50spc800:*:*:*:*:*:*:*',
+    ),
+    # vrp_ne.snmprec
+    (
+        'Huawei Versatile Routing Platform Software',
+        None, None, None, None, None, 'product',
+        'cpe:2.3:o:huawei:vrp:*:*:*:*:*:*:*:*',
+    ),
+    # vrp_ne05e.snmprec
+    (
+        '"Huawei Versatile Routing Platform Software\nVRP (R) software, Version 8.220 (NE05E-SQ V800R022C00SPC600) \r\nCopyright (C) 2012-2022 Huawei Technologies Co., Ltd. \r\nHUAWEI NE05E-SQ \r\n"',
+        'V800R022C00SPC600', 0, '8.220', 'NE05E-SQ', 'NE05E-SQ', 'build',
+        'cpe:2.3:o:huawei:ne05e_firmware:v800r022c00spc600:*:*:*:*:*:*:*',
+    ),
+    # vrp_ne8000-m8.snmprec
+    (
+        'Huawei Versatile Routing Platform Software\nVRP (R) software, Version 8.200 (NetEngine 8000 V800R012C10SPC300) \r\nCopyright (C) 2012-2020 Huawei Technologies Co., Ltd. \r\nHUAWEI NetEngine 8000 M8',
+        'V800R012C10SPC300', 10, '8.200', 'NetEngine 8000 M8', 'NetEngine 8000', 'build',
+        'cpe:2.3:o:huawei:netengine_8000_firmware:v800r012c10spc300:*:*:*:*:*:*:*',
+    ),
+    # vrp_ne8000.snmprec
+    (
+        'Huawei Versatile Routing Platform Software\nVRP (R) software, Version 8.200 (NetEngine 8000 V800R012C10SPC300) \r\nCopyright (C) 2012-2020 Huawei Technologies Co., Ltd. \r\nHUAWEI NetEngine 8000 F1A-8H20Q',
+        'V800R012C10SPC300', 10, '8.200', 'NetEngine 8000 F1A-8H20Q', 'NetEngine 8000', 'build',
+        'cpe:2.3:o:huawei:netengine_8000_firmware:v800r012c10spc300:*:*:*:*:*:*:*',
+    ),
+    # vrp_power.snmprec
+    (
+        '"S5720-56C-PWR-EI-AC\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.170 (S5720 V200R019C10SPC500) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd."',
+        'V200R019C10SPC500', 10, '5.170', 'S5720-56C-PWR-EI-AC', 'S5720', 'build',
+        'cpe:2.3:o:huawei:s5700_firmware:v200r019c10spc500:*:*:*:*:*:*:*',
+    ),
+    # vrp_route.snmprec
+    (
+        'S5720-56C-PWR-EI-AC\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.170 (S5720 V200R011C10SPC600) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd.',
+        'V200R011C10SPC600', 10, '5.170', 'S5720-56C-PWR-EI-AC', 'S5720', 'build',
+        'cpe:2.3:o:huawei:s5700_firmware:v200r011c10spc600:*:*:*:*:*:*:*',
+    ),
+    # vrp_s5328c-ei.snmprec
+    (
+        '"S5328C-EI\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.110 (S5300 V200R001C00SPC300) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd."',
+        'V200R001C00SPC300', 0, '5.110', 'S5328C-EI', 'S5300', 'build',
+        'cpe:2.3:o:huawei:s5300_firmware:v200r001c00spc300:*:*:*:*:*:*:*',
+    ),
+    # vrp_slas.snmprec
+    (
+        'S5720-56C-PWR-EI-AC\nHuawei Versatile Routing Platform Software \r\n VRP (R) software,Version 5.170 (S5720 V200R019C10SPC500) \r\n Copyright (C) 2007 Huawei Technologies Co., Ltd.',
+        'V200R019C10SPC500', 10, '5.170', 'S5720-56C-PWR-EI-AC', 'S5720', 'build',
+        'cpe:2.3:o:huawei:s5700_firmware:v200r019c10spc500:*:*:*:*:*:*:*',
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "build", "patch", "kernel", "model", "series", "precision", "os_key"),
+    REAL_SYSDESCR_CASES,
+    ids=[f"real_{i:02d}" for i in range(len(REAL_SYSDESCR_CASES))],
+)
+def test_real_sysdescr(text, build, patch, kernel, model, series, precision, os_key):
+    r = normalize_os(text)
+    assert r.vendor == "Huawei"
+    assert r.product == "VRP"
+    assert r.version_build == build
+    assert r.version_patch == patch
+    assert r.kernel_version == kernel
+    assert r.hw_model == model
+    assert r.evidence.get("series") == series
+    assert r.precision == precision
+    assert r.os_key == os_key
