@@ -1,4 +1,4 @@
-"""Huawei VRP parsing.
+"""Huawei VRP and YunShan OS parsing.
 
 `display version` (and SNMP sysDescr, the same text on one line) looks like:
 
@@ -14,6 +14,14 @@
 - `S5720` is the model series; the `uptime is` line has the exact model -> hw_model.
 
 Firewalls print `Huawei Versatile Security Platform Software` / `Software Version: USG6000V1 V500R001C20SPC300`.
+
+YunShan OS, VRP's successor (V600R022 and later), uses the same layout with its own version where VRP's
+platform version would be (product="YunShan OS", kernel_name="yunshan", kernel_version="1.25.0.1"):
+
+    Huawei YunShan OS
+    Version 1.25.0.1 (AR5700 V600R025C00SPC100)
+    Copyright (C) 2021-2025 Huawei Technologies Co., Ltd.
+    HUAWEI AR5710-S8T2X
 """
 
 import re
@@ -23,7 +31,7 @@ from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.helpers import update_confidence
 from os_normalizer.models import OSData
 
-HUAWEI_RE = re.compile(r"\bhuawei\b|\bvrp\b|\bversatile (?:routing|security) platform\b", re.IGNORECASE)
+HUAWEI_RE = re.compile(r"\bhuawei\b|\bvrp\b|\byunshan\b|\bversatile (?:routing|security) platform\b", re.IGNORECASE)
 
 # Product version: V200R011 plus any suffix (C10, SPC500, SPH017, SPCc00, PWE, T, B023, ...)
 _VRP_VER = r"V\d{3}R\d{3}[A-Z0-9]*"
@@ -45,6 +53,9 @@ HUAWEI_PATCH_RE = re.compile(rf"\bPatch(?:\s+Version)?\s*:\s*({_VRP_VER})\b", re
 HUAWEI_PLATFORM_RE = re.compile(
     r"\b(?:VRP|Versatile Routing Platform)\b[^\n]*?\bVersion\s+(\d+(?:\.\d+)+)", re.IGNORECASE
 )
+# YunShan OS version: "Huawei YunShan OS \r\nVersion 1.25.0.1 (AR5700 V600R025C00SPC100)"
+YUNSHAN_RE = re.compile(r"\byunshan\b", re.IGNORECASE)
+YUNSHAN_VERSION_RE = re.compile(r"\bYunShan(?:\s+OS)?\b[\s,]*(?:Software\b[\s,]*)?Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE)
 # "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ..."
 HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE)
 
@@ -68,13 +79,14 @@ def _model_re() -> re.Pattern[str]:
 
 
 def parse_huawei(text: str, p: OSData) -> OSData:
-    """Fill ``p`` from Huawei VRP display version / sysDescr text."""
+    """Fill ``p`` from Huawei VRP or YunShan OS display version / sysDescr text."""
+    yunshan = bool(YUNSHAN_RE.search(text))
     p.vendor = "Huawei"
-    p.product = "VRP"
+    p.product = "YunShan OS" if yunshan else "VRP"
     if not isinstance(p.family, OSFamily):
         p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
-    p.kernel_name = "vrp"
+    p.kernel_name = "yunshan" if yunshan else "vrp"
 
     patch = HUAWEI_PATCH_RE.search(text)
     if patch:
@@ -90,7 +102,7 @@ def parse_huawei(text: str, p: OSData) -> OSData:
     if vm:
         _parse_version(vm, p)
 
-    platform = HUAWEI_PLATFORM_RE.search(text)
+    platform = (YUNSHAN_VERSION_RE if yunshan else HUAWEI_PLATFORM_RE).search(text)
     if platform:
         p.kernel_version = platform.group(1)
 

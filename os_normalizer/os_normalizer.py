@@ -53,6 +53,7 @@ def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, flo
             "fortigate",
             "huawei",
             "vrp",
+            "yunshan",
             "versatile routing platform",
             "versatile security platform",
             "netgear",

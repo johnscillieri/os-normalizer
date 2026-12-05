@@ -110,7 +110,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
         if vendor == "fortinet":
             return "fortinet", "fortios", "fortios"
         if vendor == "huawei":
-            return "huawei", _huawei_firmware_product(p) or "vrp", "vrp"
+            fallback = "yunshan_os" if product and "yunshan" in product else "vrp"
+            return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
