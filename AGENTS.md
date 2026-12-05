@@ -28,14 +28,18 @@ agent's comment from the owner's reply.
 
 - **Mark your comments.** End every comment you post on an issue with the line
   `<!-- herdr-agent -->` (it's invisible on GitHub). An unmarked comment posted after `needs-input`
-  counts as the owner's reply and starts a new agent on the issue.
+  counts as the owner's reply and resumes work on the issue. This applies to every work-log comment
+  from workflow steps 2 and 3.
+- **Mark the closing summary.** End the closing summary (workflow step 3) with the line
+  `<!-- herdr-agent summary -->` instead of the usual marker. Once the issue is closed, the panel
+  ends the issue's idle agent only after it finds this summary; without it, it asks you to write one.
 - **`in-progress`:** add it when you start work on an issue
   (`gh issue edit <n> --add-label in-progress --remove-label agent-ready`). Remove it when the work
   lands (PR opened or issue closed), or when you stop without finishing.
 - **`needs-input`:** when you need the owner's decision to continue, post the question as a comment
   first, then run `gh issue edit <n> --remove-label in-progress --add-label needs-input`, and stop
   working on that issue. Add the label after the comment, never before it. The owner's reply
-  resumes the work in a new agent.
+  resumes the work: your session is woken if it's still open, otherwise a new agent starts.
 - **`agent-ready`:** only the owner adds it, to approve a new issue for an agent to start. Agents
   never add `agent-ready`, not even to issues they create.
 
