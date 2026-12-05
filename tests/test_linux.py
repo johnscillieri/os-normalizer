@@ -307,19 +307,31 @@ LINUX_OSDATA_CASES = [
             os_key="cpe:2.3:o:linux:linux:*:*:*:*:*:*:x64:*",
         ),
     ),
+    # Kernel release tag el8 → RHEL 8, inferred (issue #8; owner approved this expectation change)
     (
         "Linux node 4.18.0-553.8.1.el8_10.x86_64",
         None,
         OSData(
             family="linux",
-            product="Linux",
+            vendor="Red Hat",
+            product="Red Hat Enterprise Linux",
+            version_major=8,
             kernel_name="linux",
             kernel_version="4.18.0-553.8.1.el8_10.x86_64",
             arch="x86_64",
-            precision="family",
-            confidence=0.6,
-            evidence={"hit": "linux"},
-            os_key="cpe:2.3:o:linux:linux:*:*:*:*:*:*:x64:*",
+            distro="rhel",
+            pretty_name="Red Hat Enterprise Linux",
+            precision="major",
+            confidence=0.65,
+            evidence={
+                "hit": "linux",
+                "distro_source": "kernel_tag",
+                "inferred": {
+                    "distro": "kernel release tag 'el8' in 4.18.0-553.8.1.el8_10.x86_64; "
+                    "could also be a RHEL rebuild (Rocky, AlmaLinux, Oracle, CentOS)"
+                },
+            },
+            os_key="cpe:2.3:o:redhat:enterprise_linux:8:*:*:*:*:*:x64:*",
         ),
     ),
 ]
