@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
+## `v0.7.1` — [2026-12-05]
+
+### Fixed
+
+Huawei VRP banner formats found in live SNMP data (649 Shodan banners). Fully parsed banners go from 557 to 614 (#31).
+- The series is now read when it contains `&` or `+` (`NE40E&80E`, `AR207G-HSPA+7`).
+- The series is now read when it comes after the version without parentheses (`Version 5.170 USG6500 V500R…`, `Version 3.30 Eudemon 1000E V100R…`).
+- A version glued to the series (`SVN5560V200R001C01`) is now split into series and version.
+- The VRP platform version is now read from old VRP 1.x/3.x/5.20 banners (`VRP Software Version 5.20, Release 2207P02`).
+- `Patch:` lines are read like `Patch Version:`.
+- Models with a `Quidway` prefix, and a bare model on the last line (`ATN910B`), are recognized.
+- Series ASG, ATN, MA, ME and SBC now get a series-based CPE product (`sbc_firmware`) instead of falling back to `huawei:vrp`.
+
 ## `v0.7.0` — [2026-12-05]
 
 ### Added
