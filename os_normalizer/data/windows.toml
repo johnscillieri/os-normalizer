@@ -132,6 +132,11 @@ build = "1998"
 kernel = "4.10"
 
 [[products]]
+name = "Windows Server 2025"
+aliases = ["windows server 2025", "windows 2025", "win2k25", "win2025"]
+nt = "10.0"
+
+[[products]]
 name = "Windows Server 2022"
 aliases = ["windows server 2022", "windows 2022", "win2k22", "win2022"]
 nt = "10.0"
@@ -193,9 +198,6 @@ name = "Windows Server 2000"
 aliases = ["windows server 2000", "windows 2000", "win2k", "win2000"]
 
 # Products recognised by build/NT mapping only (no free-text aliases).
-[[products]]
-name = "Windows Server 2025"
-nt = "10.0"
 
 [[products]]
 name = "Windows NT 4.0"

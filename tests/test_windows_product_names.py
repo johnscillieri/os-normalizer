@@ -1,0 +1,46 @@
+"""Windows product name detection incl. Server 2025 and unknown future names (issue #5)."""
+
+import pytest
+
+from os_normalizer import normalize_os
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Windows Server 2025 Datacenter", "Microsoft Windows 2025 Standard", "win2k25 x64", "WIN2025"],
+)
+def test_server_2025_detected_by_name(text):
+    r = normalize_os(text)
+    assert r.product == "Windows Server 2025"
+    assert (r.version_major, r.version_minor) == (10, 0)
+    assert "inferred" not in r.evidence
+
+
+def test_server_2025_keeps_edition():
+    assert normalize_os("Windows Server 2025 Datacenter").edition == "Datacenter"
+
+
+@pytest.mark.parametrize(
+    ("text", "product"),
+    [
+        ("Windows Server 2031 Standard 10.0.30100", "Windows Server 2031"),
+        ("windows server 2033 r2", "Windows Server 2033 R2"),
+        ("Windows 12 Pro", "Windows 12"),
+    ],
+)
+def test_unknown_product_names_are_taken_from_text_and_marked_inferred(text, product):
+    r = normalize_os(text)
+    assert r.product == product
+    assert "not in the Windows data file" in r.evidence["inferred"]["product"]
+
+
+def test_unknown_server_name_beats_build_guess():
+    # Build 30100 alone would be inferred as the newest known server; the explicit name wins.
+    assert normalize_os("Windows Server 2031 Standard 10.0.30100").product == "Windows Server 2031"
+
+
+@pytest.mark.parametrize("text", ["Windows 32-bit", "Windows 10.0.19045", "Windows 11 Pro"])
+def test_generic_fallback_does_not_misfire(text):
+    r = normalize_os(text)
+    assert "inferred" not in r.evidence
+    assert r.product in ("Windows", "Windows 10", "Windows 11")

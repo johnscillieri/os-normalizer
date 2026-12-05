@@ -18,6 +18,9 @@ NT_PATTERN = re.compile(r"\bnt\s*(\d+)(?:\.(\d+))?", re.IGNORECASE)
 BUILD_PATTERN = re.compile(r"\bbuild\s*(?:number\s*)?[:=\s-]*?(\d{3,5})\b", re.IGNORECASE)
 KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d+)(?:\.(\d+))?", re.IGNORECASE)
 SP_PATTERN = re.compile(r"\bsp(\d)\b", re.IGNORECASE)
+# Generic product names for releases not (yet) in the data file.
+SERVER_YEAR_PATTERN = re.compile(r"\bwindows\s+server\s+(20\d{2})(\s+r2)?\b", re.IGNORECASE)
+CLIENT_MAJOR_PATTERN = re.compile(r"\bwindows\s+(1[2-9])\b(?![.\d])", re.IGNORECASE)
 
 EDITION_KEYWORDS: list[tuple[str, str]] = [
     ("iot enterprise", "Enterprise"),
@@ -73,9 +76,11 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.arch = extract_arch_from_text(tl)
     p.edition = _detect_edition(tl)
 
-    product = _detect_product(tl)
+    product, name_inferred = _detect_product(tl)
     server_hint = _initial_server_hint(tl, product)
     state = _extract_version_state(tl)
+    if name_inferred:
+        state.inferred, state.inferred_product = name_inferred, product
     product, server_hint = _apply_build_context(state, product, server_hint)
     p.product = _finalize_product_label(tl, product, state, server_hint) or "Windows"
 
@@ -93,12 +98,21 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     return p
 
 
-def _detect_product(text: str) -> str | None:
+def _detect_product(text: str) -> tuple[str | None, str | None]:
+    """Return (product, inferred_reason) for a product named in the text."""
     for product, patterns in datastore.tables().windows_product_patterns:
         for token in patterns:
             if token in text:
-                return product
-    return None
+                return product, None
+    m = SERVER_YEAR_PATTERN.search(text)
+    if m:
+        product = f"Windows Server {m.group(1)}{' R2' if m.group(2) else ''}"
+        return product, f"'{product}' is not in the Windows data file; name taken from the text"
+    m = CLIENT_MAJOR_PATTERN.search(text)
+    if m:
+        product = f"Windows {m.group(1)}"
+        return product, f"'{product}' is not in the Windows data file; name taken from the text"
+    return None, None
 
 
 def _initial_server_hint(tl: str, product: str | None) -> bool:
