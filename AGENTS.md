@@ -1,68 +1,128 @@
 # Agent instructions for os-normalizer
 
-## Workflow (required for every agent)
+<!-- BEGIN shared-agent-guidance (identical in all of the owner's repos; edit them together) -->
+## Shared agent workflow
 
-1. **Issue first.** Every change is tracked by a GitHub issue in `johnscillieri/os-normalizer`.
-   Before starting work, find the existing issue or create one (`gh issue create`) that states the
-   problem, a concrete reproduction (input → current output → expected output), and the plan.
-2. **Log progress on the issue.** Post comments (`gh issue comment <n>`) when you start, when you
-   make a meaningful decision or hit a blocker, and when work lands (branch / commit / PR links).
-   The issue is the permanent record, so write for a future reader.
-3. **Log closure.** When an issue is resolved, post a final comment summarizing what changed, which
-   tests cover it, and where it landed (commit or PR), then close it. If it closes via a PR merge
-   (`Closes #n`), post that summary comment before merge. Never close an issue silently, and close
-   as "not planned" with a reason when work is dropped.
-4. **Tests with every change.** Add or update tests in `tests/` for every behavior change and run
-   `uv run pytest -q` before committing.
-5. **Pre-existing test failures go to the user.** If a test that existed before your change fails,
-   do not edit, skip, xfail, or delete it to make it pass. Stop, report the failing test and its
-   output to the user, and note it on the issue, so the user can review whether the test or the
-   code is wrong.
-6. Work on a branch, reference issues in commit messages (`Refs #n` / `Closes #n`), and open a PR.
-7. **Work in your own git worktree.** Several agents work in this repo at once, so never edit files,
-   switch branches, commit, or run tests in the main checkout (`~/workspace/os_normalizer`).
-   Before your first change, make a worktree on a new branch from the latest `main`, and do
-   everything inside it:
+This section is the same in every one of the owner's repositories. Repository-specific rules come
+after it. If a later section explicitly overrides a rule here (for example, by opting out of PRs),
+follow the later section. Everything else here applies as written.
 
-   ```sh
-   git fetch origin
-   git worktree add -b <branch> ~/.herdr/worktrees/os_normalizer/<branch> origin/main
-   cd ~/.herdr/worktrees/os_normalizer/<branch>
-   ```
+### Issues are the record
 
-   Agents started by the Herdr Issues panel already start in one (`issue-<n>`); stay in it. To
-   continue earlier work, check out its existing branch in your worktree instead of creating a new
-   one. When the work has landed, leave the worktree (`cd` out of it) and run
-   `git worktree remove <path>`; keep the branch until its PR is merged. Never remove another
-   agent's worktree, and never use `--force` on one that has uncommitted changes.
+1. **Issue first.** Track every change with a GitHub issue in this repository (run `gh` from inside
+   the checkout and it picks the repo from `origin`). Before starting, find the existing issue or
+   create one (`gh issue create`). It must state the problem, a concrete reproduction (input →
+   current result → expected result) and the plan.
+2. **Log progress on the issue** (`gh issue comment <n>`). Comment when you start, when you make a
+   meaningful decision or hit a blocker, and when the work lands (branch, commit and PR links). If
+   the work spans several sessions, add a comment per session rather than rewriting earlier ones.
+   Write for a future reader: the issue is the permanent record, not the PR or the chat transcript.
+3. **Log closure.** Before closing, post a summary comment covering:
+   - what changed (files or areas, in a sentence or two)
+   - why it was done this way, including alternatives rejected and constraints
+   - verification: the commands you ran and their results
+   - follow-ups and known gaps
+   - where it landed: PR, commits, and the version if the repo versions releases
 
-## Issue labels (agent hand-off)
+   If the issue closes through a PR merge (`Closes #n`), post the summary before the merge. Never
+   close an issue silently. When work is dropped, close it as "not planned" and give a reason.
 
-The owner's Herdr Issues panel reads these labels to start and resume agents, so keep them accurate.
-Agents comment from the owner's GitHub account, so the marker below is the only way to tell an
-agent's comment from the owner's reply.
+### Branches, worktrees and pull requests
+
+Unless this repository opts out below, every change goes through a branch and a pull request, never
+a direct push to `main`. Reference the issue in commits (`Refs #n` / `Closes #n`) and in the PR.
+
+**Work in your own git worktree.** Several agents may work in a repository at once. Never edit
+files, switch branches, commit or run tests in the main checkout. Before your first change, create
+a worktree on a new branch from the latest `main` and do everything inside it:
+
+```sh
+repo=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+git fetch origin
+git worktree add -b <branch> ~/.herdr/worktrees/$repo/<branch> origin/main
+cd ~/.herdr/worktrees/$repo/<branch>
+```
+
+- Agents started by the Herdr Issues panel already start in a worktree (`issue-<n>`). Stay in it.
+- To continue earlier work, check out its existing branch in your worktree instead of creating a
+  new branch.
+- When the work has landed, `cd` out of the worktree and run `git worktree remove <path>`. Keep the
+  branch until its PR is merged.
+- Never remove another agent's worktree, and never use `--force` on a worktree with uncommitted
+  changes.
+
+### Issue labels and comment markers (Herdr hand-off)
+
+The owner's Herdr Issues panel reads these labels to start and resume agents, so keep them
+accurate. Agents comment from the owner's GitHub account, so the markers below are the only way to
+tell an agent's comment from the owner's reply.
 
 - **Mark your comments.** End every comment you post on an issue with the line
-  `<!-- herdr-agent -->` (it's invisible on GitHub). An unmarked comment posted after `needs-input`
-  counts as the owner's reply and resumes work on the issue. This applies to every work-log comment
-  from workflow steps 2 and 3.
-- **Mark the closing summary.** End the closing summary (workflow step 3) with the line
-  `<!-- herdr-agent summary -->` instead of the usual marker. Once the issue is closed, the panel
-  ends the issue's idle agent (the one in a tab named `#<n> …`, which is how the panel starts them)
-  only after it finds this summary; without it, it asks you to write one. Agents in other tabs are
-  never ended automatically.
-- **`in-progress`:** add it when you start work on an issue
+  `<!-- herdr-agent -->` (GitHub doesn't show it). An unmarked comment posted after `needs-input`
+  counts as the owner's reply and resumes work on the issue.
+- **Mark the closing summary.** End the closing summary with `<!-- herdr-agent summary -->`
+  instead. Once the issue is closed, the panel ends the issue's idle agent (the one in a tab named
+  `#<n> …`) only after it finds this summary. Without it, the panel asks you to write one. Agents
+  in other tabs are never ended automatically.
+- **`in-progress`:** add it when you start
   (`gh issue edit <n> --add-label in-progress --remove-label agent-ready`). Remove it when the work
   lands (PR opened or issue closed), or when you stop without finishing.
 - **`needs-input`:** when you need the owner's decision to continue, post the question as a comment
-  first, then run `gh issue edit <n> --remove-label in-progress --add-label needs-input`, and stop
-  working on that issue. Add the label after the comment, never before it. The owner's reply
-  resumes the work: your session is woken if it's still open, otherwise a new agent starts.
-- **`agent-ready`:** only the owner adds it, to approve a new issue for an agent to start. Agents
-  never add `agent-ready`, not even to issues they create.
+  first. Then run `gh issue edit <n> --remove-label in-progress --add-label needs-input` and stop
+  working on that issue. Never add the label before the comment. The owner's reply resumes the
+  work: your session is woken if it's still open, otherwise a new agent starts.
+- **`agent-ready`:** only the owner adds it, to approve an issue for an agent to start. Agents never
+  add `agent-ready`, not even to issues they create.
+
+### Tests
+
+- Every behavior change comes with new or updated tests. A bug fix adds the test that would have
+  caught it.
+- Run the full test suite before committing, and never commit with failing tests.
+- **Report pre-existing test failures to the owner.** If a test that existed before your change
+  fails, do not edit, skip, xfail or delete it to make it pass. Stop, report the failing test and
+  its output to the owner, and note it on the issue. The owner decides whether the test or the code
+  is wrong.
+
+### Python
+
+- Use `uv` for everything: environments, dependencies, and running tools (`uv sync`,
+  `uv run ...`). Don't use the system `python3`.
+- **Code must run on CPython 3.15 and on free-threaded CPython 3.15t** (the no-GIL build). Run the
+  suite on both before opening a PR. Use the repository's own test command from its project notes,
+  adding `--python`:
+
+  ```sh
+  uv run --python 3.15 pytest
+  uv run --python 3.15t pytest
+  ```
+
+  - Don't rely on the GIL for thread safety. Guard shared mutable state (module globals, caches,
+    class attributes, lazy initialization) with a lock or keep it per-thread.
+  - When adding a dependency with C extensions, check that it publishes free-threaded (`cp315t`)
+    wheels. If a required dependency doesn't support 3.15t, or a 3.15t-only failure appears, note it
+    on the issue and tell the owner. Don't drop 3.15t support on your own.
+  - A repository may also support older Python versions. Its project notes say so.
+- Use modern syntax: built-in generics (`list[str]`), `X | None` and `X | Y` rather than
+  `Optional` and `Union`.
+- If the repository configures Ruff, run `uv run ruff check .` and `uv run ruff format .` before
+  committing.
+
+### Finishing and reporting
+
+- For a change you can see (UI, rendered output), capture a screenshot or rendering, look at it,
+  and show it to the owner in the conversation. Opening the image with the Read tool displays it
+  inline; a path on disk isn't enough. Where screenshots are saved, and whether they're committed,
+  is in the project notes.
+- Your final report says what changed, what you ran to verify it and the results, and anything you
+  could not verify.
+- Never commit secrets (`.env`, tokens, credentials, local config with keys).
+<!-- END shared-agent-guidance -->
 
 ## Project notes
 
-- Run tests: `uv run pytest -q` (all Python versions: `uv run nox`).
-- Version/release lookup data lives in `os_normalizer/data/*.toml`; regenerate with
+- Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`.
+- This is a library, so it also supports older Python versions (see `requires-python` in
+  `pyproject.toml`). Don't use 3.15-only syntax or APIs without checking with the owner.
+- Version/release lookup data lives in `os_normalizer/data/*.toml`. Regenerate it with
   `scripts/update_data.py` rather than hand-editing where a generator exists.
