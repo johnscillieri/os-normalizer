@@ -115,6 +115,8 @@ class Tables:
     distros: dict[str, dict[str, Any]] = field(default_factory=dict)
     # (lowercase alias, distro row), longest alias first
     distro_aliases: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    # kernel release tag rows, e.g. {"tag": "el", "distro": "rhel"}
+    kernel_tags: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -172,6 +174,7 @@ def tables() -> Tables:
             key=lambda pair: len(pair[0]),
             reverse=True,
         ),
+        kernel_tags=list(linux.get("kernel_tags", [])),
     )
 
 

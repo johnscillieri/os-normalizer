@@ -58,7 +58,7 @@ def _version_pattern(alias: str) -> re.Pattern[str]:
 
 
 def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, Any] | None, str | None, str | None]:
-    """Build os-release-like fields from a distro named in free text.
+    """Build os-release-like fields from a distro named in free text, or from a kernel release tag.
 
     Returns (fields, source, inferred_reason).
     """
@@ -81,6 +81,16 @@ def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, 
                 fields["VERSION_CODENAME"] = codename
         return fields, "text", None
 
+    if kernel_version:
+        for tag in tables.kernel_tags:
+            km = re.search(rf"[.-]{re.escape(tag['tag'])}(\d+)(?:[._]|$)", kernel_version)
+            if km and tag["distro"] in tables.distros:
+                row = tables.distros[tag["distro"]]
+                fields = {"ID": row["id"], "NAME": row.get("name", row["id"]), "VERSION_ID": km.group(1)}
+                reason = f"kernel release tag '{tag['tag']}{km.group(1)}' in {kernel_version}"
+                if tag.get("note"):
+                    reason += f"; {tag['note']}"
+                return fields, "kernel_tag", reason
     return None, None, None
 
 

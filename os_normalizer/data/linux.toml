@@ -1,4 +1,12 @@
 # Linux distribution data. Regenerate/extend with scripts/update_data.py; curated rows are kept.
+# Kernel release tags (e.g. 5.14.0-427.el9.x86_64) -> distro id; the number after the tag is the major version.
+# Used only when no distro name or os-release data is available, and marked inferred.
+kernel_tags = [
+  { tag = "el", distro = "rhel", note = "could also be a RHEL rebuild (Rocky, AlmaLinux, Oracle, CentOS)" },
+  { tag = "fc", distro = "fedora" },
+  { tag = "amzn", distro = "amzn" },
+]
+
 # id: os-release ID. ids: other IDs treated the same.
 # name: product name (os-release NAME) used when the distro is found in free text.
 # aliases: lowercase names that identify the distro in free text (longest match wins).
