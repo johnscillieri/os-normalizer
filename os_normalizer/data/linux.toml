@@ -1,0 +1,126 @@
+# Linux distribution data. Regenerate/extend with scripts/update_data.py; curated rows are kept.
+# id: os-release ID. ids: other IDs treated the same.
+# name: product name (os-release NAME) used when the distro is found in free text.
+# aliases: lowercase names that identify the distro in free text (longest match wins).
+# codenames: version -> codename, used when the input doesn't give one.
+# vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format
+# (strategy omitted: generic major.minor). An os-release CPE_NAME, when present, overrides the tokens.
+[[distros]]
+id = "ubuntu"
+name = "Ubuntu"
+aliases = ["ubuntu"]
+codenames = { "14.04" = "trusty", "16.04" = "xenial", "18.04" = "bionic", "20.04" = "focal", "22.04" = "jammy", "24.04" = "noble", "24.10" = "oracular", "25.04" = "plucky", "25.10" = "questing", "26.04" = "resolute", "26.10" = "stonking", "27.04" = "tenacious" }
+vendor = "Canonical"
+cpe_vendor = "canonical"
+cpe_product = "ubuntu_linux"
+cpe_strategy = "ubuntu"
+
+[[distros]]
+id = "debian"
+name = "Debian GNU/Linux"
+aliases = ["debian gnu/linux", "debian"]
+codenames = { "9" = "stretch", "10" = "buster", "11" = "bullseye", "12" = "bookworm", "13" = "trixie", "14" = "forky", "15" = "duke" }
+vendor = "Debian"
+cpe_vendor = "debian"
+cpe_product = "debian_linux"
+cpe_strategy = "debian"
+
+[[distros]]
+id = "rhel"
+name = "Red Hat Enterprise Linux"
+aliases = ["red hat enterprise linux", "rhel"]
+ids = ["redhat", "red_hat"]
+vendor = "Red Hat"
+cpe_vendor = "redhat"
+cpe_product = "enterprise_linux"
+cpe_strategy = "rhel"
+
+[[distros]]
+id = "centos"
+name = "CentOS Linux"
+aliases = ["centos stream", "centos linux", "centos"]
+vendor = "Red Hat"
+cpe_vendor = "centos"
+cpe_product = "centos"
+
+[[distros]]
+id = "rocky"
+name = "Rocky Linux"
+aliases = ["rocky linux"]
+vendor = "Rocky"
+cpe_vendor = "rocky"
+cpe_product = "rocky"
+
+[[distros]]
+id = "almalinux"
+name = "AlmaLinux"
+aliases = ["almalinux", "alma linux"]
+vendor = "AlmaLinux"
+cpe_vendor = "almalinux"
+cpe_product = "almalinux"
+
+[[distros]]
+id = "fedora"
+name = "Fedora Linux"
+aliases = ["fedora linux", "fedora"]
+vendor = "Fedora Project"
+cpe_vendor = "fedoraproject"
+cpe_product = "fedora"
+cpe_strategy = "fedora"
+
+[[distros]]
+id = "amzn"
+name = "Amazon Linux"
+aliases = ["amazon linux"]
+ids = ["amazon"]
+vendor = "Amazon"
+cpe_vendor = "amazon"
+cpe_product = "amazon_linux"
+cpe_strategy = "amazon"
+
+[[distros]]
+id = "sles"
+name = "SLES"
+aliases = ["suse linux enterprise server", "sles"]
+vendor = "SUSE"
+cpe_vendor = "suse"
+cpe_product = "linux_enterprise_server"
+cpe_strategy = "sles"
+
+[[distros]]
+id = "opensuse"
+name = "openSUSE"
+aliases = ["opensuse leap", "opensuse tumbleweed", "opensuse"]
+ids = ["suse"]
+vendor = "SUSE"
+cpe_vendor = "suse"
+cpe_product = "opensuse"
+cpe_strategy = "opensuse"
+
+[[distros]]
+id = "arch"
+name = "Arch Linux"
+aliases = ["arch linux"]
+vendor = "Arch"
+cpe_vendor = "archlinux"
+cpe_product = "arch_linux"
+
+[[distros]]
+id = "ol"
+name = "Oracle Linux Server"
+aliases = ["oracle linux"]
+vendor = "Oracle"
+cpe_vendor = "oracle"
+cpe_product = "linux"
+
+[[distros]]
+id = "alpine"
+name = "Alpine Linux"
+aliases = ["alpine linux"]
+vendor = "Alpine"
+cpe_vendor = "alpinelinux"
+cpe_product = "alpine_linux"
+
+[meta]
+generated_at = "2026-12-05"
+sources = ["https://www.freedesktop.org/software/systemd/man/os-release.html", "https://nvd.nist.gov/products/cpe", "https://salsa.debian.org/debian/distro-info-data"]

@@ -6,15 +6,9 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from os_normalizer.constants import (
-    WINDOWS_BUILD_MAP,
-    WINDOWS_NT_CLIENT_MAP,
-    WINDOWS_NT_SERVER_MAP,
-    WINDOWS_PRODUCT_PATTERNS,
-    WINDOWS_SERVER_BUILD_MAP,
-    PrecisionLevel,
-)
-from os_normalizer.helpers import extract_arch_from_text, update_confidence
+from os_normalizer import datastore
+from os_normalizer.constants import PrecisionLevel
+from os_normalizer.helpers import extract_arch_from_text, mark_inferred, update_confidence
 
 if TYPE_CHECKING:
     from os_normalizer.models import OSData
@@ -24,6 +18,9 @@ NT_PATTERN = re.compile(r"\bnt\s*(\d+)(?:\.(\d+))?", re.IGNORECASE)
 BUILD_PATTERN = re.compile(r"\bbuild\s*(?:number\s*)?[:=\s-]*?(\d{3,5})\b", re.IGNORECASE)
 KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d+)(?:\.(\d+))?", re.IGNORECASE)
 SP_PATTERN = re.compile(r"\bsp(\d)\b", re.IGNORECASE)
+# Generic product names for releases not (yet) in the data file.
+SERVER_YEAR_PATTERN = re.compile(r"\bwindows\s+server\s+(20\d{2})(\s+r2)?\b", re.IGNORECASE)
+CLIENT_MAJOR_PATTERN = re.compile(r"\bwindows\s+(1[2-9])\b(?![.\d])", re.IGNORECASE)
 
 EDITION_KEYWORDS: list[tuple[str, str]] = [
     ("iot enterprise", "Enterprise"),
@@ -46,33 +43,13 @@ class ProductDefaults:
     kernel_version: str | None = None
 
 
-PRODUCT_DEFAULTS: dict[str, ProductDefaults] = {
-    "Windows NT 4.0": ProductDefaults(4, 0, None, "1381", "4.0"),
-    "Windows 98": ProductDefaults(4, 10, None, "1998", "4.10"),
-    "Windows ME": ProductDefaults(4, 90, None, "3000", "4.9"),
-    "Windows 2000": ProductDefaults(5, 0, None, "2195", "5.0"),
-    "Windows XP": ProductDefaults(5, 1, None, "2600", "5.1"),
-    "Windows Vista": ProductDefaults(6, 0, None, "6000", "6.0"),
-    "Windows Vista SP1": ProductDefaults(6, 0, None, "6001", "6.0"),
-    "Windows Vista SP2": ProductDefaults(6, 0, None, "6002", "6.0"),
-    "Windows 7": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 7 SP1": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 7 SP2": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 8": ProductDefaults(6, 2, None, "9200", "6.2"),
-    "Windows 8.1": ProductDefaults(6, 3, None, "9600", "6.3"),
-    "Windows 10": ProductDefaults(10, 0, None, None, None),
-    "Windows 11": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2003": ProductDefaults(5, 2, None, "3790", "5.2"),
-    "Windows Server 2008": ProductDefaults(6, 0, None, "6002", "6.0"),
-    "Windows Server 2008 R2": ProductDefaults(6, 1, None, "7600", "6.1"),
-    "Windows Server 2008 R2 SP1": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows Server 2012": ProductDefaults(6, 2, None, "9200", "6.2"),
-    "Windows Server 2012 R2": ProductDefaults(6, 3, None, "9600", "6.3"),
-    "Windows Server 2016": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2019": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2022": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2025": ProductDefaults(10, 0, None, None, None),
-}
+def product_defaults(product: str) -> ProductDefaults | None:
+    """Default NT version/build/kernel for a product name, from the Windows data file."""
+    row = datastore.tables().windows_product_defaults.get(product)
+    if row is None:
+        return None
+    major, minor, build, kernel = row
+    return ProductDefaults(major, minor, None, build, kernel)
 
 
 @dataclass
@@ -85,6 +62,9 @@ class VersionState:
     patch: int | None = None
     channel: str | None = None
     explicit: bool = False
+    # Why the product was inferred from rules rather than matched in the data, if it was.
+    inferred: str | None = None
+    inferred_product: str | None = None
 
 
 def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
@@ -96,13 +76,15 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.arch = extract_arch_from_text(tl)
     p.edition = _detect_edition(tl)
 
-    product = _detect_product(tl)
+    product, name_inferred = _detect_product(tl)
     server_hint = _initial_server_hint(tl, product)
     state = _extract_version_state(tl)
+    if name_inferred:
+        state.inferred, state.inferred_product = name_inferred, product
     product, server_hint = _apply_build_context(state, product, server_hint)
     p.product = _finalize_product_label(tl, product, state, server_hint) or "Windows"
 
-    defaults = PRODUCT_DEFAULTS.get(p.product or "")
+    defaults = product_defaults(p.product or "")
     _apply_version_numbers(p, defaults, state)
     _set_kernel_version(p, defaults, state)
     _finalize_precision_and_confidence(p, state)
@@ -110,15 +92,27 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     if defaults is None and not state.explicit:
         p.kernel_name = None
 
+    if state.inferred and p.product and p.product == state.inferred_product:
+        mark_inferred(p, "product", state.inferred)
+
     return p
 
 
-def _detect_product(text: str) -> str | None:
-    for product, patterns in WINDOWS_PRODUCT_PATTERNS:
+def _detect_product(text: str) -> tuple[str | None, str | None]:
+    """Return (product, inferred_reason) for a product named in the text."""
+    for product, patterns in datastore.tables().windows_product_patterns:
         for token in patterns:
             if token in text:
-                return product
-    return None
+                return product, None
+    m = SERVER_YEAR_PATTERN.search(text)
+    if m:
+        product = f"Windows Server {m.group(1)}{' R2' if m.group(2) else ''}"
+        return product, f"'{product}' is not in the Windows data file; name taken from the text"
+    m = CLIENT_MAJOR_PATTERN.search(text)
+    if m:
+        product = f"Windows {m.group(1)}"
+        return product, f"'{product}' is not in the Windows data file; name taken from the text"
+    return None, None
 
 
 def _initial_server_hint(tl: str, product: str | None) -> bool:
@@ -169,8 +163,17 @@ def _apply_build_context(state: VersionState, product: str | None, server_hint: 
         return product, server_hint
 
     product_from_build, channel, is_server_build = _lookup_build(build_num, server_hint)
+    inferred = None
+    if product_from_build is None:
+        product_from_build, inferred = _infer_from_build(build_num, server_hint, state)
+        is_server_build = bool(product_from_build and product_from_build.startswith("Windows Server"))
+    if product_from_build and inferred and product:
+        # A product named in the text beats a rule-based guess.
+        product_from_build = None
     if product_from_build and (not product or _build_inference_should_replace(product, product_from_build)):
         product = product_from_build
+        if inferred:
+            state.inferred, state.inferred_product = inferred, product
     if is_server_build:
         server_hint = True
     state.channel = channel
@@ -270,15 +273,37 @@ def _select_best_version(text: str) -> tuple[int, int, str | None, int | None] |
 def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | None, bool]:
     candidate: tuple[str | None, str | None, bool] = (None, None, False)
     tables_to_try: list[tuple[int, int, str, str]] = []
+    t = datastore.tables()
     if server_hint:
-        tables_to_try.extend(WINDOWS_SERVER_BUILD_MAP)
-    tables_to_try.extend(WINDOWS_BUILD_MAP)
+        tables_to_try.extend(t.windows_server_builds)
+        if t.windows_server_builds and build_num > t.windows_server_builds[-1][1]:
+            # Newer than any known server release: don't mislabel it as a client build.
+            return candidate
+    tables_to_try.extend(t.windows_client_builds)
     for start, end, prod, channel in tables_to_try:
         if start <= build_num <= end:
             is_server = prod.lower().startswith("windows server")
             candidate = (prod, channel, is_server)
             break
     return candidate
+
+
+def _infer_from_build(build_num: int, server_hint: bool, state: VersionState) -> tuple[str | None, str | None]:
+    """Guess the product for an NT 10.0 build that isn't in the build tables.
+
+    Returns (product, reason) or (None, None). Newer-than-known server builds map to the
+    newest known Server release; client builds at/above the Windows 11 threshold to Windows 11.
+    """
+    if state.nt_major is not None and state.nt_major != 10:  # noqa: PLR2004
+        return None, None
+    t = datastore.tables()
+    if server_hint and t.windows_server_builds:
+        _start, newest_end, newest, _ch = t.windows_server_builds[-1]
+        if build_num > newest_end:
+            return newest, f"build {build_num} is newer than the newest known server build ({newest_end})"
+    if not server_hint and build_num >= t.windows11_min_build:
+        return "Windows 11", f"build {build_num} is not in the build table; NT 10.0 builds >= {t.windows11_min_build} are Windows 11"
+    return None, None
 
 
 def _build_inference_should_replace(existing: str, inferred: str) -> bool:
@@ -295,9 +320,10 @@ def _build_inference_should_replace(existing: str, inferred: str) -> bool:
 
 def _product_from_nt(major: int, minor: int, server_hint: bool) -> str | None:
     key = (major, minor)
-    if server_hint and key in WINDOWS_NT_SERVER_MAP:
-        return WINDOWS_NT_SERVER_MAP[key]
-    return WINDOWS_NT_CLIENT_MAP.get(key)
+    t = datastore.tables()
+    if server_hint and key in t.windows_nt_server:
+        return t.windows_nt_server[key]
+    return t.windows_nt_client.get(key)
 
 
 def _derive_precision(
