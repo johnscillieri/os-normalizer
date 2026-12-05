@@ -1,4 +1,5 @@
 import copy
+import re
 from collections.abc import Iterable
 from dataclasses import fields, replace
 from datetime import UTC, datetime
@@ -21,12 +22,24 @@ from os_normalizer.parsers.windows import parse_windows
 # ============================================================
 # Family detection (orchestrator logic)
 # ============================================================
+# Mobile user agents mention other platforms ("like Mac OS X", "Linux; Android", vendor names
+# such as HUAWEI), so they're recognised before the network/Linux/macOS checks.
+IOS_UA_RE = re.compile(r"\b(?:iphone|ipad|ipod|iphone os|ipados)\b|\bcpu os \d+[_.]\d+", re.IGNORECASE)
+ANDROID_RE = re.compile(r"\bandroid\b", re.IGNORECASE)
+
+
 def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, float, dict[str, Any]]:
     t = text.lower()
     ev = {}
     if OSFamily.HARMONYOS.value in t:
         ev["hit"] = OSFamily.HARMONYOS
         return OSFamily.HARMONYOS, 0.6, ev
+    if IOS_UA_RE.search(t):
+        ev["hit"] = OSFamily.IOS
+        return OSFamily.IOS, 0.6, ev
+    if ANDROID_RE.search(t):
+        ev["hit"] = OSFamily.ANDROID
+        return OSFamily.ANDROID, 0.6, ev
     # Obvious network signals first
     if any(
         x in t

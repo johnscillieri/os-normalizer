@@ -37,6 +37,8 @@ client_builds = [
   { start = 22631, end = 25999, product = "Windows 11", channel = "23H2" },
   { start = 26100, end = 26199, product = "Windows 11", channel = "24H2" },
   { start = 26200, end = 26299, product = "Windows 11", channel = "25H2" },
+  { start = 26300, product = "Windows 11", channel = "26H2" },
+  { start = 28000, product = "Windows 11", channel = "26H1" },
 ]
 
 # Server builds: consulted only when the input looks server-like.
@@ -135,6 +137,7 @@ kernel = "4.10"
 name = "Windows Server 2025"
 aliases = ["windows server 2025", "windows 2025", "win2k25", "win2025"]
 nt = "10.0"
+cpe = "windows_server_2025"
 
 [[products]]
 name = "Windows Server 2022"
@@ -192,6 +195,7 @@ aliases = ["windows server 2003", "windows 2003", "win2k3", "win2003"]
 nt = "5.2"
 build = "3790"
 kernel = "5.2"
+cpe = "windows_server_2003"
 
 [[products]]
 name = "Windows Server 2000"

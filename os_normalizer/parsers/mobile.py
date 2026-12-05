@@ -12,6 +12,18 @@ from os_normalizer.helpers import (
 from os_normalizer.models import OSData
 
 
+# Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
+IOS_VERSION_RE = re.compile(r"\b(?:iphone os|cpu os|ipados|ios)[ /]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE)
+ANDROID_VERSION_RE = re.compile(r"\bandroid[ /]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
+
+
+def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, int | None, int | None] | None:
+    m = regex.search(text)
+    if not m:
+        return None
+    return tuple(int(g) if g is not None else None for g in m.groups())  # type: ignore[return-value]
+
+
 def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:
     """Populate an OSData instance with mobile device-specific details."""
     t = text.lower()
@@ -27,12 +39,18 @@ def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:
             p.version_patch = int(m.group(3)) if m.group(3) else None
             p.version_build = m.group(4) if m.group(4) else None
     # Detect if it's iOS or Android
-    elif OSFamily.IOS.value in t or "ipados" in t:
+    elif p.family == OSFamily.IOS or OSFamily.IOS.value in t or "ipados" in t:
         p.product = "iOS/iPadOS"
         p.vendor = "Apple"
+        version = _platform_version(IOS_VERSION_RE, text)
+        if version:
+            p.version_major, p.version_minor, p.version_patch = version
     elif OSFamily.ANDROID.value in t:
         p.product = "Android"
         p.vendor = "Google"
+        version = _platform_version(ANDROID_VERSION_RE, text)
+        if version:
+            p.version_major, p.version_minor, p.version_patch = version
     else:
         # Default for unknown mobile OS
         p.product = "Mobile OS"

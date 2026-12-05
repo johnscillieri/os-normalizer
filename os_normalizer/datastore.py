@@ -3,6 +3,9 @@
 The TOML files are the single source of truth for version/build/codename knowledge.
 Parsers read the derived tables through :func:`tables`, which is cached; call
 :func:`reset` after changing the data layers so the next lookup rebuilds them.
+Override layers (os_normalizer.overrides) are merged over the packaged files. The
+OS_NORMALIZER_DATA environment variable is read when the tables are first built;
+call reset() if it changes later.
 """
 
 from __future__ import annotations
@@ -113,6 +116,8 @@ class Tables:
     macos_aliases: dict[str, str]
     # distro id (incl. alternate ids) -> distro row
     distros: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # (lowercase alias, distro row), longest alias first
+    distro_aliases: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -165,6 +170,11 @@ def tables() -> Tables:
         macos_darwin=darwin,
         macos_aliases=aliases,
         distros=distros,
+        distro_aliases=sorted(
+            ((a.lower(), row) for row in linux.get("distros", []) for a in row.get("aliases", [])),
+            key=lambda pair: len(pair[0]),
+            reverse=True,
+        ),
     )
 
 

@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import parse_os_release, update_confidence
+from os_normalizer.helpers import mark_inferred, parse_os_release, update_confidence
 from os_normalizer.models import OSData
 
 # Regex patterns used only by the Linux parser
@@ -28,7 +28,12 @@ def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
     # 1) Kernel version extraction
     p.kernel_version = _extract_kernel_version(text)
 
-    # 2) Apply os-release information when present
+    # 2) Apply os-release information when present, else look for a distro in the text
+    inferred = None
+    if not osrel:
+        osrel, source, inferred = _distro_from_text(text, p.kernel_version)
+        if osrel:
+            p.evidence["distro_source"] = source
     if osrel:
         _apply_os_release(osrel, p)
     else:
@@ -36,7 +41,60 @@ def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
         p.precision = PrecisionLevel.FAMILY
 
     update_confidence(p, p.precision)
+    if inferred:
+        mark_inferred(p, "distro", inferred)
     return p
+
+
+UNAME_HOST_RE = re.compile(r"^(\s*linux\s+)\S+\s+(?=\d+\.\d+)")
+
+
+def _version_pattern(alias: str) -> re.Pattern[str]:
+    # "<alias> [linux|server|release ...] [v]<version>", e.g. "Red Hat Enterprise Linux release 9.4"
+    return re.compile(
+        rf"\b{re.escape(alias)}\b(?:[\s-]+(?:linux|server|release|lts))*[\s-]*v?(\d+(?:\.\d+){{0,2}})?\b",
+        re.IGNORECASE,
+    )
+
+
+def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, Any] | None, str | None, str | None]:
+    """Build os-release-like fields from a distro named in free text.
+
+    Returns (fields, source, inferred_reason).
+    """
+    tables = datastore.tables()
+    # In `uname -a` output the 2nd field is the hostname ("Linux debian 6.1.0-18-amd64"); drop it so a
+    # host named after a distro isn't read as one, and its kernel version as the distro version.
+    tl = UNAME_HOST_RE.sub(r"\1", text.lower())
+    for alias, row in tables.distro_aliases:
+        m = _version_pattern(alias).search(tl)
+        if not m:
+            continue
+        fields = {"ID": row["id"], "NAME": row.get("name", row["id"])}
+        if re.search(r"\blts\b", tl):
+            fields["PRETTY_NAME"] = f"{fields['NAME']} {m.group(1) or ''} LTS".replace("  ", " ")
+        version = m.group(1)
+        if version:
+            fields["VERSION_ID"] = version
+            codename = _codename_for(row, version)
+            if codename:
+                fields["VERSION_CODENAME"] = codename
+        return fields, "text", None
+
+    return None, None, None
+
+
+def _codename_for(row: dict[str, Any], version: str) -> str | None:
+    codenames = row.get("codenames", {})
+    if version in codenames:
+        return codenames[version]
+    # "24.04.1" -> "24.04", "12.5" -> "12"
+    parts = version.split(".")
+    for n in (2, 1):
+        key = ".".join(parts[:n])
+        if key in codenames:
+            return codenames[key]
+    return None
 
 
 def _coerce_os_release(obj: Any) -> dict[str, Any] | None:
@@ -67,6 +125,10 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:
         p.like_distros = [s.lower() for s in like] if isinstance(like, list) else [str(like).lower()]
 
     p.pretty_name = osrel.get("PRETTY_NAME") or osrel.get("NAME")
+
+    if osrel.get("CPE_NAME"):
+        # The distro's own CPE (e.g. Rocky "cpe:/o:rocky:rocky:9::baseos"); cpe.py prefers its vendor/product.
+        p.evidence["cpe_name"] = str(osrel["CPE_NAME"])
 
     if not p.codename and p.pretty_name:
         # Fallback: try to extract codename from parenthetical in pretty name (e.g. "Debian ... (buster)")
