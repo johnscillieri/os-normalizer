@@ -32,7 +32,9 @@ agent's comment from the owner's reply.
   from workflow steps 2 and 3.
 - **Mark the closing summary.** End the closing summary (workflow step 3) with the line
   `<!-- herdr-agent summary -->` instead of the usual marker. Once the issue is closed, the panel
-  ends the issue's idle agent only after it finds this summary; without it, it asks you to write one.
+  ends the issue's idle agent (the one in a tab named `#<n> …`, which is how the panel starts them)
+  only after it finds this summary; without it, it asks you to write one. Agents in other tabs are
+  never ended automatically.
 - **`in-progress`:** add it when you start work on an issue
   (`gh issue edit <n> --add-label in-progress --remove-label agent-ready`). Remove it when the work
   lands (PR opened or issue closed), or when you stop without finishing.
