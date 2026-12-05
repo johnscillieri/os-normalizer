@@ -89,8 +89,8 @@ Represents structured operating system information:
 - `precision`: Precision level (family, product, major, minor, patch, build)
 - `confidence`: Confidence score (0.0 to 1.0)
 - `evidence`: Evidence used for parsing decisions. `evidence["inferred"]` maps a field to the reason
-  it was inferred by rule rather than found in the release data (e.g. a Windows build or Darwin
-  version newer than the data); confidence is capped at 0.65 for such results.
+  it was inferred by rule rather than found in the release data (e.g. a Windows build newer than
+  the data); confidence is capped at 0.65 for such results.
 - `os_key`: Canonical key for deduplication (CPE 2.3)
 
 ## Release data and new OS versions
@@ -99,8 +99,8 @@ Version knowledge (Windows builds and products, macOS Darwin versions and codena
 distribution names, codenames and CPE tokens) lives in TOML files shipped with the package:
 `os_normalizer/data/windows.toml`, `apple.toml`, and `linux.toml`.
 
-Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds,
-`Windows Server <year>`, and Darwin versions map to the expected product/version and are flagged in
+Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds
+and `Windows Server <year>` / `Windows 1N` names map to the expected product and are flagged in
 `evidence["inferred"]`.
 
 To teach the library about a release before a new version of the package ships, layer your own
