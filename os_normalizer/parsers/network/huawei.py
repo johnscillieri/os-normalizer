@@ -36,11 +36,10 @@ HUAWEI_SERIES_VER_RE = re.compile(
 HUAWEI_PATCH_RE = re.compile(rf"\bPatch\s+Version\s*:\s*({_VRP_VER})\b", re.IGNORECASE)
 HUAWEI_PLATFORM_RE = re.compile(r"\bVRP\s*\(R\)\s*software,?\s*Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE)
 # "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ..."
-HUAWEI_UPTIME_MODEL_RE = re.compile(
-    r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE
-)
+HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE)
 
-# sysDescr often starts with the model: "S5720-56C-PWR-EI-AC\nHuawei Versatile ...", "Huawei AR1220 Huawei Versatile ..."
+# sysDescr often starts with the model:
+# "S5720-56C-PWR-EI-AC\nHuawei Versatile ...", "Huawei AR1220 Huawei Versatile ..."
 HUAWEI_LEADING_MODEL_RE = re.compile(
     r"^\W*(?:HUAWEI\s+)?([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\s+Huawei\s+Versatile", re.IGNORECASE
 )
@@ -59,6 +58,7 @@ def _model_re() -> re.Pattern[str]:
 
 
 def parse_huawei(text: str, p: OSData) -> OSData:
+    """Fill ``p`` from Huawei VRP display version / sysDescr text."""
     p.vendor = "Huawei"
     p.product = "VRP"
     if not isinstance(p.family, OSFamily):
@@ -99,12 +99,12 @@ def parse_huawei(text: str, p: OSData) -> OSData:
 
 
 def _exact_model(text: str) -> str | None:
-    """The device model from the uptime line, the start of a sysDescr, or its last line."""
+    """Return the device model from the uptime line, the start of a sysDescr, or its last line."""
     for regex in (HUAWEI_UPTIME_MODEL_RE, HUAWEI_LEADING_MODEL_RE):
         m = regex.search(text)
         if m:
             return m.group(1)
-    lines = [line.strip(" \t\"") for line in text.strip(" \t\r\n\"").splitlines()]
+    lines = [line.strip(' \t"') for line in text.strip(' \t\r\n"').splitlines()]
     if len(lines) > 1:
         m = HUAWEI_TRAILING_MODEL_RE.match(lines[-1])
         if m and any(ch.isdigit() for ch in m.group(1)) and "versatile" not in m.group(1).lower():
