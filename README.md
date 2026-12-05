@@ -88,8 +88,50 @@ Represents structured operating system information:
 - `hw_model`, `build_id`: Network device details
 - `precision`: Precision level (family, product, major, minor, patch, build)
 - `confidence`: Confidence score (0.0 to 1.0)
-- `evidence`: Evidence used for parsing decisions
-- `os_key`: Canonical key for deduplication
+- `evidence`: Evidence used for parsing decisions. `evidence["inferred"]` maps a field to the reason
+  it was inferred by rule rather than found in the release data (e.g. a Windows build or Darwin
+  version newer than the data); confidence is capped at 0.65 for such results.
+- `os_key`: Canonical key for deduplication (CPE 2.3)
+
+## Release data and new OS versions
+
+Version knowledge (Windows builds and products, macOS Darwin versions and codenames, Linux
+distribution names, codenames and CPE tokens) lives in TOML files shipped with the package:
+`os_normalizer/data/windows.toml`, `apple.toml`, and `linux.toml`.
+
+Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds,
+`Windows Server <year>`, and Darwin versions map to the expected product/version and are flagged in
+`evidence["inferred"]`.
+
+To teach the library about a release before a new version of the package ships, layer your own
+data over the packaged files. Use the same keys, nested under the file name:
+
+```toml
+# my-os-data.toml
+[[windows.client_builds]]
+start = 26300
+end = 26399
+product = "Windows 11"
+channel = "26H2"
+
+[[linux.distros]]
+id = "newdistro"
+name = "New Distro"
+aliases = ["new distro"]
+vendor = "NewCo"
+```
+
+```python
+from os_normalizer import load_overrides, clear_overrides, normalize_os
+
+load_overrides("my-os-data.toml")   # or a dict with the same structure
+normalize_os("Windows NT 10.0 build 26300").kernel_version  # '26H2'
+clear_overrides()
+```
+
+Or set `OS_NORMALIZER_DATA=/path/to/my-os-data.toml` (several files separated by `:` on
+macOS/Linux, `;` on Windows). Rows merge by key (`start` for builds, `name` for products,
+`darwin` for macOS, `id` for distros). The library never fetches data from the network.
 
 ## Architecture
 
@@ -98,7 +140,9 @@ The library follows a modular architecture:
 - **os_normalizer.py**: Main orchestration logic that delegates to appropriate parsers
 - **parsers/**: OS-specific parsers (macOS, Linux, Windows, Network, Mobile, BSD)
 - **models.py**: Data models for parsed results
-- **constants.py**: Static lookup tables (aliases, build maps, codenames)
+- **data/*.toml**: Release data (build maps, products, codenames, distros, CPE tokens)
+- **datastore.py** / **overrides.py**: Load the release data and apply user override layers
+- **constants.py**: Enums and architecture tables; release-table names kept for compatibility
 - **helpers.py**: Utility functions (architecture extraction, confidence calculation)
 
 ## Testing
