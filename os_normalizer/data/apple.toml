@@ -1,0 +1,17 @@
+# Apple release data. Regenerate/extend with scripts/update_data.py; curated rows are kept.
+
+# Darwin kernel major -> macOS version and codename.
+# aliases: extra lowercase spellings of the codename.
+macos = [
+  { darwin = 19, version = "10.15", codename = "Catalina" },
+  { darwin = 20, version = "11", codename = "Big Sur", aliases = ["bigsur"] },
+  { darwin = 21, version = "12", codename = "Monterey" },
+  { darwin = 22, version = "13", codename = "Ventura" },
+  { darwin = 23, version = "14", codename = "Sonoma" },
+  { darwin = 24, version = "15", codename = "Sequoia" },
+  { darwin = 25, version = "26", codename = "Tahoe" },
+]
+
+[meta]
+generated_at = "2026-12-05"
+sources = ["https://endoflife.date/api/macos.json", "https://en.wikipedia.org/wiki/Darwin_(operating_system)#Release_history"]

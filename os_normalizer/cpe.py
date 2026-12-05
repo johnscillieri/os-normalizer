@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from os_normalizer.constants import OSFamily, WINDOWS_BUILD_MAP
+from os_normalizer import datastore
+from os_normalizer.constants import OSFamily
 
 if TYPE_CHECKING:
     from .models import OSData
@@ -53,20 +54,7 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
     # Windows
     if family == OSFamily.WINDOWS:
         vtok = "microsoft"
-        prod_map = {
-            "windows 7": "windows_7",
-            "windows 8.1": "windows_8.1",
-            "windows 8": "windows_8",
-            "windows 10": "windows_10",
-            "windows 11": "windows_11",
-            "windows server 2008": "windows_server_2008",
-            "windows server 2008 r2": "windows_server_2008_r2",
-            "windows server 2012": "windows_server_2012",
-            "windows server 2012 r2": "windows_server_2012_r2",
-            "windows server 2016": "windows_server_2016",
-            "windows server 2019": "windows_server_2019",
-            "windows server 2022": "windows_server_2022",
-        }
+        prod_map = datastore.tables().windows_cpe_products
         base = prod_map.get(product, "windows")
         if base in ("windows_10", "windows_11"):
             token = _windows_channel_token(p)
@@ -81,21 +69,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
     # Linux distros (use distro when present)
     if family == OSFamily.LINUX:
         d = (p.distro or "").lower()
-        if d == "ubuntu":
-            return "canonical", "ubuntu_linux", "ubuntu"
-        if d == "debian":
-            return "debian", "debian_linux", "debian"
-        if d in ("rhel", "redhat", "red_hat"):
-            return "redhat", "enterprise_linux", "rhel"
-        if d in ("sles", "suse", "opensuse"):
-            # Simplify to SLES when ID is sles; otherwise opensuse
-            if d == "sles":
-                return "suse", "linux_enterprise_server", "sles"
-            return "suse", "opensuse", "opensuse"
-        if d == "fedora":
-            return "fedoraproject", "fedora", "fedora"
-        if d in ("amzn", "amazon"):
-            return "amazon", "amazon_linux", "amazon"
+        row = datastore.tables().distros.get(d)
+        if row and row.get("cpe_product"):
+            return row["cpe_vendor"], row["cpe_product"], row.get("cpe_strategy", "linux")
         # Generic Linux fallback
         return vendor or "linux", product or "linux", "linux"
 
@@ -277,24 +253,8 @@ def _fmt_version(p: OSData, strategy: str) -> tuple[str, str, str]:
 
 
 def _windows_channel_token(p: OSData) -> str | None:
-    known_tokens = {
-        "24h2",
-        "23h2",
-        "22h2",
-        "21h2",
-        "21h1",
-        "20h2",
-        "2004",
-        "1909",
-        "1903",
-        "1809",
-        "1803",
-        "1709",
-        "1703",
-        "1607",
-        "1511",
-        "1507",
-    }
+    t = datastore.tables()
+    known_tokens = t.windows_channels
 
     kv = (p.kernel_version or "").lower()
     if kv in known_tokens:
@@ -303,7 +263,7 @@ def _windows_channel_token(p: OSData) -> str | None:
     vb = p.version_build
     if vb and vb.isdigit():
         build = int(vb)
-        for lo, hi, _product, marketing in WINDOWS_BUILD_MAP:
+        for lo, hi, _product, marketing in t.windows_client_builds:
             if lo <= build <= hi and marketing:
                 token = marketing.split('/')[-1].lower()
                 if token:

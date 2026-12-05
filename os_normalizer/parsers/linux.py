@@ -3,6 +3,7 @@
 import re
 from typing import Any, Optional
 
+from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import parse_os_release, update_confidence
 from os_normalizer.models import OSData
@@ -115,18 +116,5 @@ def _apply_version_id(vid: Any, p: OSData) -> None:
 
 
 def _vendor_for_distro(distro: str | None) -> str | None:
-    vendor_by_distro = {
-        "ubuntu": "Canonical",
-        "debian": "Debian",
-        "rhel": "Red Hat",
-        "rocky": "Rocky",
-        "almalinux": "AlmaLinux",
-        "centos": "Red Hat",
-        "amzn": "Amazon",
-        "amazon": "Amazon",
-        "sles": "SUSE",
-        "opensuse": "SUSE",
-        "arch": "Arch",
-        "fedora": "Fedora Project",
-    }
-    return vendor_by_distro.get(distro) if distro else None
+    row = datastore.tables().distros.get(distro) if distro else None
+    return row.get("vendor") if row else None

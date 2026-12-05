@@ -3,7 +3,8 @@
 import re
 from typing import Any
 
-from os_normalizer.constants import MACOS_ALIASES, MACOS_DARWIN_MAP, PRECISION_ORDER, PrecisionLevel
+from os_normalizer import datastore
+from os_normalizer.constants import PRECISION_ORDER, PrecisionLevel
 from os_normalizer.helpers import update_confidence
 from os_normalizer.models import OSData
 
@@ -41,7 +42,7 @@ def parse_macos(text: str, data: dict[str, Any], p: OSData) -> OSData:
 
 
 def _apply_alias_hint(tl: str, p: OSData) -> None:
-    for alias, normalized in MACOS_ALIASES.items():
+    for alias, normalized in datastore.tables().macos_aliases.items():
         if alias in tl:
             parts = normalized.split()
             if len(parts) == 2 and parts[1].isdigit():
@@ -57,8 +58,9 @@ def _apply_darwin_mapping(t: str, p: OSData) -> None:
     p.kernel_name = "darwin"
     p.kernel_version = ".".join([g for g in m.groups() if g])
 
-    if dmaj in MACOS_DARWIN_MAP:
-        prod, ver, code = MACOS_DARWIN_MAP[dmaj]
+    darwin_map = datastore.tables().macos_darwin
+    if dmaj in darwin_map:
+        prod, ver, code = darwin_map[dmaj]
         p.product = prod
         if ver.isdigit():
             p.version_major = int(ver)
@@ -88,7 +90,7 @@ def _apply_version_fallback(t: str, p: OSData) -> None:
 def _apply_codename_fallback(tl: str, p: OSData) -> None:
     if p.codename:
         return
-    for dmaj, (_, ver, code) in MACOS_DARWIN_MAP.items():
+    for _dmaj, (_, ver, code) in datastore.tables().macos_darwin.items():
         if code.lower() in tl:
             p.codename = code
             # Provide at least major version from the map

@@ -1,0 +1,171 @@
+"""Load OS release data from the packaged TOML files (``os_normalizer/data``).
+
+The TOML files are the single source of truth for version/build/codename knowledge.
+Parsers read the derived tables through :func:`tables`, which is cached; call
+:func:`reset` after changing the data layers so the next lookup rebuilds them.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
+from typing import Any
+
+DATA_FILES = ("windows", "apple", "linux")
+
+
+def packaged(name: str) -> dict[str, Any]:
+    """Return one packaged data file, parsed."""
+    text = resources.files("os_normalizer").joinpath("data", f"{name}.toml").read_text(encoding="utf-8")
+    return tomllib.loads(text)
+
+
+def raw(name: str) -> dict[str, Any]:
+    """Return a data file with any override layers applied."""
+    return _raw(name)
+
+
+@cache
+def _raw(name: str) -> dict[str, Any]:
+    data = packaged(name)
+    for layer in _layers():
+        if name in layer:
+            data = merge(data, layer[name])
+    return data
+
+
+def _layers() -> list[dict[str, Any]]:
+    # Override layers are added by os_normalizer.overrides; kept here to avoid an import cycle.
+    from os_normalizer import overrides  # noqa: PLC0415
+
+    return overrides.active_layers()
+
+
+# Keys that identify a row in each list, so an override replaces the matching row instead of duplicating it.
+_ROW_KEYS = {
+    "client_builds": "start",
+    "server_builds": "start",
+    "products": "name",
+    "macos": "darwin",
+    "distros": "id",
+}
+
+
+def merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Merge ``override`` into a copy of ``base``.
+
+    Tables merge recursively. Lists of rows listed in ``_ROW_KEYS`` merge by key: a row with
+    a known key replaces that row's fields, a new key is appended. Other values are replaced.
+    """
+    out = dict(base)
+    for key, value in override.items():
+        current = out.get(key)
+        if isinstance(current, dict) and isinstance(value, dict):
+            out[key] = merge(current, value)
+        elif isinstance(current, list) and isinstance(value, list) and key in _ROW_KEYS:
+            out[key] = _merge_rows(current, value, _ROW_KEYS[key])
+        else:
+            out[key] = value
+    return out
+
+
+def _merge_rows(base: list[dict[str, Any]], new: list[dict[str, Any]], row_key: str) -> list[dict[str, Any]]:
+    rows = [dict(r) for r in base]
+    index = {r.get(row_key): i for i, r in enumerate(rows)}
+    for row in new:
+        k = row.get(row_key)
+        if k in index:
+            rows[index[k]] = {**rows[index[k]], **row}
+        else:
+            index[k] = len(rows)
+            rows.append(dict(row))
+    return rows
+
+
+def _nt_key(value: str) -> tuple[int, int]:
+    major, _, minor = str(value).partition(".")
+    return int(major), int(minor or 0)
+
+
+@dataclass(frozen=True)
+class Tables:
+    """Lookup tables derived from the data files."""
+
+    windows_client_builds: list[tuple[int, int, str, str]]
+    windows_server_builds: list[tuple[int, int, str, str]]
+    windows_nt_client: dict[tuple[int, int], str]
+    windows_nt_server: dict[tuple[int, int], str]
+    # (product, aliases) in match order
+    windows_product_patterns: list[tuple[str, tuple[str, ...]]]
+    # product -> (nt_major, nt_minor, default build, default kernel version)
+    windows_product_defaults: dict[str, tuple[int, int, str | None, str | None]]
+    # lowercased product -> CPE product token
+    windows_cpe_products: dict[str, str]
+    # lowercased marketing channels of NT 10+ client releases (e.g. "24h2")
+    windows_channels: frozenset[str]
+    # darwin major -> ("macOS", version, codename)
+    macos_darwin: dict[int, tuple[str, str, str]]
+    # lowercased codename/alias -> "macOS <version>"
+    macos_aliases: dict[str, str]
+    # distro id (incl. alternate ids) -> distro row
+    distros: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+
+def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
+    out = [(int(r["start"]), int(r.get("end", r["start"])), r["product"], r.get("channel", "")) for r in rows]
+    return sorted(out, key=lambda b: b[0])
+
+
+@cache
+def tables() -> Tables:
+    """Return the derived lookup tables (cached until :func:`reset`)."""
+    win = raw("windows")
+    apple = raw("apple")
+    linux = raw("linux")
+
+    client = _builds(win.get("client_builds", []))
+    products = win.get("products", [])
+
+    defaults: dict[str, tuple[int, int, str | None, str | None]] = {}
+    for prod in products:
+        if "nt" in prod:
+            major, minor = _nt_key(prod["nt"])
+            defaults[prod["name"]] = (major, minor, prod.get("build"), prod.get("kernel"))
+
+    channels = frozenset(
+        ch.lower() for _s, _e, prod, ch in client if ch and prod in ("Windows 10", "Windows 11")
+    )
+
+    darwin: dict[int, tuple[str, str, str]] = {}
+    aliases: dict[str, str] = {}
+    for row in sorted(apple.get("macos", []), key=lambda r: int(r["darwin"])):
+        darwin[int(row["darwin"])] = ("macOS", str(row["version"]), row["codename"])
+        for alias in [row["codename"].lower(), *row.get("aliases", [])]:
+            aliases[alias] = f"macOS {row['version']}"
+
+    distros: dict[str, dict[str, Any]] = {}
+    for row in linux.get("distros", []):
+        for distro_id in [row["id"], *row.get("ids", [])]:
+            distros[distro_id] = row
+
+    return Tables(
+        windows_client_builds=client,
+        windows_server_builds=_builds(win.get("server_builds", [])),
+        windows_nt_client={_nt_key(k): v for k, v in win.get("nt_client", {}).items()},
+        windows_nt_server={_nt_key(k): v for k, v in win.get("nt_server", {}).items()},
+        windows_product_patterns=[(p["name"], tuple(p["aliases"])) for p in products if p.get("aliases")],
+        windows_product_defaults=defaults,
+        windows_cpe_products={p["name"].lower(): p["cpe"] for p in products if p.get("cpe")},
+        windows_channels=channels,
+        macos_darwin=darwin,
+        macos_aliases=aliases,
+        distros=distros,
+    )
+
+
+def reset() -> None:
+    """Drop cached data so the next lookup re-reads files and override layers."""
+    _raw.cache_clear()
+    tables.cache_clear()

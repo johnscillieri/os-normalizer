@@ -1,0 +1,256 @@
+# Windows release data. Regenerate/extend with scripts/update_data.py; curated rows are kept.
+
+# Client builds: build number range (end defaults to start) -> product + marketing channel.
+client_builds = [
+  { start = 1381, product = "Windows NT 4.0", channel = "RTM" },
+  { start = 1998, product = "Windows 98", channel = "RTM" },
+  { start = 2195, product = "Windows 2000", channel = "RTM" },
+  { start = 2600, product = "Windows XP", channel = "RTM" },
+  { start = 3000, product = "Windows Me", channel = "RTM" },
+  { start = 3790, product = "Windows XP x64", channel = "RTM" },
+  { start = 6000, product = "Windows Vista", channel = "RTM" },
+  { start = 6001, product = "Windows Vista", channel = "SP1" },
+  { start = 6002, product = "Windows Vista", channel = "SP2" },
+  { start = 7600, product = "Windows 7", channel = "RTM" },
+  { start = 7601, product = "Windows 7", channel = "SP1" },
+  { start = 9200, product = "Windows 8", channel = "RTM" },
+  { start = 9600, product = "Windows 8.1", channel = "RTM" },
+  { start = 10240, product = "Windows 10", channel = "1507" },
+  { start = 10586, product = "Windows 10", channel = "1511" },
+  { start = 14393, product = "Windows 10", channel = "1607" },
+  { start = 15063, product = "Windows 10", channel = "1703" },
+  { start = 16299, product = "Windows 10", channel = "1709" },
+  { start = 17134, product = "Windows 10", channel = "1803" },
+  { start = 17763, product = "Windows 10", channel = "1809" },
+  { start = 18362, product = "Windows 10", channel = "1903" },
+  { start = 18363, product = "Windows 10", channel = "1909" },
+  { start = 19041, product = "Windows 10", channel = "2004" },
+  { start = 19042, product = "Windows 10", channel = "20H2" },
+  { start = 19043, product = "Windows 10", channel = "21H1" },
+  { start = 19044, product = "Windows 10", channel = "21H2" },
+  { start = 19045, product = "Windows 10", channel = "22H2" },
+  { start = 22000, product = "Windows 11", channel = "21H2" },
+  { start = 22621, product = "Windows 11", channel = "22H2" },
+  { start = 22631, end = 25999, product = "Windows 11", channel = "23H2" },
+  { start = 26100, end = 26199, product = "Windows 11", channel = "24H2" },
+]
+
+# Server builds: consulted only when the input looks server-like.
+server_builds = [
+  { start = 3790, product = "Windows Server 2003", channel = "RTM" },
+  { start = 6001, product = "Windows Server 2008", channel = "RTM" },
+  { start = 6002, product = "Windows Server 2008", channel = "SP2" },
+  { start = 7600, product = "Windows Server 2008 R2", channel = "RTM" },
+  { start = 7601, product = "Windows Server 2008 R2", channel = "SP1" },
+  { start = 9200, product = "Windows Server 2012", channel = "RTM" },
+  { start = 9600, product = "Windows Server 2012 R2", channel = "RTM" },
+  { start = 14393, product = "Windows Server 2016", channel = "1607" },
+  { start = 17763, product = "Windows Server 2019", channel = "1809" },
+  { start = 20348, product = "Windows Server 2022", channel = "21H2" },
+  { start = 26100, end = 26199, product = "Windows Server 2025", channel = "24H2" },
+]
+
+# NT version ("major.minor") -> product, when no product name or build says otherwise.
+[nt_client]
+"4.0" = "Windows NT 4.0"
+"4.10" = "Windows 98"
+"4.90" = "Windows Me"
+"5.0" = "Windows 2000"
+"5.1" = "Windows XP"
+"5.2" = "Windows XP x64"
+"6.0" = "Windows Vista"
+"6.1" = "Windows 7"
+"6.2" = "Windows 8"
+"6.3" = "Windows 8.1"
+"10.0" = "Windows 10/11"
+
+[nt_server]
+"4.0" = "Windows NT 4.0 Server"
+"5.0" = "Windows 2000 Server"
+"5.2" = "Windows Server 2003"
+"6.0" = "Windows Server 2008"
+"6.1" = "Windows Server 2008 R2"
+"6.2" = "Windows Server 2012"
+"6.3" = "Windows Server 2012 R2"
+
+# Products. Order matters for name matching: more specific names first.
+#   aliases: lowercase substrings that identify the product in free text
+#   nt / build / kernel: defaults applied when the input doesn't state them (nt present = has defaults)
+#   cpe: CPE 2.3 product token (vendor "microsoft"); default "windows"
+[[products]]
+name = "Windows 11"
+aliases = ["windows 11", "win11"]
+nt = "10.0"
+cpe = "windows_11"
+
+[[products]]
+name = "Windows 10"
+aliases = ["windows 10", "win10"]
+nt = "10.0"
+cpe = "windows_10"
+
+[[products]]
+name = "Windows 8.1"
+aliases = ["windows 8.1", "win81"]
+nt = "6.3"
+build = "9600"
+kernel = "6.3"
+cpe = "windows_8.1"
+
+[[products]]
+name = "Windows 8"
+aliases = ["windows 8", "win8"]
+nt = "6.2"
+build = "9200"
+kernel = "6.2"
+cpe = "windows_8"
+
+[[products]]
+name = "Windows 7"
+aliases = ["windows 7", "win7"]
+nt = "6.1"
+build = "7601"
+kernel = "6.1"
+cpe = "windows_7"
+
+[[products]]
+name = "Windows ME"
+aliases = ["windows me", "windows millenium"]
+nt = "4.90"
+build = "3000"
+kernel = "4.9"
+
+[[products]]
+name = "Windows 98"
+aliases = ["windows 98", "win98"]
+nt = "4.10"
+build = "1998"
+kernel = "4.10"
+
+[[products]]
+name = "Windows Server 2022"
+aliases = ["windows server 2022", "windows 2022", "win2k22", "win2022"]
+nt = "10.0"
+cpe = "windows_server_2022"
+
+[[products]]
+name = "Windows Server 2019"
+aliases = ["windows server 2019", "windows 2019", "win2k19", "win2019"]
+nt = "10.0"
+cpe = "windows_server_2019"
+
+[[products]]
+name = "Windows Server 2016"
+aliases = ["windows server 2016", "windows 2016", "win2k16", "win2016"]
+nt = "10.0"
+cpe = "windows_server_2016"
+
+[[products]]
+name = "Windows Server 2012 R2"
+aliases = ["windows server 2012 r2", "windows 2012 r2", "win2k12r2", "win2012r2"]
+nt = "6.3"
+build = "9600"
+kernel = "6.3"
+cpe = "windows_server_2012_r2"
+
+[[products]]
+name = "Windows Server 2012"
+aliases = ["windows server 2012", "windows 2012", "win2k12", "win2012"]
+nt = "6.2"
+build = "9200"
+kernel = "6.2"
+cpe = "windows_server_2012"
+
+[[products]]
+name = "Windows Server 2008 R2"
+aliases = ["windows server 2008 r2", "windows 2008 r2", "win2k8r2", "win2008r2"]
+nt = "6.1"
+build = "7600"
+kernel = "6.1"
+cpe = "windows_server_2008_r2"
+
+[[products]]
+name = "Windows Server 2008"
+aliases = ["windows server 2008", "windows 2008", "win2k8", "win2008"]
+nt = "6.0"
+build = "6002"
+kernel = "6.0"
+cpe = "windows_server_2008"
+
+[[products]]
+name = "Windows Server 2003"
+aliases = ["windows server 2003", "windows 2003", "win2k3", "win2003"]
+nt = "5.2"
+build = "3790"
+kernel = "5.2"
+
+[[products]]
+name = "Windows Server 2000"
+aliases = ["windows server 2000", "windows 2000", "win2k", "win2000"]
+
+# Products recognised by build/NT mapping only (no free-text aliases).
+[[products]]
+name = "Windows Server 2025"
+nt = "10.0"
+
+[[products]]
+name = "Windows NT 4.0"
+nt = "4.0"
+build = "1381"
+kernel = "4.0"
+
+[[products]]
+name = "Windows 2000"
+nt = "5.0"
+build = "2195"
+kernel = "5.0"
+
+[[products]]
+name = "Windows XP"
+nt = "5.1"
+build = "2600"
+kernel = "5.1"
+
+[[products]]
+name = "Windows Vista"
+nt = "6.0"
+build = "6000"
+kernel = "6.0"
+
+[[products]]
+name = "Windows Vista SP1"
+nt = "6.0"
+build = "6001"
+kernel = "6.0"
+
+[[products]]
+name = "Windows Vista SP2"
+nt = "6.0"
+build = "6002"
+kernel = "6.0"
+
+[[products]]
+name = "Windows 7 SP1"
+nt = "6.1"
+build = "7601"
+kernel = "6.1"
+
+[[products]]
+name = "Windows 7 SP2"
+nt = "6.1"
+build = "7601"
+kernel = "6.1"
+
+[[products]]
+name = "Windows Server 2008 R2 SP1"
+nt = "6.1"
+build = "7601"
+kernel = "6.1"
+
+[meta]
+generated_at = "2026-12-05"
+sources = [
+  "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+  "https://learn.microsoft.com/en-us/windows/release-health/release-information",
+  "https://learn.microsoft.com/en-us/windows/release-health/windows-server-release-info",
+]

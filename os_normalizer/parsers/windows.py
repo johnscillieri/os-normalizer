@@ -6,14 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from os_normalizer.constants import (
-    WINDOWS_BUILD_MAP,
-    WINDOWS_NT_CLIENT_MAP,
-    WINDOWS_NT_SERVER_MAP,
-    WINDOWS_PRODUCT_PATTERNS,
-    WINDOWS_SERVER_BUILD_MAP,
-    PrecisionLevel,
-)
+from os_normalizer import datastore
+from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import extract_arch_from_text, update_confidence
 
 if TYPE_CHECKING:
@@ -46,33 +40,13 @@ class ProductDefaults:
     kernel_version: str | None = None
 
 
-PRODUCT_DEFAULTS: dict[str, ProductDefaults] = {
-    "Windows NT 4.0": ProductDefaults(4, 0, None, "1381", "4.0"),
-    "Windows 98": ProductDefaults(4, 10, None, "1998", "4.10"),
-    "Windows ME": ProductDefaults(4, 90, None, "3000", "4.9"),
-    "Windows 2000": ProductDefaults(5, 0, None, "2195", "5.0"),
-    "Windows XP": ProductDefaults(5, 1, None, "2600", "5.1"),
-    "Windows Vista": ProductDefaults(6, 0, None, "6000", "6.0"),
-    "Windows Vista SP1": ProductDefaults(6, 0, None, "6001", "6.0"),
-    "Windows Vista SP2": ProductDefaults(6, 0, None, "6002", "6.0"),
-    "Windows 7": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 7 SP1": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 7 SP2": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows 8": ProductDefaults(6, 2, None, "9200", "6.2"),
-    "Windows 8.1": ProductDefaults(6, 3, None, "9600", "6.3"),
-    "Windows 10": ProductDefaults(10, 0, None, None, None),
-    "Windows 11": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2003": ProductDefaults(5, 2, None, "3790", "5.2"),
-    "Windows Server 2008": ProductDefaults(6, 0, None, "6002", "6.0"),
-    "Windows Server 2008 R2": ProductDefaults(6, 1, None, "7600", "6.1"),
-    "Windows Server 2008 R2 SP1": ProductDefaults(6, 1, None, "7601", "6.1"),
-    "Windows Server 2012": ProductDefaults(6, 2, None, "9200", "6.2"),
-    "Windows Server 2012 R2": ProductDefaults(6, 3, None, "9600", "6.3"),
-    "Windows Server 2016": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2019": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2022": ProductDefaults(10, 0, None, None, None),
-    "Windows Server 2025": ProductDefaults(10, 0, None, None, None),
-}
+def product_defaults(product: str) -> ProductDefaults | None:
+    """Default NT version/build/kernel for a product name, from the Windows data file."""
+    row = datastore.tables().windows_product_defaults.get(product)
+    if row is None:
+        return None
+    major, minor, build, kernel = row
+    return ProductDefaults(major, minor, None, build, kernel)
 
 
 @dataclass
@@ -102,7 +76,7 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     product, server_hint = _apply_build_context(state, product, server_hint)
     p.product = _finalize_product_label(tl, product, state, server_hint) or "Windows"
 
-    defaults = PRODUCT_DEFAULTS.get(p.product or "")
+    defaults = product_defaults(p.product or "")
     _apply_version_numbers(p, defaults, state)
     _set_kernel_version(p, defaults, state)
     _finalize_precision_and_confidence(p, state)
@@ -114,7 +88,7 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
 
 
 def _detect_product(text: str) -> str | None:
-    for product, patterns in WINDOWS_PRODUCT_PATTERNS:
+    for product, patterns in datastore.tables().windows_product_patterns:
         for token in patterns:
             if token in text:
                 return product
@@ -270,9 +244,10 @@ def _select_best_version(text: str) -> tuple[int, int, str | None, int | None] |
 def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | None, bool]:
     candidate: tuple[str | None, str | None, bool] = (None, None, False)
     tables_to_try: list[tuple[int, int, str, str]] = []
+    t = datastore.tables()
     if server_hint:
-        tables_to_try.extend(WINDOWS_SERVER_BUILD_MAP)
-    tables_to_try.extend(WINDOWS_BUILD_MAP)
+        tables_to_try.extend(t.windows_server_builds)
+    tables_to_try.extend(t.windows_client_builds)
     for start, end, prod, channel in tables_to_try:
         if start <= build_num <= end:
             is_server = prod.lower().startswith("windows server")
@@ -295,9 +270,10 @@ def _build_inference_should_replace(existing: str, inferred: str) -> bool:
 
 def _product_from_nt(major: int, minor: int, server_hint: bool) -> str | None:
     key = (major, minor)
-    if server_hint and key in WINDOWS_NT_SERVER_MAP:
-        return WINDOWS_NT_SERVER_MAP[key]
-    return WINDOWS_NT_CLIENT_MAP.get(key)
+    t = datastore.tables()
+    if server_hint and key in t.windows_nt_server:
+        return t.windows_nt_server[key]
+    return t.windows_nt_client.get(key)
 
 
 def _derive_precision(

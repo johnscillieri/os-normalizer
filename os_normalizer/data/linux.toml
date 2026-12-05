@@ -1,0 +1,74 @@
+# Linux distribution data. Regenerate/extend with scripts/update_data.py; curated rows are kept.
+[meta]
+generated_at = "2026-12-05"
+sources = ["https://www.freedesktop.org/software/systemd/man/os-release.html", "https://nvd.nist.gov/products/cpe"]
+
+# id: os-release ID. ids: other IDs treated the same.
+# vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format.
+[[distros]]
+id = "ubuntu"
+vendor = "Canonical"
+cpe_vendor = "canonical"
+cpe_product = "ubuntu_linux"
+cpe_strategy = "ubuntu"
+
+[[distros]]
+id = "debian"
+vendor = "Debian"
+cpe_vendor = "debian"
+cpe_product = "debian_linux"
+cpe_strategy = "debian"
+
+[[distros]]
+id = "rhel"
+ids = ["redhat", "red_hat"]
+vendor = "Red Hat"
+cpe_vendor = "redhat"
+cpe_product = "enterprise_linux"
+cpe_strategy = "rhel"
+
+[[distros]]
+id = "centos"
+vendor = "Red Hat"
+
+[[distros]]
+id = "rocky"
+vendor = "Rocky"
+
+[[distros]]
+id = "almalinux"
+vendor = "AlmaLinux"
+
+[[distros]]
+id = "fedora"
+vendor = "Fedora Project"
+cpe_vendor = "fedoraproject"
+cpe_product = "fedora"
+cpe_strategy = "fedora"
+
+[[distros]]
+id = "amzn"
+ids = ["amazon"]
+vendor = "Amazon"
+cpe_vendor = "amazon"
+cpe_product = "amazon_linux"
+cpe_strategy = "amazon"
+
+[[distros]]
+id = "sles"
+vendor = "SUSE"
+cpe_vendor = "suse"
+cpe_product = "linux_enterprise_server"
+cpe_strategy = "sles"
+
+[[distros]]
+id = "opensuse"
+ids = ["suse"]
+vendor = "SUSE"
+cpe_vendor = "suse"
+cpe_product = "opensuse"
+cpe_strategy = "opensuse"
+
+[[distros]]
+id = "arch"
+vendor = "Arch"
