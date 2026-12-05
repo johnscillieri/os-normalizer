@@ -3,6 +3,27 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
+## `v0.7.0` — [2026-12-05]
+
+### Added
+
+- Huawei VRP `display version` and SNMP `sysDescr` parsing (#26):
+  - the VRP platform version (`Version 5.170`) goes in `kernel_version`;
+  - the product version's V/R/C parts (`V200R011C10SPC500`) fill version_major/minor/patch, and the parts go in `evidence["vrp_version"]`;
+  - the model series goes in `evidence["series"]`, and `Patch Version:` goes in `evidence["patch"]`;
+  - the exact model (`hw_model`) is read from the `uptime is` line, the start of the banner, or its last line.
+- All version formats NVD uses are accepted: `SPH017`, `SPCc00`, `…T`, `…PWE`, `…B023`, and V/R only. Versions with a service pack or hot patch get `build` precision.
+- New data file `os_normalizer/data/huawei.toml` with the Huawei model-series rules and the network firmware products listed in NVD. `scripts/update_data.py` refreshes the product list from the NVD CPE API (#26).
+- Tests built from 22 real Huawei `sysDescr` captures (LibreNMS test data) (#26).
+
+### Changed
+
+- **Huawei `os_key` format:** it now matches NVD, which has no `huawei:vrp` product and names Huawei OS CPEs per model series with lowercase versions. Before: `cpe:2.3:o:huawei:vrp:V200R011C10SPC500:…`. After: `cpe:2.3:o:huawei:s5700_firmware:v200r011c10spc500:…`. Devices with no model still get `huawei:vrp`, now with a lowercase version (#26).
+
+### Fixed
+
+- Huawei model names are no longer cut off at the first dash (`CE6857-48S6C` was returned as `CE6857-`) (#26).
+
 ## `v0.6.0` — [2026-12-05]
 
 ### Added
