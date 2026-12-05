@@ -2,7 +2,22 @@
 
 # Darwin kernel major -> macOS version and codename.
 # aliases: extra lowercase spellings of the codename.
+# Versions for Darwin majors not listed here are derived (see parsers/macos.py:version_for_darwin).
 macos = [
+  { darwin = 5, version = "10.1", codename = "Puma" },
+  { darwin = 6, version = "10.2", codename = "Jaguar" },
+  { darwin = 7, version = "10.3", codename = "Panther" },
+  { darwin = 8, version = "10.4", codename = "Tiger" },
+  { darwin = 9, version = "10.5", codename = "Leopard" },
+  { darwin = 10, version = "10.6", codename = "Snow Leopard" },
+  { darwin = 11, version = "10.7", codename = "Lion" },
+  { darwin = 12, version = "10.8", codename = "Mountain Lion" },
+  { darwin = 13, version = "10.9", codename = "Mavericks" },
+  { darwin = 14, version = "10.10", codename = "Yosemite" },
+  { darwin = 15, version = "10.11", codename = "El Capitan" },
+  { darwin = 16, version = "10.12", codename = "Sierra" },
+  { darwin = 17, version = "10.13", codename = "High Sierra" },
+  { darwin = 18, version = "10.14", codename = "Mojave" },
   { darwin = 19, version = "10.15", codename = "Catalina" },
   { darwin = 20, version = "11", codename = "Big Sur", aliases = ["bigsur"] },
   { darwin = 21, version = "12", codename = "Monterey" },
