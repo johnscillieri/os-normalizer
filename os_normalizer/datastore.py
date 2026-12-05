@@ -16,7 +16,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
-DATA_FILES = ("windows", "apple", "linux")
+DATA_FILES = ("windows", "apple", "linux", "huawei")
 
 
 def packaged(name: str) -> dict[str, Any]:
@@ -53,6 +53,7 @@ _ROW_KEYS = {
     "products": "name",
     "macos": "darwin",
     "distros": "id",
+    "series": "prefix",
 }
 
 
@@ -120,6 +121,10 @@ class Tables:
     distro_aliases: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     # kernel release tag rows, e.g. {"tag": "el", "distro": "rhel"}
     kernel_tags: list[dict[str, Any]] = field(default_factory=list)
+    # Huawei (model prefix, CPE product prefix), longest prefix first
+    huawei_series: tuple[tuple[str, str], ...] = ()
+    # NVD Huawei network firmware products, e.g. "s5700_firmware"
+    huawei_firmware: frozenset[str] = frozenset()
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -133,6 +138,7 @@ def tables() -> Tables:
     win = raw("windows")
     apple = raw("apple")
     linux = raw("linux")
+    huawei = raw("huawei")
 
     client = _builds(win.get("client_builds", []))
     products = win.get("products", [])
@@ -178,6 +184,14 @@ def tables() -> Tables:
             reverse=True,
         ),
         kernel_tags=list(linux.get("kernel_tags", [])),
+        huawei_series=tuple(
+            sorted(
+                ((r["prefix"], r["cpe"]) for r in huawei.get("series", [])),
+                key=lambda pair: len(pair[0]),
+                reverse=True,
+            )
+        ),
+        huawei_firmware=frozenset(huawei.get("firmware", [])),
     )
 
 

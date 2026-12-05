@@ -3,6 +3,7 @@
 Sources:
   - endoflife.date API: Windows client/server builds, macOS versions and codenames
   - Debian distro-info-data: Ubuntu and Debian codenames
+  - NVD CPE dictionary: Huawei network-device firmware products (cpe:2.3:o:huawei:<series>_firmware)
 
 Policy: only releases *newer* than the newest row already in a file are added. Existing
 (curated) rows are never changed or removed, and history isn't backfilled. That's a
@@ -40,6 +41,9 @@ SOURCES = {
     "macos.json": "https://endoflife.date/api/macos.json",
     "ubuntu.csv": "https://salsa.debian.org/debian/distro-info-data/-/raw/main/ubuntu.csv",
     "debian.csv": "https://salsa.debian.org/debian/distro-info-data/-/raw/main/debian.csv",
+    "huawei-cpes.json": (
+        "https://services.nvd.nist.gov/rest/json/cpes/2.0?cpeMatchString=cpe:2.3:o:huawei&resultsPerPage=10000"
+    ),
 }
 USER_AGENT = "os-normalizer-data-updater"
 
@@ -157,6 +161,29 @@ def new_codenames(current_codenames: dict[str, str], csv_text: str) -> dict[str,
 
 
 # ----------------------------------------------------------------------------- writing (text edits)
+def new_huawei_firmware(current: dict[str, Any], cpes: dict[str, Any]) -> list[str]:
+    """Network-device firmware products in the NVD response that the data doesn't list yet (sorted)."""
+    prefixes = "|".join(re.escape(row["cpe"].lower()) for row in current.get("series", []))
+    network = re.compile(rf"^(?:{prefixes})\d[a-z0-9_-]*_firmware$")
+    known = set(current.get("firmware", []))
+    found = set()
+    for item in cpes.get("products", []):
+        cpe = item.get("cpe", {})
+        parts = cpe.get("cpeName", "").split(":")
+        if cpe.get("deprecated") or len(parts) < 5 or parts[2:4] != ["o", "huawei"]:  # noqa: PLR2004
+            continue
+        if network.match(parts[4]):
+            found.add(parts[4])
+    return sorted(found - known)
+
+
+def set_string_array(text: str, key: str, values: list[str]) -> str:
+    """Rewrite a top-level `key = [ ... ]` string array, one value per line."""
+    body = "".join(f'  "{v}",\n' for v in values)
+    pattern = re.compile(rf"^{key} = \[.*?^\]", re.MULTILINE | re.DOTALL)
+    return pattern.sub(lambda _m: f"{key} = [\n{body}]", text, count=1)
+
+
 def _toml_value(value: Any) -> str:
     if isinstance(value, str):
         return json.dumps(value)
@@ -243,6 +270,22 @@ def update(data_dir: Path, cache: Path | None, today: str) -> tuple[dict[str, st
             text = set_codenames(text, distro_id, {**known, **added})
             summary += [f"- {distro_id.title()} {v}: {c}" for v, c in added.items()]
     out["linux.toml"] = set_generated_at(text, today)
+
+    # Huawei firmware products (NVD CPE dictionary)
+    path = data_dir / "huawei.toml"
+    text = path.read_text(encoding="utf-8")
+    current = tomllib.loads(text)
+    cpes = json.loads(fetch("huawei-cpes.json", cache))
+    added = new_huawei_firmware(current, cpes)
+    if added:
+        text = set_string_array(text, "firmware", sorted({*current.get("firmware", []), *added}))
+        summary += [f"- Huawei CPE product: {name}" for name in added]
+    if cpes.get("totalResults", 0) > len(cpes.get("products", [])):
+        summary.append(
+            f"- WARNING: NVD returned {len(cpes.get('products', []))} of {cpes['totalResults']} Huawei CPEs; "
+            "the firmware list may be incomplete"
+        )
+    out["huawei.toml"] = set_generated_at(text, today)
 
     for new_text in out.values():
         tomllib.loads(new_text)  # never write a file that doesn't parse

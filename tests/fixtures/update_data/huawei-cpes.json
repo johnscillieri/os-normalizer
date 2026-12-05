@@ -1,0 +1,13 @@
+{
+  "resultsPerPage": 6,
+  "startIndex": 0,
+  "totalResults": 6,
+  "products": [
+    {"cpe": {"deprecated": false, "cpeName": "cpe:2.3:o:huawei:s5700_firmware:v200r011c10spc500:*:*:*:*:*:*:*"}},
+    {"cpe": {"deprecated": false, "cpeName": "cpe:2.3:o:huawei:s9999_firmware:v200r030c00:*:*:*:*:*:*:*"}},
+    {"cpe": {"deprecated": false, "cpeName": "cpe:2.3:o:huawei:cloudengine_16800_firmware:v300r023c00:*:*:*:*:*:*:*"}},
+    {"cpe": {"deprecated": true, "cpeName": "cpe:2.3:o:huawei:ar9999_firmware:v200r001c00:*:*:*:*:*:*:*"}},
+    {"cpe": {"deprecated": false, "cpeName": "cpe:2.3:o:huawei:rh9999_v9_firmware:v100r001c00:*:*:*:*:*:*:*"}},
+    {"cpe": {"deprecated": false, "cpeName": "cpe:2.3:o:huawei:emui:10.0.0:*:*:*:*:*:*:*"}}
+  ]
+}

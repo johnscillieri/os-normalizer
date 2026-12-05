@@ -81,6 +81,26 @@ def test_keeps_existing_rows_comments_and_bumps_date(data_dir):
                 assert row in parsed[name][key]
 
 
+def test_adds_new_huawei_network_firmware_only(data_dir):
+    before = tomllib.loads((data_dir / "huawei.toml").read_text())["firmware"]
+    parsed, files, summary = run(data_dir)
+    firmware = parsed["huawei.toml"]["firmware"]
+    assert set(firmware) - set(before) == {"s9999_firmware", "cloudengine_16800_firmware"}
+    assert set(before) <= set(firmware)  # nothing removed
+    assert firmware == sorted(firmware)
+    assert "series = [" in files["huawei.toml"]
+    assert "- Huawei CPE product: s9999_firmware" in summary
+
+
+def test_warns_when_nvd_response_is_truncated(data_dir, tmp_path):
+    cache = tmp_path / "cache"
+    shutil.copytree(FIXTURES, cache)
+    path = cache / "huawei-cpes.json"
+    path.write_text(path.read_text().replace('"totalResults": 6', '"totalResults": 20000'))
+    _, summary = update_data.update(data_dir, cache, "2099-01-02")
+    assert any("WARNING" in line and "20000" in line for line in summary)
+
+
 def test_summary_lists_changes(data_dir):
     _, _, summary = run(data_dir)
     text = "\n".join(summary)

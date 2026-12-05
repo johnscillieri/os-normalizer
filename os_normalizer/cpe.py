@@ -110,7 +110,7 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
         if vendor == "fortinet":
             return "fortinet", "fortios", "fortios"
         if vendor == "huawei":
-            return "huawei", "vrp", "vrp"
+            return "huawei", _huawei_firmware_product(p) or "vrp", "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
@@ -217,7 +217,11 @@ def _fmt_version(p: OSData, strategy: str) -> tuple[str, str, str]:
             ver = "*"
         return ver, "*", "*"
 
-    if strategy in ("vrp", "firmware"):
+    if strategy == "vrp":
+        # NVD writes Huawei versions in lowercase, complete: v200r011c10spc500
+        return (build.lower() if build else "*"), "*", "*"
+
+    if strategy == "firmware":
         if build:
             ver = build
         elif maj is not None:
@@ -309,6 +313,60 @@ def _windows_channel_token(p: OSData) -> str | None:
                     return token
 
     return None
+
+
+_HUAWEI_EDITIONS = frozenset({"SI", "EI", "HI", "LI"})
+
+
+def _huawei_firmware_product(p: OSData) -> str | None:
+    """NVD product for a Huawei device: '<series>_firmware' (S5720-28X-SI-AC -> s5700_firmware).
+
+    Candidates come from the series in the version line, then the exact model; the first that NVD
+    knows (data/huawei.toml) wins, otherwise the most specific candidate is used.
+    """
+    t = datastore.tables()
+    edition = next((seg for seg in (p.hw_model or "").upper().split("-")[1:] if seg in _HUAWEI_EDITIONS), None)
+    candidates: list[str] = []
+    for model in ((p.evidence or {}).get("series"), p.hw_model):
+        for cand in _huawei_candidates(model, edition, t.huawei_series):
+            if cand not in candidates:
+                candidates.append(cand)
+    for cand in candidates:
+        if f"{cand}_firmware" in t.huawei_firmware:
+            return f"{cand}_firmware"
+    return f"{candidates[0]}_firmware" if candidates else None
+
+
+def _huawei_candidates(model: str | None, edition: str | None, series: tuple[tuple[str, str], ...]) -> list[str]:
+    if not model:
+        return []
+    upper = model.upper()
+    found = None
+    for prefix, cpe in series:  # longest prefix first
+        m = re.match(rf"{re.escape(prefix.upper())}(\d+)([A-Z]*\d*)", upper)
+        if m:
+            found = (cpe, m)
+            break
+    if found is None:
+        return []
+    cpe_prefix, m = found
+    digits, suffix = m.group(1), m.group(2).lower()
+    base = f"{cpe_prefix}{digits}"
+    out = []
+    if suffix:
+        out.append(base + suffix)  # cloudengine_6850ei, usg6000v1, ne40e
+        trimmed = suffix.rstrip("0123456789")
+        if trimmed and trimmed != suffix:
+            out.append(base + trimmed)  # usg6000v
+    if edition:
+        out.append(base + edition.lower())  # s5720si
+    out.append(base)
+    # Round down to tens, then hundreds, ... keeping two leading digits: 5735 -> 5730, 5700
+    for k in range(1, len(digits) - 1):
+        rounded = digits[:-k] + "0" * k
+        if f"{cpe_prefix}{rounded}" not in out:
+            out.append(f"{cpe_prefix}{rounded}")
+    return out
 
 
 def _cpe_target_hw(arch: str | None) -> str:
