@@ -158,7 +158,7 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
     p.pretty_name = osrel.get("PRETTY_NAME") or osrel.get("NAME")
 
     if osrel.get("CPE_NAME"):
-        # The distro's own CPE (e.g. Rocky "cpe:/o:rocky:rocky:9::baseos"); cpe.py prefers its vendor/product.
+        # The distro's own CPE (e.g. "cpe:/o:rocky:rocky:9::baseos"); cpe.py uses it only for unlisted distros.
         p.evidence["cpe_name"] = str(osrel["CPE_NAME"])
 
     if not p.codename and p.pretty_name:

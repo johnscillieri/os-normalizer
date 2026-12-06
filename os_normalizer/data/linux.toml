@@ -59,8 +59,9 @@ id = "rocky"
 name = "Rocky Linux"
 aliases = ["rocky linux"]
 vendor = "Rocky"
-cpe_vendor = "rocky"
-cpe_product = "rocky"
+# NVD files Rocky under resf:rocky_linux (also a few rockylinux:rocky_linux); its CPE_NAME says rocky:rocky.
+cpe_vendor = "resf"
+cpe_product = "rocky_linux"
 
 [[distros]]
 id = "almalinux"
