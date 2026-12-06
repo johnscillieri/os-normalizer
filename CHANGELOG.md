@@ -5,6 +5,15 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- **MikroTik RouterOS is recognized** (#43). It used to give `family=None` and `cpe:2.3:o:unknown:unknown` for every banner. Checked against 1,407 live Shodan banners: all now give `vendor="MikroTik"`, `product="RouterOS"`, and all 788 that carry a version parse it. Now:
+  - banners: SNMP sysDescr (`RouterOS RB4011iGS+`, `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`), FTP (`MikroTik FTP server (MikroTik 6.44.3) ready`), Telnet (`MikroTik v6.34.3 (stable)`), WebFig, Winbox (`roteros.jg: 7.24.4`), SSH (`ROSSSH`), PPTP/L2TP (`Vendor: MikroTik`);
+  - device output: `/system resource print`, `/system routerboard print`, `/ip neighbor print detail` (MNDP) and `/export` headers, as CLI `key: value` lines, API `=key=value` words, or a REST JSON dict passed as `data`;
+  - the board goes in `hw_model` (`model` from `routerboard print` first, then `board-name`), the release channel in `channel`, and `architecture-name` in `arch`. RouterBOOT `current-firmware`/`factory-firmware` are the bootloader, not RouterOS, so they go only in `evidence`;
+  - `os_key` follows NVD: `cpe:2.3:o:mikrotik:routeros:6.49.10`, with pre-releases in the update field (`routeros:7.15:rc2`);
+  - MikroTik SwOS (`MikroTik SwOS`, `SwOS Lite`) is kept apart as `product="SwOS"`.
+
 ### Fixed
 
 - **Cisco IOS XR is no longer reported as classic IOS** (#42). Every live IOS XR SNMP banner checked (371 from Shodan) used to give `product="IOS"` and `cisco:ios:<version>`, so IOS XR CVEs were matched against IOS CPEs. Now:
