@@ -16,7 +16,7 @@ from os_normalizer.parsers.esxi import parse_esxi
 from os_normalizer.parsers.linux import parse_linux
 from os_normalizer.parsers.macos import parse_macos
 from os_normalizer.parsers.mobile import parse_mobile
-from os_normalizer.parsers.network import CISCO_IOS_XR_RE, parse_network
+from os_normalizer.parsers.network import CISCO_IOS_XR_RE, MIKROTIK_RE, is_mikrotik_data, parse_network
 from os_normalizer.parsers.solaris import parse_solaris
 from os_normalizer.parsers.windows import parse_windows
 
@@ -44,7 +44,10 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     if ANDROID_RE.search(t):
         ev["hit"] = OSFamily.ANDROID
         return OSFamily.ANDROID, 0.6, ev
-    # Obvious network signals first
+    # Obvious network signals first. MikroTik: banners, print output ("routerboard: yes") or a REST dict.
+    if MIKROTIK_RE.search(text) or is_mikrotik_data(data):
+        ev["hit"] = OSFamily.NETWORK
+        return OSFamily.NETWORK, 0.7, ev
     if any(
         x in t
         for x in [

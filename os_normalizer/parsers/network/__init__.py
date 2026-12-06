@@ -17,6 +17,7 @@ from .cisco import (
 from .fortinet import FORTI_RE, parse_fortinet
 from .huawei import HUAWEI_RE, parse_huawei
 from .juniper import JUNOS_RE, parse_juniper
+from .mikrotik import MIKROTIK_RE, is_mikrotik_data, parse_mikrotik
 from .netgear import NETGEAR_RE, parse_netgear
 
 __all__ = [
@@ -27,18 +28,24 @@ __all__ = [
     "FORTI_RE",
     "HUAWEI_RE",
     "JUNOS_RE",
+    "MIKROTIK_RE",
     "NETGEAR_RE",
+    "is_mikrotik_data",
     "parse_cisco",
     "parse_fortinet",
     "parse_huawei",
     "parse_juniper",
+    "parse_mikrotik",
     "parse_netgear",
     "parse_network",
 ]
 
 
-def parse_network(text: str, data: dict | None, p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
+def parse_network(text: str, data: dict | None, p: OSData) -> OSData:  # noqa: PLR0911 - one return per vendor
     """Detect vendor and delegate to the correct parser."""
+    # MikroTik first: its print output has "current-firmware", which the Netgear check would claim.
+    if MIKROTIK_RE.search(text) or is_mikrotik_data(data):
+        return parse_mikrotik(text, data, p)
     tl = text.lower()
     if (
         "cisco" in tl

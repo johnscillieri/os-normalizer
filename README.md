@@ -11,7 +11,7 @@ The OS Normalizer library parses raw operating system strings and supplimental d
 - Linux distributions (Ubuntu, Debian, Red Hat, etc.)
 - iOS and Android mobile OS
 - BSD variants (FreeBSD, OpenBSD, NetBSD)
-- Network operating systems (Cisco IOS, Junos, FortiOS, etc.)
+- Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, etc.)
 
 ## Installation
 
@@ -65,6 +65,14 @@ result = normalize_os(raw_os_string)
 print(result.family)  # network-os
 print(result.vendor)  # Cisco
 print(result.product)  # IOS XE
+
+# MikroTik RouterOS: scan banners, SNMP sysDescr, or /system resource print output
+result = normalize_os("RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)")
+print(result.hw_model, result.channel)  # CCR1036-8G-2S+ long-term
+print(result.os_key)  # cpe:2.3:o:mikrotik:routeros:7.23.8:*:*:*:*:*:*:*
+
+# A REST API /rest/system/resource response can be passed as data
+result = normalize_os("", {"version": "7.16 (stable)", "board-name": "hAP", "platform": "MikroTik"})
 ```
 
 ## Models

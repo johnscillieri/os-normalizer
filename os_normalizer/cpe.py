@@ -115,6 +115,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
             return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
+        if vendor == "mikrotik":
+            return "mikrotik", (product or "routeros").replace(" ", "_"), "routeros"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
 
     # Mobile
@@ -224,6 +226,13 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
     if strategy == "vrp":
         # NVD writes Huawei versions in lowercase, complete: v200r011c10spc500
         return (build.lower() if build else "*"), "*", "*"
+
+    if strategy == "routeros":
+        # NVD: routeros:6.49.18:*, pre-releases routeros:7.0:beta3 / routeros:6.42:rc11
+        if maj is None or minr is None:
+            return "*", "*", "*"
+        ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
+        return ver, (p.evidence or {}).get("prerelease") or "*", "*"
 
     if strategy == "firmware":
         if build:
