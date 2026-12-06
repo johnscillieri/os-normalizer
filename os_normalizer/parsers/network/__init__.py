@@ -7,6 +7,7 @@ function that mutates and returns an OSData instance.
 from .cisco import (
     CISCO_IOS_RE,
     CISCO_IOS_XE_RE,
+    CISCO_IOS_XR_RE,
     CISCO_NXOS_RE,
     parse_cisco,
 )
@@ -22,6 +23,7 @@ __all__ = [
     # Cisco
     "CISCO_IOS_RE",
     "CISCO_IOS_XE_RE",
+    "CISCO_IOS_XR_RE",
     "CISCO_NXOS_RE",
     "parse_cisco",
     # Juniper
@@ -44,7 +46,13 @@ __all__ = [
 def parse_network(text: str, data: dict | None, p: OSData) -> OSData:
     """Detect vendor and delegate to the correct parser."""
     tl = text.lower()
-    if "cisco" in tl or CISCO_IOS_XE_RE.search(text) or CISCO_IOS_RE.search(text) or CISCO_NXOS_RE.search(text):
+    if (
+        "cisco" in tl
+        or CISCO_IOS_XE_RE.search(text)
+        or CISCO_IOS_XR_RE.search(text)
+        or CISCO_IOS_RE.search(text)
+        or CISCO_NXOS_RE.search(text)
+    ):
         return parse_cisco(text, p)
     if JUNOS_RE.search(text):
         return parse_juniper(text, p)

@@ -103,6 +103,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
         if vendor == "cisco":
             if product and ("ios xe" in product or "ios-xe" in product):
                 return "cisco", "ios_xe", "ios_xe"
+            if product and ("ios xr" in product or "ios-xr" in product):
+                return "cisco", "ios_xr", "ios_xe"
             if product and ("nx-os" in product or "nxos" in product):
                 return "cisco", "nx-os", "nx_os"
         if vendor == "juniper":

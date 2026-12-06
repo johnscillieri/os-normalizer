@@ -1,4 +1,4 @@
-"""Cisco network OS parsing (IOS, IOS XE, NX-OS)."""
+"""Cisco network OS parsing (IOS, IOS XE, IOS XR, NX-OS)."""
 
 import re
 
@@ -8,11 +8,27 @@ from os_normalizer.models import OSData
 
 # Detection and parsing regex
 CISCO_IOS_XE_RE = re.compile(r"(ios[\s-]?xe)", re.IGNORECASE)
-CISCO_IOS_RE = re.compile(r"\bios(?!\s?xe)\b", re.IGNORECASE)
+# "IOS XR", "IOS-XR", "IOS XRv 9000"
+CISCO_IOS_XR_RE = re.compile(r"\bios[\s-]?xrv?\b", re.IGNORECASE)
+CISCO_IOS_RE = re.compile(r"\bios\b(?![\s-]?x[er])", re.IGNORECASE)
 CISCO_NXOS_RE = re.compile(r"\bnx-?os\b|\bNexus Operating System\b", re.IGNORECASE)
 CISCO_VERSION_RE = re.compile(
     r"\bVersion\s+([0-9]+\.[0-9.()a-zA-Z]+)\b|\bnxos\.(\d+\.\d+(?:\.\d+|\(\d+\)))",
     re.IGNORECASE,
+)
+# IOS XR: "Version 6.1.4[Default]", "Version 7.3.2 LNT", "Version 5.3.3.CSCvd12345", "Version 24.3.2"
+IOS_XR_VERSION_RE = re.compile(
+    r"\bVersion\s+(\d+(?:\.\d+){1,3})((?:\[[^\]\r\n]*\]|\.CSC[a-z]{2}\d+)*)(?:\s+(LNT)\b)?",
+    re.IGNORECASE,
+)
+# Platform, only where an XR banner puts it (anything else in parentheses, e.g. HTTP headers, is ignored):
+# in parentheses right after "IOS XR Software" (Cisco ASR9K Series / NCS-5500), in parentheses on the
+# line after the version (NCS-5002), after a comma following the version (ASR9001), or XRv 9000.
+IOS_XR_PLATFORM_RES = (
+    re.compile(r"\bIOS[\s-]?XR\s+Software\s*\(\s*([A-Za-z][\w -]*?)\s*\)", re.IGNORECASE),
+    re.compile(r"\bVersion\s+\d[\w.\[\]]*[ \t]*\r?\n[ \t]*\(\s*([A-Za-z][\w -]*?)\s*\)"),
+    re.compile(r"\bVersion\s+\d[\d.]*(?:\[[^\]]*\])?,\s*([A-Za-z][\w-]*\d[\w-]*)"),
+    re.compile(r"\bIOS[\s-]?(XRv[\s-]?\d+)\b", re.IGNORECASE),
 )
 CISCO_IMAGE_RE = re.compile(r"\b([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
 CISCO_MODEL_RE = re.compile(
@@ -31,7 +47,9 @@ def parse_cisco(text: str, p: OSData) -> OSData:
         p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
 
-    # Detect product line
+    # Detect product line (IOS XR before IOS: "IOS XR" contains "IOS")
+    if CISCO_IOS_XR_RE.search(text):
+        return _parse_ios_xr(text, p)
     if CISCO_IOS_XE_RE.search(text):
         p.product, p.kernel_name = "IOS XE", "ios-xe"
     elif CISCO_NXOS_RE.search(text):
@@ -99,4 +117,46 @@ def parse_cisco(text: str, p: OSData) -> OSData:
         p,
         p.precision if p.precision in (PrecisionLevel.BUILD, PrecisionLevel.PATCH) else PrecisionLevel.MINOR,
     )
+    return p
+
+
+def _xr_platform(text: str) -> str | None:
+    """Platform/model from an IOS XR banner, e.g. "ASR9K", "NCS-5500", "ASR9001"."""
+    for rx in IOS_XR_PLATFORM_RES:
+        m = rx.search(text)
+        if m:
+            plat = re.sub(r"^Cisco\s+|\s+Series$", "", m.group(1).strip(), flags=re.IGNORECASE)
+            if plat:
+                return plat
+    return None
+
+
+def _parse_ios_xr(text: str, p: OSData) -> OSData:
+    p.product, p.kernel_name = "IOS XR", "ios-xr"
+
+    vm = IOS_XR_VERSION_RE.search(text)
+    if vm:
+        ver, suffix, lnt = vm.groups()
+        train = re.search(r"\[([^\]]*)\]", suffix)
+        smu = re.findall(r"CSC[a-z]{2}\d+", suffix, re.IGNORECASE)
+        p.evidence["version_raw"] = vm.group(0).split(None, 1)[1]
+        nums = [int(n) for n in ver.split(".")]
+        p.version_major = nums[0]
+        p.version_minor = nums[1]
+        p.version_patch = nums[2] if len(nums) > 2 else None  # noqa: PLR2004
+        p.version_build = ver
+        p.precision = PrecisionLevel.PATCH if p.version_patch is not None else PrecisionLevel.MINOR
+        if train:
+            p.evidence["train"] = train.group(1)
+        if smu:
+            p.evidence["smu"] = smu
+        if lnt:
+            p.evidence["variant"] = "LNT"
+
+    plat = _xr_platform(text)
+    if plat:
+        p.hw_model = plat
+        p.evidence["platform"] = plat
+
+    update_confidence(p, p.precision if p.precision == PrecisionLevel.PATCH else PrecisionLevel.MINOR)
     return p

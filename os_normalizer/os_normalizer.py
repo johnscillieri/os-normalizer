@@ -14,7 +14,7 @@ from os_normalizer.parsers.esxi import parse_esxi
 from os_normalizer.parsers.linux import parse_linux
 from os_normalizer.parsers.macos import parse_macos
 from os_normalizer.parsers.mobile import parse_mobile
-from os_normalizer.parsers.network import parse_network
+from os_normalizer.parsers.network import CISCO_IOS_XR_RE, parse_network
 from os_normalizer.parsers.solaris import parse_solaris
 from os_normalizer.parsers.windows import parse_windows
 
@@ -48,6 +48,8 @@ def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, flo
             "nx-os",
             "ios xe",
             "ios-xe",
+            "ios xr",
+            "ios-xr",
             "junos",
             "fortios",
             "fortigate",
@@ -61,7 +63,7 @@ def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, flo
         ]
     ):
         # Special handling for 'ios' - if it's just 'ios' without 'cisco', treat as mobile, not network
-        if f"{OSFamily.IOS.value} " in t and "cisco" not in t:
+        if f"{OSFamily.IOS.value} " in t and "cisco" not in t and not CISCO_IOS_XR_RE.search(t):
             ev["hit"] = OSFamily.IOS
             return OSFamily.IOS, 0.6, ev
 
