@@ -13,7 +13,7 @@ from os_normalizer.helpers import extract_arch_from_text, precision_from_parts, 
 from os_normalizer.models import OSData
 from os_normalizer.parsers.bsd import parse_bsd
 from os_normalizer.parsers.esxi import parse_esxi
-from os_normalizer.parsers.linux import parse_linux
+from os_normalizer.parsers.linux import distro_alias_in_text, parse_linux
 from os_normalizer.parsers.macos import parse_macos
 from os_normalizer.parsers.mobile import parse_mobile
 from os_normalizer.parsers.network import CISCO_IOS_XR_RE, MIKROTIK_RE, is_mikrotik_data, parse_network
@@ -84,9 +84,11 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     if "sunos" in t or "solaris" in t:
         ev["hit"] = OSFamily.SOLARIS
         return OSFamily.SOLARIS, 0.65, ev
-    # Linux
-    if OSFamily.LINUX.value in t or any(
-        k in data for k in ("ID", "ID_LIKE", "PRETTY_NAME", "VERSION_ID", "VERSION_CODENAME")
+    # Linux, including a distro named without the word "Linux" ("openSUSE Leap 15.6", "Pop!_OS 22.04")
+    if (
+        OSFamily.LINUX.value in t
+        or any(k in data for k in ("ID", "ID_LIKE", "PRETTY_NAME", "VERSION_ID", "VERSION_CODENAME"))
+        or distro_alias_in_text(t)
     ):
         ev["hit"] = OSFamily.LINUX
         return OSFamily.LINUX, 0.6, ev
@@ -94,6 +96,12 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     if "freebsd" in t or "openbsd" in t or "netbsd" in t:
         ev["hit"] = OSFamily.BSD
         return OSFamily.BSD, 0.6, ev
+    # An os-release file with no other hint in the text. BSDs ship one too.
+    if data.get("os_release"):
+        osrel = str(data["os_release"]).lower()
+        family = OSFamily.BSD if any(b in osrel for b in ("freebsd", "openbsd", "netbsd")) else OSFamily.LINUX
+        ev["hit"] = family
+        return family, 0.6, ev
     # Windows
     if (
         OSFamily.WINDOWS.value in t

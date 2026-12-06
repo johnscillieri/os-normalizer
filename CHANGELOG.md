@@ -23,6 +23,13 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 
+- **Linux distros from real os-release files** (#49). 49 verbatim `/etc/os-release` files (official container images and chef/os_release) are now test fixtures, with their `PRETTY_NAME` as free-text cases. Fixed what they exposed:
+  - new distros in `data/linux.toml`: openSUSE Leap / Leap Micro / Tumbleweed, SLE Micro, Linux Mint, Kali, Raspbian, Devuan, Pop!_OS, elementary OS, Zorin OS, Parrot, Ubuntu Core, Manjaro, EndeavourOS, Gentoo, NixOS, Void, Photon OS, Flatcar, CoreOS, Bottlerocket, Talos, Clear Linux, Wolfi; `sles_sap` is an ID of SLES;
+  - `os_key` uses NVD's tokens: `opensuse-leap` 15.6 gives `opensuse:leap:15.6` (was `linux:opensuse_leap`), Mint `linuxmint:linux_mint:21.3`, SLES `suse:linux_enterprise_server:15:sp6` (was `suse:sles:15`, from CPE_NAME). Distros with no NVD entry (Kali, Raspbian, Pop!_OS, ...) use the vendor's naming, e.g. `kali:kali_linux:2024.1` (was `linux:kali_gnu\/linux`);
+  - an os-release `CPE_NAME` is used only for distros not in the data file, since SUSE's (`suse:sles`, `suse:suse-microos`) aren't NVD names; an unlisted distro's product token no longer carries punctuation from `NAME`;
+  - rolling releases (Arch, Tumbleweed, Gentoo, Void, EndeavourOS, Wolfi) leave the CPE version as `*` instead of a snapshot date or package version; NixOS and Pop!_OS keep the zero-padded `YY.MM`;
+  - free text names a distro without the word "Linux": `openSUSE Leap 15.6`, `Pop!_OS 22.04 LTS`, `CentOS Stream 9`, `Ubuntu 22.04.4 LTS` used to give `family=None`. `Linux Mint 21.3` is no longer read as `uname -a` from a host called "Mint", and `SUSE Linux Enterprise Server 15 SP6` keeps the service pack;
+  - an `os_release` with no text is detected (Linux, or BSD for FreeBSD/OpenBSD/NetBSD files).
 - **BSD patch levels, SSH banners and uname output** (#47). Now:
   - the FreeBSD patch level is kept: `FreeBSD 14.1-RELEASE-p5` gives `version_build="p5"` (precision `build`), from free text, `uname -a`, SNMP sysDescr, `freebsd-version -ku` (highest level wins) and os-release `VERSION`;
   - FreeBSD `os_key` follows NVD's update field: `freebsd:14.1:p5`, `freebsd:14.0:beta3`, `freebsd:13.2:rc1`, `freebsd:14.0:rc4-p1`; `-ALPHAn` is a recognized channel;

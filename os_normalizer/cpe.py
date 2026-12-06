@@ -73,11 +73,13 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         d = (p.distro or "").lower()
         row = datastore.tables().distros.get(d)
         strategy = (row or {}).get("cpe_strategy", "linux")
+        # Listed distros use the NVD-checked tokens from data/linux.toml; os-release CPE_NAME often
+        # differs from NVD (SUSE ships "cpe:/o:suse:sles:15:sp6"), so it only covers unlisted distros.
+        if row and row.get("cpe_product"):
+            return row["cpe_vendor"], row["cpe_product"], strategy
         from_os_release = _vendor_product_from_cpe_name((p.evidence or {}).get("cpe_name"))
         if from_os_release:
             return (*from_os_release, strategy)
-        if row and row.get("cpe_product"):
-            return row["cpe_vendor"], row["cpe_product"], strategy
         # Generic Linux fallback
         return _token(vendor or "linux"), _token(product or "linux"), "linux"
 
@@ -136,6 +138,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         family_value,
     )
 
+
+# SLES 12 and 15 number service packs as the minor version; SLES 16 doesn't use service packs.
+_SLES_LAST_SP_MAJOR = 15
 
 # NVD writes ESXi 7.0+ update levels as update_3c; older releases as 3c or the patch bulletin.
 _ESXI_UPDATE_PREFIX_SINCE = 7
@@ -208,6 +213,14 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
         else:
             ver = "*"
         return ver, "*", "*"
+
+    if strategy == "rolling":
+        # Rolling releases: VERSION_ID is a snapshot date or package version, not a release (NVD: "-").
+        return "*", "*", "*"
+
+    if strategy == "sles" and maj is not None and maj <= _SLES_LAST_SP_MAJOR:
+        # NVD: linux_enterprise_server:15:sp6; VERSION_ID 15.6 is 15 SP6, 15.0 is the GA release.
+        return str(maj), (f"sp{minr}" if minr else "*"), "*"
 
     if strategy in ("debian", "rhel", "sles", "opensuse", "fedora", "amazon"):
         if maj is not None and minr is not None and strategy in ("opensuse",):
@@ -324,8 +337,8 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
 
 
 def _token(value: str) -> str:
-    """CPE vendor/product token: lowercase, spaces as underscores."""
-    return "_".join(value.lower().split())
+    """CPE vendor/product token: lowercase, runs of spaces and punctuation as one underscore."""
+    return "_".join(re.split(r"[^a-z0-9._-]+", value.lower())).strip("_") or "unknown"
 
 
 def _vendor_product_from_cpe_name(cpe_name: str | None) -> tuple[str, str] | None:
