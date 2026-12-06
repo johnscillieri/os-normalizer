@@ -7,6 +7,11 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Added
 
+- **Palo Alto Networks PAN-OS is recognized** (#44). It used to give `cpe:2.3:o:unknown:unknown`. Checked against 383 live Shodan SNMP banners and 28 SSH banners: all now give `vendor="Palo Alto Networks"`, `product="PAN-OS"`. No live banner carries a version, so these are `precision="product"`. Now:
+  - banners: SNMP sysDescr (`Palo Alto Networks PA-400 series firewall`, `VM-Series firewall`, `WildFire Appliance`), with the series in `hw_model` (`PA-400`); SSH (`SSH-2.0-PaloAltoNetworks_0.2`); the GlobalProtect portal title or `/global-protect/login.esp`;
+  - versions from `PAN-OS 10.2.7-h3` text and from `show system info` / XML API output (`sw-version`, `model`);
+  - `os_key` follows NVD: `cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3`, with the hotfix in the update field (`*` when the text has none);
+  - text that only names the vendor (Palo Alto's Cortex Xpanse scanner user agent, URL-filtering block pages) is not taken as PAN-OS.
 - **MikroTik RouterOS is recognized** (#43). It used to give `family=None` and `cpe:2.3:o:unknown:unknown` for every banner. Checked against 1,407 live Shodan banners: all now give `vendor="MikroTik"`, `product="RouterOS"`, and all 788 that carry a version parse it. Now:
   - banners: SNMP sysDescr (`RouterOS RB4011iGS+`, `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`), FTP (`MikroTik FTP server (MikroTik 6.44.3) ready`), Telnet (`MikroTik v6.34.3 (stable)`), WebFig, Winbox (`roteros.jg: 7.24.4`), SSH (`ROSSSH`), PPTP/L2TP (`Vendor: MikroTik`);
   - device output: `/system resource print`, `/system routerboard print`, `/ip neighbor print detail` (MNDP) and `/export` headers, as CLI `key: value` lines, API `=key=value` words, or a REST JSON dict passed as `data`;

@@ -19,6 +19,7 @@ from .huawei import HUAWEI_RE, parse_huawei
 from .juniper import JUNOS_RE, parse_juniper
 from .mikrotik import MIKROTIK_RE, is_mikrotik_data, parse_mikrotik
 from .netgear import NETGEAR_RE, parse_netgear
+from .paloalto import PANOS_RE, is_panos_text, parse_paloalto
 
 __all__ = [
     "CISCO_IOS_RE",
@@ -30,7 +31,9 @@ __all__ = [
     "JUNOS_RE",
     "MIKROTIK_RE",
     "NETGEAR_RE",
+    "PANOS_RE",
     "is_mikrotik_data",
+    "is_panos_text",
     "parse_cisco",
     "parse_fortinet",
     "parse_huawei",
@@ -38,6 +41,7 @@ __all__ = [
     "parse_mikrotik",
     "parse_netgear",
     "parse_network",
+    "parse_paloalto",
 ]
 
 
@@ -46,6 +50,9 @@ def parse_network(text: str, data: dict | None, p: OSData) -> OSData:  # noqa: P
     # MikroTik first: its print output has "current-firmware", which the Netgear check would claim.
     if MIKROTIK_RE.search(text) or is_mikrotik_data(data):
         return parse_mikrotik(text, data, p)
+    # PAN-OS before Cisco/Netgear: "show system info" has keys both could misread.
+    if is_panos_text(text):
+        return parse_paloalto(text, p)
     tl = text.lower()
     if (
         "cisco" in tl

@@ -118,6 +118,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
             return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
+        if vendor == "palo alto networks":
+            return "paloaltonetworks", "pan-os", "panos"
         if vendor == "mikrotik":
             return "mikrotik", (product or "routeros").replace(" ", "_"), "routeros"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
@@ -293,6 +295,13 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             return "*", "*", "*"
         ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
         return ver, (p.evidence or {}).get("prerelease") or "*", "*"
+
+    if strategy == "panos":
+        # NVD: pan-os:10.2.7:h3, base release pan-os:10.2.7:-. No hotfix in the text leaves "*".
+        if maj is None or minr is None:
+            return "*", "*", "*"
+        ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
+        return ver, (p.evidence or {}).get("hotfix") or "*", "*"
 
     if strategy == "firmware":
         if build:
