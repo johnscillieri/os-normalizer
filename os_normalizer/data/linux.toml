@@ -10,6 +10,8 @@ kernel_tags = [
 # id: os-release ID. ids: other IDs treated the same.
 # name: product name (os-release NAME) used when the distro is found in free text.
 # aliases: lowercase names that identify the distro in free text (longest match wins).
+# min_major: when the text doesn't say "Linux", the alias names this distro only with a release at or
+#   above this (TrueNAS 12/13 is the FreeBSD-based CORE; TrueNAS 25.10 is Linux).
 # codenames: version -> codename, used when the input doesn't give one.
 # vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format
 # (strategy omitted: generic major.minor; "rolling": no version, since VERSION_ID is a snapshot or
@@ -364,6 +366,30 @@ vendor = "Chainguard"
 cpe_vendor = "chainguard"
 cpe_product = "wolfi"
 cpe_strategy = "rolling"
+
+# TrueNAS on Linux: SCALE 22.02-24.10, then plain "TrueNAS" (Community Edition) from 25.04. SNMP sysDescr
+# writes "TrueNAS-25.10.8. … Software: Linux 6.12.113-production+truenas" or "TrueNAS-SCALE-24.10.2. …".
+# The FreeBSD-based TrueNAS CORE 12/13 is a BSD. NVD has no token for these releases (its truenas_firmware
+# lists CORE versions only), so the tokens follow the name. Releases are year.month: 24.04, 25.10.
+[[distros]]
+id = "truenas_scale"
+name = "TrueNAS SCALE"
+aliases = ["truenas-scale", "truenas scale"]
+min_major = 20
+vendor = "iXsystems"
+cpe_vendor = "ixsystems"
+cpe_product = "truenas_scale"
+cpe_strategy = "yymm"
+
+[[distros]]
+id = "truenas"
+name = "TrueNAS"
+aliases = ["truenas"]
+min_major = 20
+vendor = "iXsystems"
+cpe_vendor = "ixsystems"
+cpe_product = "truenas"
+cpe_strategy = "yymm"
 
 [meta]
 generated_at = "2026-12-05"

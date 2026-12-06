@@ -7,6 +7,7 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Added
 
+- **TrueNAS on Linux** (#60): TrueNAS SCALE (22.02-24.10) and TrueNAS 25.04+ are Linux distros (`data/linux.toml`): `TrueNAS-25.10.8. … Software: Linux 6.12.113-production+truenas` gives `product="TrueNAS"`, vendor iXsystems, 25.10.8, `cpe:2.3:o:ixsystems:truenas:25.10.8`; `TrueNAS-SCALE-24.10.2` gives `TrueNAS SCALE` (it was unknown). NVD has no token for these releases, so the CPE tokens follow the name, and year.month releases keep the month's zero (`25.04.2`). A new `min_major` distro field keeps the FreeBSD-based TrueNAS CORE 12/13 out of Linux when the text doesn't say Linux.
 - **MikroTik RouterOS is recognized** (#43). It used to give `family=None` and `cpe:2.3:o:unknown:unknown` for every banner. Checked against 1,407 live Shodan banners: all now give `vendor="MikroTik"`, `product="RouterOS"`, and all 788 that carry a version parse it. Now:
   - banners: SNMP sysDescr (`RouterOS RB4011iGS+`, `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`), FTP (`MikroTik FTP server (MikroTik 6.44.3) ready`), Telnet (`MikroTik v6.34.3 (stable)`), WebFig, Winbox (`roteros.jg: 7.24.4`), SSH (`ROSSSH`), PPTP/L2TP (`Vendor: MikroTik`);
   - device output: `/system resource print`, `/system routerboard print`, `/ip neighbor print detail` (MNDP) and `/export` headers, as CLI `key: value` lines, API `=key=value` words, or a REST JSON dict passed as `data`;
