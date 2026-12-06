@@ -112,6 +112,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
                 return "cisco", "ios_xr", "ios_xe"
             if product and ("nx-os" in product or "nxos" in product):
                 return "cisco", "nx-os", "nx_os"
+            if product == "asa":
+                # NVD moved ASA from part "a" to "o" in 2023: o:cisco:adaptive_security_appliance_software
+                return "cisco", "adaptive_security_appliance_software", "asa"
         if vendor == "juniper":
             return "juniper", "junos", "junos"
         if vendor == "fortinet":
@@ -261,6 +264,10 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
         else:
             ver = "*"
         return ver, "*", (edition or "*")
+
+    if strategy == "asa":
+        # NVD writes ASA versions dotted: 9.16(4)19 -> 9.16.4.19, interim 9.12(4.37) -> 9.12.4.37
+        return (".".join(re.findall(r"\d+", build)) if build else "*"), "*", "*"
 
     if strategy == "esxi":
         return (*_esxi_version_update(p), "*")

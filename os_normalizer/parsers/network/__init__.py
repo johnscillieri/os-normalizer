@@ -12,6 +12,7 @@ from .cisco import (
     CISCO_IOS_XE_RE,
     CISCO_IOS_XR_RE,
     CISCO_NXOS_RE,
+    is_cisco_asa,
     parse_cisco,
 )
 from .fortinet import FORTI_RE, parse_fortinet
@@ -32,6 +33,7 @@ __all__ = [
     "MIKROTIK_RE",
     "NETGEAR_RE",
     "PANOS_RE",
+    "is_cisco_asa",
     "is_mikrotik_data",
     "is_panos_text",
     "parse_cisco",
@@ -60,6 +62,7 @@ def parse_network(text: str, data: dict | None, p: OSData) -> OSData:  # noqa: P
         or CISCO_IOS_XR_RE.search(text)
         or CISCO_IOS_RE.search(text)
         or CISCO_NXOS_RE.search(text)
+        or is_cisco_asa(text)
     ):
         return parse_cisco(text, p)
     if JUNOS_RE.search(text):
