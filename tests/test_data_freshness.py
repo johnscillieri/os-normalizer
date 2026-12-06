@@ -17,8 +17,7 @@ def test_data_freshness(name):
     assert age >= -1, f"{name}.toml generated_at is in the future: {generated}"
     if age > MAX_AGE_DAYS:
         warnings.warn(
-            f"os_normalizer/data/{name}.toml was generated {age} days ago ({generated}); "
-            "run scripts/update_data.py",
+            f"os_normalizer/data/{name}.toml was generated {age} days ago ({generated}); run scripts/update_data.py",
             UserWarning,
             stacklevel=1,
         )

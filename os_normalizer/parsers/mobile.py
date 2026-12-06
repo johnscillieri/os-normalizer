@@ -11,7 +11,6 @@ from os_normalizer.helpers import (
 )
 from os_normalizer.models import OSData
 
-
 # Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
 IOS_VERSION_RE = re.compile(r"\b(?:iphone os|cpu os|ipados|ios)[ /]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE)
 ANDROID_VERSION_RE = re.compile(r"\bandroid[ /]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
@@ -24,7 +23,7 @@ def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, in
     return tuple(int(g) if g is not None else None for g in m.groups())  # type: ignore[return-value]
 
 
-def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
     """Populate an OSData instance with mobile device-specific details."""
     t = text.lower()
 

@@ -125,6 +125,18 @@ tell an agent's comment from the owner's reply.
 ## Project notes
 
 - Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`.
+- **Ruff must be clean.** After every change and before every commit, both of these must pass with
+  no findings. Use `uv run` so the locked Ruff version is used:
+
+  ```sh
+  uv run ruff format --check .
+  uv run ruff check .
+  ```
+
+  Fix findings rather than suppressing them. When a suppression is genuinely right, use a narrow
+  `# noqa: <code>` with a short reason on that line, or a commented `per-file-ignores` entry in
+  `pyproject.toml`. Never add a rule to the global `ignore` list or add a blanket `# noqa` without
+  checking with the owner. `uv run ruff format .` and `uv run ruff check --fix .` fix most findings.
 - This is a library, so it also supports older Python versions (see `requires-python` in
   `pyproject.toml`). Don't use 3.15-only syntax or APIs without checking with the owner.
 - Version/release lookup data lives in `os_normalizer/data/*.toml`. Regenerate it with

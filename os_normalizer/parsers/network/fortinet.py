@@ -3,7 +3,7 @@
 import re
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
+from os_normalizer.helpers import apply_version_parts, update_confidence
 from os_normalizer.models import OSData
 
 FORTI_RE = re.compile(r"\bforti(os|gate)\b", re.IGNORECASE)
@@ -15,6 +15,7 @@ FORTI_CHANNEL_RE = re.compile(r"\((GA|Patch|Beta)\)", re.IGNORECASE)
 
 
 def parse_fortinet(text: str, p: OSData) -> OSData:
+    """Parse a FortiGate/FortiOS banner into p."""
     p.vendor = "Fortinet"
     p.product = "FortiOS"
     if not isinstance(p.family, OSFamily):
@@ -26,12 +27,7 @@ def parse_fortinet(text: str, p: OSData) -> OSData:
     if ver:
         v = ver.group(1)
         nums = re.findall(r"\d+", v)
-        if nums:
-            p.version_major = int(nums[0])
-        if len(nums) >= 2:
-            p.version_minor = int(nums[1])
-        if len(nums) >= 3:
-            p.version_patch = int(nums[2])
+        apply_version_parts(p, nums)
         p.version_build = v
         p.precision = (
             PrecisionLevel.PATCH

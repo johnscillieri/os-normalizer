@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import parse_semver_like, precision_from_parts, update_confidence
-from os_normalizer.models import OSData
+
+if TYPE_CHECKING:
+    from os_normalizer.models import OSData
 
 ESXI_PRODUCT_RE = re.compile(
     r"VMware\s+ESXi\s+(\d+(?:\.\d+){1,3})(?:\s+(?:build|Build)\s*[-#]?(\d+))?",
@@ -22,7 +24,11 @@ ESXCLI_BUILD_RE = re.compile(r"^Build:\s*(\d+)\s*$", re.IGNORECASE | re.MULTILIN
 ESXCLI_UPDATE_RE = re.compile(r"^Update:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
 
 
-def parse_esxi(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_esxi(  # noqa: C901, PLR0912 - one step per banner field
+    text: str,
+    data: dict[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
+    p: OSData,
+) -> OSData:
     """Populate an OSData instance with ESXi-specific details."""
     p.vendor = p.vendor or "VMware"
     p.product = p.product or "VMware ESXi"

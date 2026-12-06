@@ -1,3 +1,5 @@
+"""Per-family OS parsers."""
+
 from .bsd import parse_bsd
 from .esxi import parse_esxi
 from .linux import parse_linux

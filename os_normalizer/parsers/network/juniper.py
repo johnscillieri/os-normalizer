@@ -3,7 +3,7 @@
 import re
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
+from os_normalizer.helpers import apply_version_parts, update_confidence
 from os_normalizer.models import OSData
 
 JUNOS_RE = re.compile(r"\bjunos\b", re.IGNORECASE)
@@ -13,6 +13,7 @@ JUNOS_MODEL_RE = re.compile(r"\b(EX\d{3,4}-\d{2}[A-Z]?|QFX\d{3,4}\w*|SRX\d{3,4}\
 
 
 def parse_juniper(text: str, p: OSData) -> OSData:
+    """Parse a Junos banner into p."""
     p.vendor = "Juniper"
     p.product = "Junos"
     if not isinstance(p.family, OSFamily):
@@ -25,10 +26,7 @@ def parse_juniper(text: str, p: OSData) -> OSData:
         ver = vm.group(1)
         p.evidence["version_raw"] = ver
         nums = re.findall(r"\d+", ver)
-        if nums:
-            p.version_major = int(nums[0])
-        if len(nums) >= 2:
-            p.version_minor = int(nums[1])
+        apply_version_parts(p, nums, fields=2)
         p.version_build = ver
         p.precision = PrecisionLevel.MINOR
 

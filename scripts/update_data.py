@@ -132,6 +132,7 @@ def darwin_for_macos(version: str) -> int | None:
 
 
 def new_macos(current: dict[str, Any], releases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return macOS rows for releases newer than the newest Darwin major in the current data."""
     newest = max((int(r["darwin"]) for r in current.get("macos", [])), default=0)
     out = []
     for rel in releases:
@@ -184,7 +185,7 @@ def set_string_array(text: str, key: str, values: list[str]) -> str:
     return pattern.sub(lambda _m: f"{key} = [\n{body}]", text, count=1)
 
 
-def _toml_value(value: Any) -> str:
+def _toml_value(value: object) -> str:
     if isinstance(value, str):
         return json.dumps(value)
     if isinstance(value, list):
@@ -221,13 +222,14 @@ def insert_product_blocks(text: str, products: list[dict[str, Any]]) -> str:
 def set_codenames(text: str, distro_id: str, codenames: dict[str, str]) -> str:
     """Rewrite the `codenames = { … }` line of one [[distros]] block."""
     block = text.index(f'[[distros]]\nid = "{distro_id}"\n')
-    m = re.compile(r"^codenames = \{.*\}$", re.M).search(text, block)
+    m = re.compile(r"^codenames = \{.*\}$", re.MULTILINE).search(text, block)
     line = "codenames = { " + ", ".join(f"{json.dumps(k)} = {json.dumps(v)}" for k, v in codenames.items()) + " }"
     return text[: m.start()] + line + text[m.end() :]
 
 
 def set_generated_at(text: str, today: str) -> str:
-    return re.sub(r'^generated_at = ".*"$', f'generated_at = "{today}"', text, count=1, flags=re.M)
+    """Set the file's meta.generated_at to today."""
+    return re.sub(r'^generated_at = ".*"$', f'generated_at = "{today}"', text, count=1, flags=re.MULTILINE)
 
 
 # ----------------------------------------------------------------------------- main
@@ -293,6 +295,7 @@ def update(data_dir: Path, cache: Path | None, today: str) -> tuple[dict[str, st
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the updater from the command line and return the exit status."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--cache", type=Path, help="read upstream files from this directory instead of fetching")

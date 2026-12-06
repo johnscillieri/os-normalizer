@@ -61,9 +61,7 @@ def canonical_key(p: OSData) -> str:
 
 
 # Regex for extracting an architecture token from free-form text
-_ARCH_PATTERN = "|".join(
-    sorted((re.escape(token) for token in ARCHITECTURE_TOKENS), key=len, reverse=True)
-)
+_ARCH_PATTERN = "|".join(sorted((re.escape(token) for token in ARCHITECTURE_TOKENS), key=len, reverse=True))
 ARCH_TEXT_RE = re.compile(rf"\b({_ARCH_PATTERN})\b", re.IGNORECASE)
 
 
@@ -93,6 +91,12 @@ def parse_os_release(blob_text: str) -> dict[str, Any]:
         else:
             out[k] = v.strip("\"'")
     return out
+
+
+def apply_version_parts(p: OSData, numbers: list[str] | list[int], fields: int = 3) -> None:
+    """Set version_major/minor/patch from the leading numbers, leaving fields with no number unchanged."""
+    for name, value in zip(("version_major", "version_minor", "version_patch")[:fields], numbers, strict=False):
+        setattr(p, name, int(value))
 
 
 def update_confidence(p: OSData, precision: PrecisionLevel | str) -> None:

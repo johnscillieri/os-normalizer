@@ -48,7 +48,8 @@ class OSData:
     # Canonical key for deduplication / indexing
     os_key: str | None = field(default=None, compare=False)
 
-    def __str__(self) -> str:  # pragma: no cover - formatting helper
+    def __str__(self) -> str:  # noqa: C901, PLR0912  # pragma: no cover - formatting helper
+        """Return a one-line human-readable summary."""
         parts: list[str] = []
 
         if self.family == OSFamily.WINDOWS:
@@ -60,11 +61,10 @@ class OSData:
             parts.append(" ".join(name_bits))
         elif self.pretty_name:
             parts.append(self.pretty_name)
+        elif isinstance(self.family, OSFamily):
+            parts.append(self.family.value)
         else:
-            if isinstance(self.family, OSFamily):
-                parts.append(self.family.value)
-            else:
-                parts.append(self.family or "Unknown OS")
+            parts.append(self.family or "Unknown OS")
 
         # Version string (major[.minor[.patch]]) and optional build
         ver_chunks: list[str] = []
@@ -116,10 +116,10 @@ class OSData:
         return " ".join(parts)
 
     def __repr__(self) -> str:  # pragma: no cover - formatting helper
-        # Delegate to __str__ for concise, human-friendly debug output
-        return f"OSData({str(self)})"
+        """Return the concise __str__ summary wrapped in OSData(...)."""
+        return f"OSData({self!s})"
 
-    def full(self, none_str="<None>") -> str:  # pragma: no cover - formatting helper
+    def full(self, none_str: str = "<None>") -> str:  # pragma: no cover - formatting helper
         """Return all fields in a neat two-column, aligned layout.
 
         Example:
@@ -127,6 +127,7 @@ class OSData:
         vendor        : Canonical
         ...
         If a field is None, prints "<None>" or none_val.
+
         """
         # Collect (name, value) pairs in declared order
         rows: list[tuple[str, str]] = []

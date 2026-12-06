@@ -55,7 +55,9 @@ HUAWEI_PLATFORM_RE = re.compile(
 )
 # YunShan OS version: "Huawei YunShan OS \r\nVersion 1.25.0.1 (AR5700 V600R025C00SPC100)"
 YUNSHAN_RE = re.compile(r"\byunshan\b", re.IGNORECASE)
-YUNSHAN_VERSION_RE = re.compile(r"\bYunShan(?:\s+OS)?\b[\s,]*(?:Software\b[\s,]*)?Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE)
+YUNSHAN_VERSION_RE = re.compile(
+    r"\bYunShan(?:\s+OS)?\b[\s,]*(?:Software\b[\s,]*)?Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE
+)
 # "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ..."
 HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE)
 

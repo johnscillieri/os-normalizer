@@ -32,7 +32,7 @@ def version_for_darwin(darwin_major: int) -> str | None:
     return None
 
 
-def parse_macos(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_macos(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
     """Populate an OSData instance with macOS-specific details."""
     t = text
     tl = t.lower()
@@ -63,10 +63,12 @@ def parse_macos(text: str, data: dict[str, Any], p: OSData) -> OSData:
 def _apply_alias_hint(tl: str, p: OSData) -> None:
     for alias, normalized in datastore.tables().macos_aliases.items():
         if alias in tl:
-            parts = normalized.split()
-            if len(parts) == 2 and parts[1].isdigit():
-                p.version_major = int(parts[1])
-                p.precision = _max_precision(p.precision, PrecisionLevel.MAJOR)
+            match normalized.split():
+                case [_, major] if major.isdigit():
+                    p.version_major = int(major)
+                    p.precision = _max_precision(p.precision, PrecisionLevel.MAJOR)
+                case _:
+                    pass
 
 
 def _apply_darwin_mapping(t: str, p: OSData) -> None:

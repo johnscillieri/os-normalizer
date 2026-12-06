@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
@@ -34,8 +34,16 @@ EDITION_KEYWORDS: list[tuple[str, str]] = [
 ]
 
 
+_T = TypeVar("_T")
+
+# NT 10.0 covers Windows 10, Windows 11, and Server 2016 and later.
+NT_10 = 10
+
+
 @dataclass(frozen=True)
 class ProductDefaults:
+    """Default NT version numbers and kernel version for a Windows product."""
+
     version_major: int | None = None
     version_minor: int | None = None
     version_patch: int | None = None
@@ -44,7 +52,7 @@ class ProductDefaults:
 
 
 def product_defaults(product: str) -> ProductDefaults | None:
-    """Default NT version/build/kernel for a product name, from the Windows data file."""
+    """Return the default NT version/build/kernel for a product name, from the Windows data file."""
     row = datastore.tables().windows_product_defaults.get(product)
     if row is None:
         return None
@@ -67,7 +75,7 @@ class VersionState:
     inferred_product: str | None = None
 
 
-def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
     """Populate an OSData instance with Windows-specific details."""
     tl = text.lower()
 
@@ -81,8 +89,8 @@ def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:
     state = _extract_version_state(tl)
     if name_inferred:
         state.inferred, state.inferred_product = name_inferred, product
-    product, server_hint = _apply_build_context(state, product, server_hint)
-    p.product = _finalize_product_label(tl, product, state, server_hint) or "Windows"
+    product, server_hint = _apply_build_context(state, product, server_hint=server_hint)
+    p.product = _finalize_product_label(tl, product, state, server_hint=server_hint) or "Windows"
 
     defaults = product_defaults(p.product or "")
     _apply_version_numbers(p, defaults, state)
@@ -156,16 +164,16 @@ def _extract_version_state(text: str) -> VersionState:
     return state
 
 
-def _apply_build_context(state: VersionState, product: str | None, server_hint: bool) -> tuple[str | None, bool]:
+def _apply_build_context(state: VersionState, product: str | None, *, server_hint: bool) -> tuple[str | None, bool]:
     """Use build numbers to infer product/channel metadata and refine server hint."""
     build_num = int(state.build) if state.build and state.build.isdigit() else None
     if build_num is None:
         return product, server_hint
 
-    product_from_build, channel, is_server_build = _lookup_build(build_num, server_hint)
+    product_from_build, channel, is_server_build = _lookup_build(build_num, server_hint=server_hint)
     inferred = None
     if product_from_build is None:
-        product_from_build, inferred = _infer_from_build(build_num, server_hint, state)
+        product_from_build, inferred = _infer_from_build(build_num, state, server_hint=server_hint)
         is_server_build = bool(product_from_build and product_from_build.startswith("Windows Server"))
     if product_from_build and inferred and product:
         # A product named in the text beats a rule-based guess.
@@ -180,10 +188,10 @@ def _apply_build_context(state: VersionState, product: str | None, server_hint: 
     return product, server_hint
 
 
-def _finalize_product_label(tl: str, product: str | None, state: VersionState, server_hint: bool) -> str | None:
+def _finalize_product_label(tl: str, product: str | None, state: VersionState, *, server_hint: bool) -> str | None:
     """Resolve the most precise product name available for the banner."""
     if product is None and state.nt_major is not None and state.nt_minor is not None:
-        product = _product_from_nt(state.nt_major, state.nt_minor, server_hint)
+        product = _product_from_nt(state.nt_major, state.nt_minor, server_hint=server_hint)
 
     if product:
         sp_match = SP_PATTERN.search(tl)
@@ -195,7 +203,8 @@ def _finalize_product_label(tl: str, product: str | None, state: VersionState, s
 
 def _apply_version_numbers(p: OSData, defaults: ProductDefaults | None, state: VersionState) -> None:
     """Move version components from the parse state into the OSData payload."""
-    def pick(explicit: Any, fallback: Any) -> Any:
+
+    def pick(explicit: _T, fallback: _T) -> _T:
         return explicit if explicit is not None else fallback
 
     p.version_major = pick(state.nt_major, defaults.version_major if defaults else None)
@@ -210,14 +219,14 @@ def _set_kernel_version(p: OSData, defaults: ProductDefaults | None, state: Vers
     if (
         state.explicit
         and state.channel
-        and (state.nt_major is None or state.nt_major >= 10)
+        and (state.nt_major is None or state.nt_major >= NT_10)
         and (defaults is None or defaults.kernel_version is None)
     ):
         kernel_version = state.channel
     elif state.explicit and state.nt_major is not None:
         if state.nt_minor is not None:
             kernel_version = f"{state.nt_major}.{state.nt_minor}"
-        elif state.nt_major >= 10 and state.channel:
+        elif state.nt_major >= NT_10 and state.channel:
             kernel_version = state.channel
     if kernel_version is None and defaults and defaults.kernel_version:
         kernel_version = defaults.kernel_version
@@ -270,7 +279,7 @@ def _select_best_version(text: str) -> tuple[int, int, str | None, int | None] |
     return best
 
 
-def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | None, bool]:
+def _lookup_build(build_num: int, *, server_hint: bool) -> tuple[str | None, str | None, bool]:
     candidate: tuple[str | None, str | None, bool] = (None, None, False)
     tables_to_try: list[tuple[int, int, str, str]] = []
     t = datastore.tables()
@@ -288,13 +297,13 @@ def _lookup_build(build_num: int, server_hint: bool) -> tuple[str | None, str | 
     return candidate
 
 
-def _infer_from_build(build_num: int, server_hint: bool, state: VersionState) -> tuple[str | None, str | None]:
+def _infer_from_build(build_num: int, state: VersionState, *, server_hint: bool) -> tuple[str | None, str | None]:
     """Guess the product for an NT 10.0 build that isn't in the build tables.
 
     Returns (product, reason) or (None, None). Newer-than-known server builds map to the
     newest known Server release; client builds at/above the Windows 11 threshold to Windows 11.
     """
-    if state.nt_major is not None and state.nt_major != 10:  # noqa: PLR2004
+    if state.nt_major is not None and state.nt_major != NT_10:
         return None, None
     t = datastore.tables()
     if server_hint and t.windows_server_builds:
@@ -302,7 +311,10 @@ def _infer_from_build(build_num: int, server_hint: bool, state: VersionState) ->
         if build_num > newest_end:
             return newest, f"build {build_num} is newer than the newest known server build ({newest_end})"
     if not server_hint and build_num >= t.windows11_min_build:
-        return "Windows 11", f"build {build_num} is not in the build table; NT 10.0 builds >= {t.windows11_min_build} are Windows 11"
+        return (
+            "Windows 11",
+            f"build {build_num} is not in the build table; NT 10.0 builds >= {t.windows11_min_build} are Windows 11",
+        )
     return None, None
 
 
@@ -313,12 +325,10 @@ def _build_inference_should_replace(existing: str, inferred: str) -> bool:
 
     if existing_lower == inferred_lower:
         return False
-    if inferred_lower.startswith(existing_lower):
-        return False
-    return True
+    return not inferred_lower.startswith(existing_lower)
 
 
-def _product_from_nt(major: int, minor: int, server_hint: bool) -> str | None:
+def _product_from_nt(major: int, minor: int, *, server_hint: bool) -> str | None:
     key = (major, minor)
     t = datastore.tables()
     if server_hint and key in t.windows_nt_server:

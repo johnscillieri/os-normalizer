@@ -67,7 +67,10 @@ def test_every_distro_alias(alias, row):
 @pytest.mark.parametrize("distro_id", sorted(T.distros))
 def test_every_distro_has_a_clean_cpe(distro_id):
     row = T.distros[distro_id]
-    r = normalize_os("Linux host 6.1.0", {"os_release": f'ID={distro_id}\nNAME="{row.get("name", distro_id)}"\nVERSION_ID="1"'})
+    r = normalize_os(
+        "Linux host 6.1.0", {"os_release": f'ID={distro_id}\nNAME="{row.get("name", distro_id)}"\nVERSION_ID="1"'}
+    )
     vendor, product = r.os_key.split(":")[3:5]
-    assert vendor and product
+    assert vendor
+    assert product
     assert "\\" not in vendor + product, r.os_key

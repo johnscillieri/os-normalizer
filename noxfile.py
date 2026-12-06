@@ -1,3 +1,5 @@
+"""Nox sessions: run the test suite on every supported Python version."""
+
 import nox
 from nox_uv import session
 

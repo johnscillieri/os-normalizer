@@ -71,7 +71,7 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     return p
 
 
-def _coerce_os_release(obj: Any) -> dict[str, Any] | None:
+def _coerce_os_release(obj: object) -> dict[str, Any] | None:
     if isinstance(obj, str):
         return parse_os_release(obj)
     if isinstance(obj, dict):
@@ -105,7 +105,7 @@ def _variant_from_osrel(osrel: dict[str, Any] | None) -> str | None:
     return None
 
 
-def _variant_from_value(value: Any) -> str | None:
+def _variant_from_value(value: object) -> str | None:
     if not value:
         return None
     text = str(value).lower()
@@ -152,12 +152,10 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData, variant: str | None) -> 
 
     # os-release name hints might refine the variant
     name_hint = osrel.get("NAME") or osrel.get("PRETTY_NAME")
-    variant = variant or _variant_from_value(name_hint)
-
-    return variant
+    return variant or _variant_from_value(name_hint)
 
 
-def _apply_version_id(value: Any, p: OSData) -> bool:
+def _apply_version_id(value: object, p: OSData) -> bool:
     if not value:
         return False
     major, minor, patch = parse_semver_like(str(value))
@@ -184,7 +182,7 @@ def _extract_version(text: str) -> tuple[int | None, int | None, int | None]:
     return parse_semver_like(text)
 
 
-def _extract_channel(*chunks: Any) -> str | None:
+def _extract_channel(*chunks: object) -> str | None:
     for chunk in chunks:
         if not chunk:
             continue
