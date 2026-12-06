@@ -14,7 +14,7 @@ def _vp(text, osrel=None):
 @pytest.mark.parametrize(
     ("osrel", "expected"),
     [
-        ('NAME="Rocky Linux"\nID=rocky\nVERSION_ID="9.4"', ("rocky", "rocky")),
+        ('NAME="Rocky Linux"\nID=rocky\nVERSION_ID="9.4"', ("resf", "rocky_linux")),
         ('NAME="AlmaLinux"\nID=almalinux\nVERSION_ID="9.4"', ("almalinux", "almalinux")),
         ('NAME="CentOS Linux"\nID=centos\nVERSION_ID="7"', ("centos", "centos")),
         ('NAME="Oracle Linux Server"\nID=ol\nVERSION_ID="9.4"', ("oracle", "linux")),

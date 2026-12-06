@@ -784,14 +784,14 @@ def test_bsd_derivative_named_in_text_is_not_inferred() -> None:
         ("FreeBSD opnsense.home.arpa 14.1-RELEASE FreeBSD 14.1-RELEASE GENERIC amd64", "bsd", "FreeBSD"),
         # FreeBSD's own source branches have no dot
         ("FreeBSD host 14.1-STABLE FreeBSD 14.1-STABLE stable/14-n268000-0123456789ab GENERIC amd64", "bsd", "FreeBSD"),
-        # TrueNAS SCALE and 24.10+ run on Linux (live SNMP sysDescr)
+        # TrueNAS SCALE and 25.04+ run on Linux (live SNMP sysDescr; data/linux.toml, #60)
         (
             "TrueNAS-25.10.8. Hardware: x86_64 Intel(R) Xeon(R) Silver 4210 CPU @ 2.20GHz."
             " Software: Linux 6.12.113-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Tue Nov  3 20:40:38 UTC 2026)",
             "linux",
-            "Linux",
+            "TrueNAS",
         ),
-        ("TrueNAS-SCALE-24.10.2", None, None),
+        ("TrueNAS-SCALE-24.10.2", "linux", "TrueNAS SCALE"),
         # "dragonfly" alone names other products
         ("HP Elite Dragonfly G3", None, None),
         ("Dragonfly 1.2.0", None, None),

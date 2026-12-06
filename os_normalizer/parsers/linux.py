@@ -46,15 +46,44 @@ def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
     return p
 
 
-UNAME_HOST_RE = re.compile(r"^(\s*linux\s+)\S+\s+(?=\d+\.\d+)")
+# `uname -a`: "Linux <hostname> <kernel release>". The release has a third number or a suffix
+# ("6.1.0-18-amd64", "5.15.0-122-generic"), which tells it apart from "Linux Mint 21.3".
+UNAME_HOST_RE = re.compile(r"^(\s*linux\s+)\S+\s+(?=\d+\.\d+(?:\.\d|-))")
 
 
 def _version_pattern(alias: str) -> re.Pattern[str]:
-    # "<alias> [linux|server|release ...] [v]<version>", e.g. "Red Hat Enterprise Linux release 9.4"
+    # "<alias> [linux|server|release|lts|os ...] [v]<version>", e.g. "Red Hat Enterprise Linux release 9.4"
     return re.compile(
-        rf"\b{re.escape(alias)}\b(?:[\s-]+(?:linux|server|release|lts))*[\s-]*v?(\d+(?:\.\d+){{0,2}})?\b",
+        rf"(?<!\w){re.escape(alias)}(?!\w)(?:[\s-]+(?:linux|server|release|lts|os))*[\s-]*v?(\d+(?:\.\d+){{0,2}})?\b",
         re.IGNORECASE,
     )
+
+
+def distro_alias_in_text(text: str) -> bool:
+    """Return True when the text names a known Linux distribution ("openSUSE Leap 15.6", "Pop!_OS 22.04")."""
+    tl = text.lower()
+    for alias, row in datastore.tables().distro_aliases:
+        if "min_major" in row:
+            # Without "Linux" in the text only a Linux-era release names it: "TrueNAS-25.10" is Linux,
+            # "TrueNAS-13.0" is the FreeBSD-based CORE.
+            m = _version_pattern(alias).search(tl)
+            if m and _release_allowed(row, m.group(1)):
+                return True
+        elif _alias_re(alias).search(tl):
+            return True
+    return False
+
+
+def _release_allowed(row: dict[str, Any], version: str | None) -> bool:
+    """Check a release against the row's min_major (no release fails)."""
+    if "min_major" not in row:
+        return True
+    return bool(version) and int(version.split(".")[0]) >= int(row["min_major"])
+
+
+def _alias_re(alias: str) -> re.Pattern[str]:
+    # Word boundaries only where the alias starts/ends with a word character ("pop!_os" ends in one).
+    return re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)")
 
 
 def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, Any] | None, str | None, str | None]:
@@ -73,7 +102,7 @@ def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, 
         fields = {"ID": row["id"], "NAME": row.get("name", row["id"])}
         if re.search(r"\blts\b", tl):
             fields["PRETTY_NAME"] = f"{fields['NAME']} {m.group(1) or ''} LTS".replace("  ", " ")
-        version = m.group(1)
+        version = _with_service_pack(row, m.group(1), tl[m.end() :])
         if version:
             fields["VERSION_ID"] = version
             codename = _codename_for(row, version)
@@ -92,6 +121,14 @@ def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, 
                     reason += f"; {tag['note']}"
                 return fields, "kernel_tag", reason
     return None, None, None
+
+
+def _with_service_pack(row: dict[str, Any], version: str | None, rest: str) -> str | None:
+    """'SUSE Linux Enterprise Server 15 SP6' is VERSION_ID 15.6."""
+    sp = re.match(r"\s*sp(\d+)\b", rest) if row.get("cpe_strategy") == "sles" else None
+    if version and sp and "." not in version:
+        return f"{version}.{sp.group(1)}"
+    return version
 
 
 def _codename_for(row: dict[str, Any], version: str) -> str | None:
@@ -137,7 +174,7 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
     p.pretty_name = osrel.get("PRETTY_NAME") or osrel.get("NAME")
 
     if osrel.get("CPE_NAME"):
-        # The distro's own CPE (e.g. Rocky "cpe:/o:rocky:rocky:9::baseos"); cpe.py prefers its vendor/product.
+        # The distro's own CPE (e.g. "cpe:/o:rocky:rocky:9::baseos"); cpe.py uses it only for unlisted distros.
         p.evidence["cpe_name"] = str(osrel["CPE_NAME"])
 
     if not p.codename and p.pretty_name:
