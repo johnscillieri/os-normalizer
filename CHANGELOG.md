@@ -23,6 +23,7 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 
+- **BSD derivatives and appliances** (#48): DragonFly BSD, pfSense, pfSense Plus, OPNsense, TrueNAS CORE, FreeNAS, GhostBSD, MidnightBSD and HardenedBSD are recognized (data in `data/bsd.toml`). `family` stays `bsd`. `product`/`vendor`/version name the derivative, and the BSD underneath goes to `kernel_name`/`kernel_version` (`pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT` gives pfSense 2.7.2, kernel `freebsd 14.0-CURRENT`, `cpe:2.3:a:netgate:pfsense:2.7.2`). `os_key` uses NVD's token, including the `a` part where NVD lists an appliance as an application. OPNsense and HardenedBSD are also inferred from their source branch in FreeBSD uname output (marked `evidence["inferred"]`). TrueNAS SCALE / 24.10+ (Linux) is unchanged. **Behavior change:** pfSense and TrueNAS banners that used to give `product="FreeBSD"` now give the appliance.
 - **BSD patch levels, SSH banners and uname output** (#47). Now:
   - the FreeBSD patch level is kept: `FreeBSD 14.1-RELEASE-p5` gives `version_build="p5"` (precision `build`), from free text, `uname -a`, SNMP sysDescr, `freebsd-version -ku` (highest level wins) and os-release `VERSION`;
   - FreeBSD `os_key` follows NVD's update field: `freebsd:14.1:p5`, `freebsd:14.0:beta3`, `freebsd:13.2:rc1`, `freebsd:14.0:rc4-p1`; `-ALPHAn` is a recognized channel;

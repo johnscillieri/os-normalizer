@@ -3,6 +3,7 @@
 import pytest
 
 from os_normalizer import OSData, normalize_os
+from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
 from tests.case_utils import build_params, safe_id
 
 BSD_OSDATA_CASES = [
@@ -401,38 +402,7 @@ BSD_FORMAT_CASES: list[tuple[str, dict | None, tuple, str]] = [
         "cpe:2.3:o:netbsd:netbsd:10.99.10:*:*:*:*:*:x64:*",
     ),
     # Live Shodan banners, 2026-12-06 (text only; hostnames replaced with "host").
-    # SNMP sysDescr from appliances built on FreeBSD: the appliance's own "-RELEASE[-pN]" is not FreeBSD's.
-    (
-        "pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT amd64",
-        None,
-        ("FreeBSD", 14, 0, None, None, "CURRENT", "minor"),
-        "cpe:2.3:o:freebsd:freebsd:14.0:*:*:*:*:*:x64:*",
-    ),
-    (
-        "Netgate pfSense Plus host 23.09-RELEASE FreeBSD 14.0-CURRENT arm64",
-        None,
-        ("FreeBSD", 14, 0, None, None, "CURRENT", "minor"),
-        "cpe:2.3:o:freebsd:freebsd:14.0:*:*:*:*:*:arm64:*",
-    ),
-    (
-        "pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE amd64",
-        None,
-        ("FreeBSD", 11, 3, None, None, "STABLE", "minor"),
-        "cpe:2.3:o:freebsd:freebsd:11.3:*:*:*:*:*:x64:*",
-    ),
-    (
-        "pfSense host 2.4.4-RELEASE pfSense FreeBSD 11.2-RELEASE-p10 amd64",
-        None,
-        ("FreeBSD", 11, 2, None, "p10", "RELEASE", "build"),
-        "cpe:2.3:o:freebsd:freebsd:11.2:p10:*:*:*:*:x64:*",
-    ),
-    (
-        "TrueNAS-12.0-U5.1 (6c639bd48a). Hardware: amd64 Intel(R) Xeon(R) CPU D-1541 @ 2.10GHz running at 2100 MHz."
-        " Software: FreeBSD 12.2-RELEASE-p9 (revision 199506)",
-        None,
-        ("FreeBSD", 12, 2, None, "p9", "RELEASE", "build"),
-        "cpe:2.3:o:freebsd:freebsd:12.2:p9:*:*:*:*:x64:*",
-    ),
+    # SNMP sysDescr from appliances built on FreeBSD (pfSense, TrueNAS CORE) are in BSD_DERIVATIVE_CASES (#48).
     (
         "host 3202302263 FreeBSD 14.3-RELEASE-p12",
         None,
@@ -528,3 +498,307 @@ def test_openssh_banner_without_os_tag_is_not_bsd() -> None:
     result = normalize_os("SSH-2.0-OpenSSH_9.6")
     assert result.family is None
     assert result.version_major is None
+
+
+# Derivatives and appliances on a BSD (#48). family stays "bsd"; product/vendor/version name the derivative,
+# kernel_name/kernel_version the BSD underneath. Live Shodan banners from 2026-12-06 (text only; hostnames
+# replaced with "host"), otherwise the documented formats of each product's version command, uname and sshd.
+# Each row: (input, data, (product, vendor, major, minor, patch, build, channel, kernel_name, kernel_version,
+# precision), os_key).
+GHOSTBSD_OS_RELEASE = 'NAME=GhostBSD\nVERSION="24.04.1"\nVERSION_ID="24.04.1"\nID=ghostbsd\nID_LIKE=freebsd\nPRETTY_NAME="GhostBSD 24.04.1"'
+BSD_DERIVATIVE_CASES: list[tuple[str, dict | None, tuple, str]] = [
+    # pfSense CE: NVD lists it as an application (a:netgate:pfsense), with the patch level in the update field
+    (
+        "pfSense 2.7.2-RELEASE",
+        None,
+        ("pfSense", "Netgate", 2, 7, 2, None, "RELEASE", "freebsd", None, "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.7.2:*:*:*:*:*:*:*",
+    ),
+    (
+        "pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT amd64",
+        None,
+        ("pfSense", "Netgate", 2, 7, 2, None, "RELEASE", "freebsd", "14.0-CURRENT", "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.7.2:*:*:*:*:*:x64:*",
+    ),
+    (
+        "pfSense host 2.8.1-RELEASE FreeBSD 15.0-CURRENT amd64",
+        None,
+        ("pfSense", "Netgate", 2, 8, 1, None, "RELEASE", "freebsd", "15.0-CURRENT", "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.8.1:*:*:*:*:*:x64:*",
+    ),
+    (
+        "pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE amd64",
+        None,
+        ("pfSense", "Netgate", 2, 4, 5, "p1", "RELEASE", "freebsd", "11.3-STABLE", "build"),
+        "cpe:2.3:a:netgate:pfsense:2.4.5:p1:*:*:*:*:x64:*",
+    ),
+    (
+        "pfSense host 2.4.4-RELEASE pfSense FreeBSD 11.2-RELEASE-p10 amd64",
+        None,
+        ("pfSense", "Netgate", 2, 4, 4, None, "RELEASE", "freebsd", "11.2-RELEASE-p10", "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.4.4:*:*:*:*:*:x64:*",
+    ),
+    # an empty hostname leaves two spaces
+    (
+        "pfSense  2.4.4-RELEASE pfSense FreeBSD 11.2-RELEASE-p3 amd64",
+        None,
+        ("pfSense", "Netgate", 2, 4, 4, None, "RELEASE", "freebsd", "11.2-RELEASE-p3", "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.4.4:*:*:*:*:*:x64:*",
+    ),
+    # a hostname that starts with digits
+    (
+        "pfSense 09-host.example 2.7.0-RELEASE FreeBSD 14.0-CURRENT amd64",
+        None,
+        ("pfSense", "Netgate", 2, 7, 0, None, "RELEASE", "freebsd", "14.0-CURRENT", "patch"),
+        "cpe:2.3:a:netgate:pfsense:2.7.0:*:*:*:*:*:x64:*",
+    ),
+    # no pfSense release: FreeBSD's is not borrowed for it
+    (
+        "pfSense FreeBSD 14.0-RELEASE",
+        None,
+        ("pfSense", "Netgate", None, None, None, None, None, "freebsd", "14.0-RELEASE", "product"),
+        "cpe:2.3:a:netgate:pfsense:*:*:*:*:*:*:*:*",
+    ),
+    # pfSense Plus: year.month releases; NVD keeps the zero (pfsense_plus:23.09)
+    (
+        "Netgate pfSense Plus host 23.09-RELEASE FreeBSD 14.0-CURRENT arm64",
+        None,
+        ("pfSense Plus", "Netgate", 23, 9, None, None, "RELEASE", "freebsd", "14.0-CURRENT", "minor"),
+        "cpe:2.3:a:netgate:pfsense_plus:23.09:*:*:*:*:*:arm64:*",
+    ),
+    (
+        "Netgate pfSense Plus host 26.03.1-RELEASE FreeBSD 16.0-CURRENT amd64",
+        None,
+        ("pfSense Plus", "Netgate", 26, 3, 1, None, "RELEASE", "freebsd", "16.0-CURRENT", "patch"),
+        "cpe:2.3:a:netgate:pfsense_plus:26.03.1:*:*:*:*:*:x64:*",
+    ),
+    (
+        "Netgate pfSense Plus pfSense.home.arpa 24.11-RELEASE FreeBSD 15.0-CURRENT amd64",
+        None,
+        ("pfSense Plus", "Netgate", 24, 11, None, None, "RELEASE", "freebsd", "15.0-CURRENT", "minor"),
+        "cpe:2.3:a:netgate:pfsense_plus:24.11:*:*:*:*:*:x64:*",
+    ),
+    # OPNsense: opnsense-version output, old and new
+    (
+        "OPNsense 24.1",
+        None,
+        ("OPNsense", "Deciso", 24, 1, None, None, None, "freebsd", None, "minor"),
+        "cpe:2.3:a:opnsense:opnsense:24.1:*:*:*:*:*:*:*",
+    ),
+    (
+        "OPNsense 24.10_7 (amd64/OpenSSL)",
+        None,
+        ("OPNsense", "Deciso", 24, 10, None, None, None, "freebsd", None, "minor"),
+        "cpe:2.3:a:opnsense:opnsense:24.10:*:*:*:*:*:x64:*",
+    ),
+    (
+        "OPNsense 24.7.5",
+        None,
+        ("OPNsense", "Deciso", 24, 7, 5, None, None, "freebsd", None, "patch"),
+        "cpe:2.3:a:opnsense:opnsense:24.7.5:*:*:*:*:*:*:*",
+    ),
+    # OPNsense SNMP sysDescr is FreeBSD uname output; its source branch (stable/25.1) gives the series
+    (
+        "FreeBSD host 14.2-RELEASE-p3 FreeBSD 14.2-RELEASE-p3 stable/25.1-n269769-0381600e81a4 SMP amd64",
+        None,
+        ("OPNsense", "Deciso", 25, 1, None, None, None, "freebsd", "14.2-RELEASE-p3", "minor"),
+        "cpe:2.3:a:opnsense:opnsense:25.1:*:*:*:*:*:x64:*",
+    ),
+    (
+        "FreeBSD OPNsense.home.arpa 15.1-RELEASE-p3 FreeBSD 15.1-RELEASE-p3 stable/26.7-n283797-10516aac4165 SMP amd64",
+        None,
+        ("OPNsense", "Deciso", 26, 7, None, None, None, "freebsd", "15.1-RELEASE-p3", "minor"),
+        "cpe:2.3:a:opnsense:opnsense:26.7:*:*:*:*:*:x64:*",
+    ),
+    # TrueNAS CORE 12.x/13.x (FreeBSD); NVD: truenas_firmware:13.0:u6.1
+    (
+        "TrueNAS-13.0-U6.1",
+        None,
+        ("TrueNAS", "iXsystems", 13, 0, None, "U6.1", None, "freebsd", None, "build"),
+        "cpe:2.3:o:ixsystems:truenas_firmware:13.0:u6.1:*:*:*:*:*:*",
+    ),
+    (
+        "TrueNAS-12.0-U5.1 (6c639bd48a). Hardware: amd64 Intel(R) Xeon(R) CPU D-1541 @ 2.10GHz running at 2100 MHz."
+        " Software: FreeBSD 12.2-RELEASE-p9 (revision 199506)",
+        None,
+        ("TrueNAS", "iXsystems", 12, 0, None, "U5.1", None, "freebsd", "12.2-RELEASE-p9", "build"),
+        "cpe:2.3:o:ixsystems:truenas_firmware:12.0:u5.1:*:*:*:*:x64:*",
+    ),
+    (
+        "TrueNAS-13.0-U6.4 (5021f909d2). Hardware: amd64 QEMU Virtual CPU version 2.5+ running at 2100 MHz."
+        " Software: FreeBSD 13.1-RELEASE-p9 (revision 199506)",
+        None,
+        ("TrueNAS", "iXsystems", 13, 0, None, "U6.4", None, "freebsd", "13.1-RELEASE-p9", "build"),
+        "cpe:2.3:o:ixsystems:truenas_firmware:13.0:u6.4:*:*:*:*:x64:*",
+    ),
+    # FreeNAS: ixsystems:freenas_firmware from 11.x, the older freenas:freenas application before that
+    (
+        "FreeNAS-11.3-U5",
+        None,
+        ("FreeNAS", "iXsystems", 11, 3, None, "U5", None, "freebsd", None, "build"),
+        "cpe:2.3:o:ixsystems:freenas_firmware:11.3:u5:*:*:*:*:*:*",
+    ),
+    (
+        "FreeNAS-9.10.2-U6",
+        None,
+        ("FreeNAS", "iXsystems", 9, 10, 2, "U6", None, "freebsd", None, "build"),
+        "cpe:2.3:a:freenas:freenas:9.10.2:u6:*:*:*:*:*:*",
+    ),
+    # DragonFly BSD: its own kernel
+    (
+        "DragonFly 6.4-RELEASE",
+        None,
+        ("DragonFly BSD", "DragonFly BSD", 6, 4, None, None, "RELEASE", "dragonfly", None, "minor"),
+        "cpe:2.3:o:dragonflybsd:dragonflybsd:6.4:*:*:*:*:*:*:*",
+    ),
+    (
+        "DragonFly host 6.4-RELEASE DragonFly v6.4.0-RELEASE #0: Fri Dec 30 12:00:00 UTC 2022 root@host:/usr/obj/usr/src/sys/X86_64_GENERIC x86_64",
+        None,
+        ("DragonFly BSD", "DragonFly BSD", 6, 4, None, None, "RELEASE", "dragonfly", None, "minor"),
+        "cpe:2.3:o:dragonflybsd:dragonflybsd:6.4:*:*:*:*:*:x64:*",
+    ),
+    (
+        "DragonFly v6.5.0.123.gabcdef-DEVELOPMENT",
+        None,
+        ("DragonFly BSD", "DragonFly BSD", 6, 5, 0, None, None, "dragonfly", None, "patch"),
+        "cpe:2.3:o:dragonflybsd:dragonflybsd:6.5.0:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-2.0-OpenSSH_6.1_hpn13v11 DragonFly-20070328",
+        None,
+        ("DragonFly BSD", "DragonFly BSD", None, None, None, None, None, "dragonfly", None, "product"),
+        "cpe:2.3:o:dragonflybsd:dragonflybsd:*:*:*:*:*:*:*:*",
+    ),
+    # GhostBSD: free text, the new "<release>-R<FreeBSD base>" form, and os-release
+    (
+        "GhostBSD 24.04",
+        None,
+        ("GhostBSD", "GhostBSD", 24, 4, None, None, None, "freebsd", None, "minor"),
+        "cpe:2.3:o:ghostbsd:ghostbsd:24.4:*:*:*:*:*:*:*",
+    ),
+    (
+        "GhostBSD 26.1-R15.0p2",
+        None,
+        ("GhostBSD", "GhostBSD", 26, 1, None, None, None, "freebsd", "15.0-RELEASE-p2", "minor"),
+        "cpe:2.3:o:ghostbsd:ghostbsd:26.1:*:*:*:*:*:*:*",
+    ),
+    (
+        "GhostBSD",
+        {"os_release": GHOSTBSD_OS_RELEASE},
+        ("GhostBSD", "GhostBSD", 24, 4, 1, None, None, "freebsd", None, "patch"),
+        "cpe:2.3:o:ghostbsd:ghostbsd:24.4.1:*:*:*:*:*:*:*",
+    ),
+    # MidnightBSD: its own kernel; sshd's date stamp and Apache's version are not the release
+    (
+        "MidnightBSD 3.1",
+        None,
+        ("MidnightBSD", "MidnightBSD", 3, 1, None, None, None, "midnightbsd", None, "minor"),
+        "cpe:2.3:a:midnightbsd:midnightbsd:3.1:*:*:*:*:*:*:*",
+    ),
+    (
+        "system: MidnightBSD/4.1",
+        None,
+        ("MidnightBSD", "MidnightBSD", 4, 1, None, None, None, "midnightbsd", None, "minor"),
+        "cpe:2.3:a:midnightbsd:midnightbsd:4.1:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-2.0-OpenSSH_10.6 MidnightBSD-20261105",
+        None,
+        ("MidnightBSD", "MidnightBSD", None, None, None, None, None, "midnightbsd", None, "product"),
+        "cpe:2.3:a:midnightbsd:midnightbsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "Server: Apache/2.4.71 (MidnightBSD) OpenSSL/3.5.9",
+        None,
+        ("MidnightBSD", "MidnightBSD", None, None, None, None, None, "midnightbsd", None, "product"),
+        "cpe:2.3:a:midnightbsd:midnightbsd:*:*:*:*:*:*:*:*",
+    ),
+    # HardenedBSD: named, or inferred from its source branch in otherwise FreeBSD uname output
+    (
+        "HardenedBSD 14.0",
+        None,
+        ("HardenedBSD", "HardenedBSD", 14, 0, None, None, None, "freebsd", None, "minor"),
+        "cpe:2.3:o:hardenedbsd:hardenedbsd:14.0:*:*:*:*:*:*:*",
+    ),
+    (
+        "FreeBSD host 15.0-STABLE FreeBSD 15.0-STABLE #0 hardened/15-stable/main-n300000-0123456789ab GENERIC amd64",
+        None,
+        ("HardenedBSD", "HardenedBSD", 15, 0, None, None, "STABLE", "freebsd", "15.0-STABLE", "minor"),
+        "cpe:2.3:o:hardenedbsd:hardenedbsd:15.0:*:*:*:*:*:x64:*",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "data", "fields", "os_key"),
+    [
+        pytest.param(*case, id=f"bsd_derivative_{i:03d}_{safe_id(case[0])}")
+        for i, case in enumerate(BSD_DERIVATIVE_CASES)
+    ],
+)
+def test_bsd_derivatives(text: str, data: dict | None, fields: tuple, os_key: str) -> None:
+    """A BSD derivative is named in product/vendor; the BSD underneath goes to kernel_name/kernel_version."""
+    result = normalize_os(text, data)
+    product, vendor, major, minor, patch, build, channel, kernel_name, kernel_version, precision = fields
+    assert result.family == "bsd"
+    assert (result.product, result.vendor) == (product, vendor)
+    assert (result.version_major, result.version_minor, result.version_patch) == (major, minor, patch)
+    assert result.version_build == build
+    assert result.channel == channel
+    assert (result.kernel_name, result.kernel_version) == (kernel_name, kernel_version)
+    assert result.precision == precision
+    assert result.os_key == os_key
+
+
+@pytest.mark.parametrize(
+    ("text", "branch"),
+    [
+        (
+            "FreeBSD host 14.2-RELEASE-p3 FreeBSD 14.2-RELEASE-p3 stable/25.1-n269769-0381600e81a4 SMP amd64",
+            "stable/25.1",
+        ),
+        (
+            "FreeBSD host 15.0-STABLE FreeBSD 15.0-STABLE #0 hardened/15-stable/main-n300000-0123456789ab GENERIC amd64",
+            "hardened/",
+        ),
+    ],
+)
+def test_bsd_derivative_from_branch_is_inferred(text: str, branch: str) -> None:
+    """A derivative read only from a source branch name is marked inferred, with capped confidence."""
+    result = normalize_os(text)
+    assert branch in result.evidence["inferred"]["product"]
+    assert result.confidence <= INFERRED_CONFIDENCE_CAP
+
+
+def test_bsd_derivative_named_in_text_is_not_inferred() -> None:
+    result = normalize_os("pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT amd64")
+    assert "inferred" not in result.evidence
+    assert result.distro == "pfsense"
+
+
+@pytest.mark.parametrize(
+    ("text", "family", "product"),
+    [
+        # A uname hostname named after an appliance is just a hostname
+        ("FreeBSD pfsense 14.0-RELEASE FreeBSD 14.0-RELEASE GENERIC amd64", "bsd", "FreeBSD"),
+        ("FreeBSD opnsense.home.arpa 14.1-RELEASE FreeBSD 14.1-RELEASE GENERIC amd64", "bsd", "FreeBSD"),
+        # FreeBSD's own source branches have no dot
+        ("FreeBSD host 14.1-STABLE FreeBSD 14.1-STABLE stable/14-n268000-0123456789ab GENERIC amd64", "bsd", "FreeBSD"),
+        # TrueNAS SCALE and 24.10+ run on Linux (live SNMP sysDescr)
+        (
+            "TrueNAS-25.10.8. Hardware: x86_64 Intel(R) Xeon(R) Silver 4210 CPU @ 2.20GHz."
+            " Software: Linux 6.12.113-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Tue Nov  3 20:40:38 UTC 2026)",
+            "linux",
+            "Linux",
+        ),
+        ("TrueNAS-SCALE-24.10.2", None, None),
+        # "dragonfly" alone names other products
+        ("HP Elite Dragonfly G3", None, None),
+        ("Dragonfly 1.2.0", None, None),
+    ],
+)
+def test_not_a_bsd_derivative(text: str, family: str | None, product: str | None) -> None:
+    """Hostnames, FreeBSD branches, Linux-based TrueNAS and unrelated "dragonfly" names are not derivatives."""
+    result = normalize_os(text)
+    assert result.family == family
+    assert result.product == product
