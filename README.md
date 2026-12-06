@@ -105,8 +105,8 @@ Represents structured operating system information:
 
 Version knowledge (Windows builds and products, macOS Darwin versions and codenames, Linux
 distribution names, codenames and CPE tokens, Huawei model series and the NVD firmware CPE products
-they map to) lives in TOML files shipped with the package: `os_normalizer/data/windows.toml`,
-`apple.toml`, `linux.toml`, and `huawei.toml`.
+they map to, VMware ESXi build numbers and their release levels) lives in TOML files shipped with the
+package: `os_normalizer/data/windows.toml`, `apple.toml`, `linux.toml`, `huawei.toml`, and `vmware.toml`.
 
 Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds,
 `Windows Server <year>` / `Windows 1N` names, and Darwin versions map to the expected product/version

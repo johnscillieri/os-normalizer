@@ -76,7 +76,7 @@ def test_keeps_existing_rows_comments_and_bumps_date(data_dir):
         for line in originals[name].splitlines():
             if line.startswith("#"):
                 assert line in text  # comments preserved
-        for key in ("client_builds", "server_builds", "products", "macos"):
+        for key in ("client_builds", "server_builds", "products", "macos", "esxi_builds"):
             for row in old.get(key, []):
                 assert row in parsed[name][key]
 
@@ -99,6 +99,62 @@ def test_warns_when_nvd_response_is_truncated(data_dir, tmp_path):
     path.write_text(path.read_text().replace('"totalResults": 6', '"totalResults": 20000'))
     _, summary = update_data.update(data_dir, cache, "2099-01-02")
     assert any("WARNING" in line and "20000" in line for line in summary)
+
+
+def test_adds_unknown_esxi_builds_only(data_dir):
+    before = tomllib.loads((data_dir / "vmware.toml").read_text())["esxi_builds"]
+    parsed, files, summary = run(data_dir)
+    rows = parsed["vmware.toml"]["esxi_builds"]
+    assert rows[: len(before)] == before  # existing rows unchanged, even when upstream renamed one
+    new = rows[len(before) :]
+    # lowest build first, including one far below the newest known build (an older line's patch)
+    assert [r["build"] for r in new] == [1500, 99999001, 99999002, 99999003]
+    assert new[0] == {
+        "build": 1500,
+        "version": "6.0",
+        "name": "ESXi 6.0 Express Patch 99",
+        "level": "Update 9",
+        "bulletin": "ESXi600-209901001",
+        "date": "2099-01-01",
+    }
+    assert new[1] == {"build": 99999001, "version": "8.0", "name": "ESXi Arm Edition v9.0", "date": "2099-01-01"}
+    assert new[2]["release"] == "Update 9z"
+    assert "bulletin" not in new[2]
+    assert new[3] == {"build": 99999003, "version": "9.9", "name": "ESXi 9.9.0.0100", "date": "2099-01-01"}
+    assert "- ESXi build 99999002: ESXi 8.0 Update 9z (Security Only)" in summary
+    assert "esxi_builds = [" in files["vmware.toml"]
+
+
+def test_warns_when_esxi_list_is_truncated(data_dir, tmp_path):
+    cache = tmp_path / "cache"
+    shutil.copytree(FIXTURES, cache)
+    path = cache / "esxiReleases.json"
+    path.write_text(path.read_text().replace('"totalCount": 6', '"totalCount": 900'))
+    _, summary = update_data.update(data_dir, cache, "2099-01-02")
+    assert any("WARNING" in line and "900" in line for line in summary)
+
+
+@pytest.mark.parametrize(
+    ("name", "level", "release"),
+    [
+        ("ESXi 7.0 Update 3f", "VMware ESXi 7.0.0 Update 3", "Update 3f"),
+        ("ESXi 6.0 U3e", "VMware ESXi 6.0.0 Update 3", "Update 3e"),
+        ("ESXi 6.5 U1 (Recalled)", "VMware ESXi 6.5.0 Update 1", "Update 1"),
+        ("ESXi 7.0 Update 1d (Patch 2) (Security Only)", "VMware ESXi 7.0.0 Update 1", "Update 1d"),
+        ("ESXi 6.5 GA", "VMware ESXi 6.5.0 GA", "GA"),
+        ("ESXi 8.0 IA", "VMware ESXi 8.0.0", "GA"),
+        ("ESXi 5.0.0", "VMware ESXi 5.0.0 GA", "GA"),
+        ("ESXi 8.0b", "VMware ESXi 8.0.0", "8.0b"),
+        ("ESXi 6.0.0b", "VMware ESXi 6.0.0 GA", "6.0.0b"),
+        ("ESXi 6.5 Patch 2", "VMware ESXi 6.5.0 Update 1", None),
+        ("ESXi 5.5 October 2016 Patch", "VMware ESXi 5.5.0 Update 3", None),
+        ("ESXi 7.0 for ARM Fling v1.14", "ESXi for ARM 7.0", None),
+    ],
+)
+def test_esxi_release_from_name(name, level, release):
+    minor = "7.0ARM" if "ARM" in name else ".".join(name.split()[1].split(".")[:2]).rstrip("b")
+    row = update_data.esxi_build_row({"build": 1, "minorRelease": minor, "friendlyName": name, "releaseLevel": level})
+    assert row.get("release") == release
 
 
 def test_summary_lists_changes(data_dir):

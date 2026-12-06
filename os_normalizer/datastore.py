@@ -16,7 +16,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
-DATA_FILES = ("windows", "apple", "linux", "huawei")
+DATA_FILES = ("windows", "apple", "linux", "huawei", "vmware")
 
 
 def packaged(name: str) -> dict[str, Any]:
@@ -54,6 +54,7 @@ _ROW_KEYS = {
     "macos": "darwin",
     "distros": "id",
     "series": "prefix",
+    "esxi_builds": "build",
 }
 
 
@@ -125,6 +126,8 @@ class Tables:
     huawei_series: tuple[tuple[str, str], ...] = ()
     # NVD Huawei network firmware products, e.g. "s5700_firmware"
     huawei_firmware: frozenset[str] = frozenset()
+    # ESXi build number -> esxi_builds row (version, name, release, level, bulletin)
+    esxi_builds: dict[int, dict[str, Any]] = field(default_factory=dict)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -139,6 +142,7 @@ def tables() -> Tables:
     apple = raw("apple")
     linux = raw("linux")
     huawei = raw("huawei")
+    vmware = raw("vmware")
 
     client = _builds(win.get("client_builds", []))
     products = win.get("products", [])
@@ -190,6 +194,7 @@ def tables() -> Tables:
             )
         ),
         huawei_firmware=frozenset(huawei.get("firmware", [])),
+        esxi_builds={int(r["build"]): r for r in vmware.get("esxi_builds", [])},
     )
 
 
