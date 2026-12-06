@@ -93,10 +93,13 @@ tell an agent's comment from the owner's reply.
   adding `--python`:
 
   ```sh
-  uv run --python 3.15 pytest
+  uv run --python 3.15+gil pytest
   uv run --python 3.15t pytest
   ```
 
+  - Write `3.15+gil`, not a bare `3.15`. When a free-threaded build is installed, uv can resolve a
+    bare version to it. Pin `.python-version` the same way (`3.15+gil`) when it should select the
+    regular build.
   - Don't rely on the GIL for thread safety. Guard shared mutable state (module globals, caches,
     class attributes, lazy initialization) with a lock or keep it per-thread.
   - When adding a dependency with C extensions, check that it publishes free-threaded (`cp315t`)
