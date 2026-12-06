@@ -23,7 +23,7 @@ ESXI_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "esxi"},
-            os_key="cpe:2.3:o:vmware:esxi:7.0.3:20842708:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -42,7 +42,7 @@ ESXI_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "esxi"},
-            os_key="cpe:2.3:o:vmware:esxi:8.0.1:22088125:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -62,7 +62,8 @@ ESXI_CASES = [
             precision="build",
             confidence=0.85,
             evidence={"hit": "esxi"},
-            os_key="cpe:2.3:o:vmware:esxi:7.0.3:20842708:*:*:*:*:*:*",
+            # "Update: 3" alone can't tell Update 3 from 3c, so the CPE update stays "*".
+            os_key="cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
         ),
     ),
 ]
@@ -75,3 +76,275 @@ def test_esxi_normalization(text: str, data: dict | None, expected: OSData) -> N
     # os_key is compare=False on OSData, so == alone never checks it (#13).
     if expected.os_key is not None:
         assert result.os_key == expected.os_key
+
+
+# One real string per format. Network formats are from Shodan (2026-12-06), text only: the /sdk
+# summary is Shodan's rendering of the SOAP AboutInfo plus the host's Alternate Names list.
+# Columns: text, (major, minor, patch), build, product, channel, os_key.
+LIVE_CASES = [
+    # SNMP sysDescr
+    (
+        "VMware ESXi 8.0.3 build-24677879 VMware, Inc. x86_64",
+        (8, 0, 3),
+        "24677879",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:x64:*",
+    ),
+    # SNMP sysDescr, classic ESX (service console) is its own NVD product
+    (
+        "VMware ESX 4.1.0 build-348481 VMware, Inc. x86_64",
+        (4, 1, 0),
+        "348481",
+        "VMware ESX",
+        None,
+        "cpe:2.3:o:vmware:esx:4.1:*:*:*:*:*:x64:*",
+    ),
+    # /sdk summary, 7.0+: NVD's update_<level>
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 8.0.2 build-23305546\n  Name: VMware ESXi\n  Version: 8.0.2\n"
+        "  Build: 23305546\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 8.0.2.0\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  License Product Name: VMware ESX Server\n  License Product Version: 8.0\n  Alternate Names:\n"
+        "    ESXi 8.0 Update 2b\n    ESXi 8.0.2 P03\n  Release Date: 2024-02-29T00:00:00",
+        (8, 0, 2),
+        "23305546",
+        "VMware ESXi",
+        "Update 2b",
+        "cpe:2.3:o:vmware:esxi:8.0:update_2b:*:*:*:*:*:*",
+    ),
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 7.0.3 build-21424296\n  Name: VMware ESXi\n  Version: 7.0.3\n"
+        "  Build: 21424296\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 7.0.3.0\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi 7.0 Update 3l\n    ESXi 7.0.3 P07\n  Release Date: 2023-03-30T00:00:00",
+        (7, 0, 3),
+        "21424296",
+        "VMware ESXi",
+        "Update 3l",
+        "cpe:2.3:o:vmware:esxi:7.0:update_3l:*:*:*:*:*:*",
+    ),
+    # lettered patch release: NVD esxi:8.0:b
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 8.0.0 build-21203435\n  Name: VMware ESXi\n  Version: 8.0.0\n"
+        "  Build: 21203435\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 8.0.0.2\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi 8.0.0 P01\n    ESXi 8.0b\n  Release Date: 2023-02-14T00:00:00",
+        (8, 0, 0),
+        "21203435",
+        "VMware ESXi",
+        "8.0b",
+        "cpe:2.3:o:vmware:esxi:8.0:b:*:*:*:*:*:*",
+    ),
+    # 6.x: NVD uses the patch bulletin
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 6.0.0 build-7967664\n  Name: VMware ESXi\n  Version: 6.0.0\n"
+        "  Build: 7967664\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 6.0\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi 6.0 U3e\n    ESXi600-201803001\n  Release Date: 2018-03-20T00:00:00",
+        (6, 0, 0),
+        "7967664",
+        "VMware ESXi",
+        "Update 3e",
+        "cpe:2.3:o:vmware:esxi:6.0:600-201803001:*:*:*:*:*:*",
+    ),
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 6.7.0 build-15160138\n  Name: VMware ESXi\n  Version: 6.7.0\n"
+        "  Build: 15160138\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 6.7.3\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi 6.7 P01 (Update 3b)\n    ESXi670-201912001\n  Release Date: 2019-12-05T00:00:00",
+        (6, 7, 0),
+        "15160138",
+        "VMware ESXi",
+        "Update 3b",
+        "cpe:2.3:o:vmware:esxi:6.7:670-201912001:*:*:*:*:*:*",
+    ),
+    # GA: NVD "-"
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 5.0.0 build-469512\n  Name: VMware ESXi\n  Version: 5.0.0\n"
+        "  Build: 469512\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 5.0\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi 5.0 GA\n  Release Date: 2011-08-24T00:00:00",
+        (5, 0, 0),
+        "469512",
+        "VMware ESXi",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:5.0:-:*:*:*:*:*:*",
+    ),
+    # 4.x/5.x without a bulletin: NVD esxi:4.1:2
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 4.1.0 build-502767\n  Name: VMware ESXi\n  Version: 4.1.0\n"
+        "  Build: 502767\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 4.1\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESXi/ESX 4.1 Update 2\n  Release Date: 2011-10-27T00:00:00",
+        (4, 1, 0),
+        "502767",
+        "VMware ESXi",
+        "Update 2",
+        "cpe:2.3:o:vmware:esxi:4.1:2:*:*:*:*:*:*",
+    ),
+    # no Alternate Names
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 7.0.3 build-21422485\n  Name: VMware ESXi\n  Version: 7.0.3\n"
+        "  Build: 21422485\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 7.0.3.0\n  Locale Build: 000\n  Locale Version: INTL",
+        (7, 0, 3),
+        "21422485",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
+    ),
+    # ESXi 3.5 was "VMware ESX Server 3i"
+    (
+        "VMware ESXi:\n  Full Name: VMware ESX Server 3i 3.5.0 build-207095\n  Name: VMware ESX Server 3i\n"
+        "  Version: 3.5.0\n  Build: 207095\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n"
+        "  Vendor: VMware, Inc.\n  API Type: HostAgent\n  API Version: 2.5u2\n  Locale Build: 000\n  Locale Version: INTL",
+        (3, 5, 0),
+        "207095",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:3.5:*:*:*:*:*:*:*",
+    ),
+    # ESXi 9 full name: version, patch level, build
+    (
+        "VMware ESXi:\n  Full Name: VMware ESXi 9.1.0.0200.25557999\n  Name: VMware ESXi\n  Version: 9.1.0\n"
+        "  Build: 25557999\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
+        "  API Type: HostAgent\n  API Version: 9.1.0.0\n  Locale Build: 000\n  Locale Version: INTL\n"
+        "  Alternate Names:\n    ESX 9.1.0.0200\n  Release Date: 2026-07-13T00:00:00",
+        (9, 1, 0),
+        "25557999",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:9.1:*:*:*:*:*:*:*",
+    ),
+    # /sdk summary, compact key: value form (seen on port 4443)
+    (
+        "Name: VMware ESXi\nFullName: VMware ESXi 6.7.0 build-8169922\nVendor: VMware, Inc.\nVersion: 6.7.0\n"
+        "Build: 8169922\nLocaleVersion: INTL\nLocaleBuild: 000\nOsType: vmnix-x86\nProductLineId: embeddedEsx\n"
+        "ApiType: HostAgent\nApiVersion: 6.7",
+        (6, 7, 0),
+        "8169922",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:6.7:*:*:*:*:*:*:*",
+    ),
+    # Host Client welcome page: product only
+    (
+        '<noscript><p>VMware ESXi: <a href="/ui/">Open the VMware Host Client</a></p></noscript>',
+        None,
+        None,
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:*:*:*:*:*:*:*:*",
+    ),
+]
+
+# Command output on the host. vmware -vl: Dell KB 000206841 (6.7) and TinkerTry (6.5, whose article
+# joins the two lines with " | "); uname -a: TinkerTry (6.5, printed without the "VMkernel host"
+# prefix); PowerCLI esxcli: William Lam's gist (6.0 U1); esxcli: Fortinet's ESXi guide (7.0.2).
+# vmware -vl and esxcli give only the update number, so the CPE update field stays "*".
+CLI_CASES = [
+    (
+        "VMware ESXi 6.7.0 build-17499825\nVMware ESXi 6.7.0 Update 3",
+        (6, 7, 0),
+        "17499825",
+        "VMware ESXi",
+        "Update 3",
+        "cpe:2.3:o:vmware:esxi:6.7:*:*:*:*:*:*:*",
+    ),
+    (
+        "VMware ESXi 6.5.0 build-7526125 | VMware ESXi 6.5.0 Update 1",
+        (6, 5, 0),
+        "7526125",
+        "VMware ESXi",
+        "Update 1",
+        "cpe:2.3:o:vmware:esxi:6.5:*:*:*:*:*:*:*",
+    ),
+    (
+        "VMware ESXi 8.0.0 build-20513097\nVMware ESXi 8.0 GA",
+        (8, 0, 0),
+        "20513097",
+        "VMware ESXi",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+    ),
+    # uname -a: "#1" is not the build
+    (
+        "6.5.0 #1 SMP Release build-7526125 Jan 7 2018 19:27:01 x86_64 x86_64 x86_64 ESXi",
+        (6, 5, 0),
+        "7526125",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:6.5:*:*:*:*:*:x64:*",
+    ),
+    (
+        "VMkernel esxi01 8.0.0 #1 SMP Release build-20513097 Sep 23 2022 11:15:23 x86_64 x86_64 x86_64 ESXi",
+        (8, 0, 0),
+        "20513097",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:x64:*",
+    ),
+    (
+        "Build : Releasebuild-3029758\nPatch : 17\nProduct : VMware ESXi\nUpdate : 1\nVersion : 6.0.0",
+        (6, 0, 0),
+        "3029758",
+        "VMware ESXi",
+        "Update 1",
+        "cpe:2.3:o:vmware:esxi:6.0:*:*:*:*:*:*:*",
+    ),
+    (
+        "   Product: VMware ESXi\n   Version: 7.0.2\n   Build: Releasebuild-18538813\n   Update: 2\n   Patch: 25",
+        (7, 0, 2),
+        "18538813",
+        "VMware ESXi",
+        "Update 2",
+        "cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
+    ),
+    # SOAP /sdk RetrieveServiceContent <about> (vim25 AboutInfo element names)
+    (
+        "<about><name>VMware ESXi</name><fullName>VMware ESXi 8.0.2 build-22380479</fullName>"
+        "<vendor>VMware, Inc.</vendor><version>8.0.2</version><build>22380479</build>"
+        "<osType>vmnix-x86</osType><productLineId>embeddedEsx</productLineId><apiType>HostAgent</apiType>"
+        "<apiVersion>8.0.2.0</apiVersion></about>",
+        (8, 0, 2),
+        "22380479",
+        "VMware ESXi",
+        None,
+        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+    ),
+]
+
+
+def _check(text, version, build, product, channel, os_key):
+    r = normalize_os(text)
+    assert r.family == "esxi"
+    assert r.vendor == "VMware"
+    assert r.product == product
+    assert (r.version_major, r.version_minor, r.version_patch) == (version or (None, None, None))
+    assert r.version_build == build
+    assert r.channel == channel
+    assert r.os_key == os_key
+
+
+@pytest.mark.parametrize(("text", "version", "build", "product", "channel", "os_key"), LIVE_CASES)
+def test_live_banners(text, version, build, product, channel, os_key):
+    _check(text, version, build, product, channel, os_key)
+
+
+@pytest.mark.parametrize(("text", "version", "build", "product", "channel", "os_key"), CLI_CASES)
+def test_command_output(text, version, build, product, channel, os_key):
+    _check(text, version, build, product, channel, os_key)
+
+
+def test_release_level_evidence():
+    r = normalize_os(LIVE_CASES[5][0])
+    assert r.evidence["release"] == "Update 3e"
+    assert r.evidence["bulletin"] == "ESXi600-201803001"
+    assert r.evidence["api_version"] == "6.0"
+    # vmware -vl gives a channel but no exact release
+    assert "release" not in normalize_os(CLI_CASES[0][0]).evidence
+
+
+def test_vmnix_os_type_is_not_an_arch():
+    assert normalize_os(LIVE_CASES[9][0]).arch is None
