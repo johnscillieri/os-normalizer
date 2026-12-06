@@ -15,7 +15,7 @@ from os_normalizer.parsers.bsd import match_derivative, parse_bsd
 from os_normalizer.parsers.esxi import parse_esxi
 from os_normalizer.parsers.linux import distro_alias_in_text, parse_linux
 from os_normalizer.parsers.macos import parse_macos
-from os_normalizer.parsers.mobile import parse_mobile
+from os_normalizer.parsers.mobile import IOS_WORD_RE, parse_mobile
 from os_normalizer.parsers.network import (
     CISCO_IOS_XR_RE,
     MIKROTIK_RE,
@@ -34,6 +34,11 @@ from os_normalizer.parsers.windows import parse_windows
 # such as HUAWEI), so they're recognised before the network/Linux/macOS checks.
 IOS_UA_RE = re.compile(r"\b(?:iphone|ipad|ipod|iphone os|ipados)\b|\bcpu os \d+[_.]\d+", re.IGNORECASE)
 ANDROID_RE = re.compile(r"\bandroid\b", re.IGNORECASE)
+# macOS words, whole: "macos"/"macosx", "mac os x", or "Darwin" with a kernel version ("Darwin 24.0.0",
+# CFNetwork's "Darwin/23.2.0", Python's "Darwin-19.6.0-x86_64", "apple-darwin19.6.0") or uname's "Darwin Kernel".
+# A bare "darwin" is also an HTTP header value ("X-Powered-By: Darwin") or a surname, and the substring
+# "os x" is inside "macos x86_64". Darwin majors have at most two digits, so "Darwin 1859" isn't one.
+MACOS_RE = re.compile(r"\bmacosx?\b|\bos x\b|\bdarwin(?:[ /-]?\d{1,2}(?:\.\d+)*\b|\s+kernel\b)", re.IGNORECASE)
 # "NT" as a whole word with a version ("NT 6.1", "NT10.0") or a Windows-only word after it
 # ("NT kernel", "NT AUTHORITY"). A bare "nt " substring also matched "content ", "client ", "agent ".
 WINDOWS_NT_RE = re.compile(r"\bnt(?:\s*\d+\.\d+|\s+(?:kernel|build|server|workstation|authority))\b", re.IGNORECASE)
@@ -82,7 +87,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ]
     ):
         # Special handling for 'ios' - if it's just 'ios' without 'cisco', treat as mobile, not network
-        if f"{OSFamily.IOS.value} " in t and "cisco" not in t and not CISCO_IOS_XR_RE.search(t):
+        if IOS_WORD_RE.search(t) and "cisco" not in t and not CISCO_IOS_XR_RE.search(t):
             ev["hit"] = OSFamily.IOS
             return OSFamily.IOS, 0.6, ev
 
@@ -124,10 +129,10 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.WINDOWS
         return OSFamily.WINDOWS, 0.6, ev
     # Apple
-    if OSFamily.MACOS.value in t or "os x" in t or "darwin" in t:
+    if MACOS_RE.search(t):
         ev["hit"] = OSFamily.MACOS
         return OSFamily.MACOS, 0.6, ev
-    if OSFamily.IOS.value in t or "ipados" in t:
+    if IOS_WORD_RE.search(t):
         ev["hit"] = OSFamily.IOS
         return OSFamily.IOS, 0.6, ev
     # Android
