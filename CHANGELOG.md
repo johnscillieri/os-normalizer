@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
+## Unreleased
+
+### Fixed
+
+- **Cisco IOS XR is no longer reported as classic IOS** (#42). Every live IOS XR SNMP banner checked (371 from Shodan) used to give `product="IOS"` and `cisco:ios:<version>`, so IOS XR CVEs were matched against IOS CPEs. Now:
+  - `product="IOS XR"`, `kernel_name="ios-xr"`, and `os_key` uses NVD's `cisco:ios_xr` product (`cpe:2.3:o:cisco:ios_xr:6.1.4:*:*:*:*:*:*:*`);
+  - the platform goes in `hw_model` (`ASR9K`, `NCS-5500`, `NCS540L`, `ASR9001`), from 32-bit `(Cisco ASR9K Series)`, 64-bit `(NCS-5500)` and line-separated formats;
+  - the version stays plain dotted, as NVD writes it; a train tag (`[Default]`, `[Fretta]`) goes in `evidence["train"]`, SMU IDs (`.CSCvd12345`) in `evidence["smu"]`, and the eXR `LNT` suffix in `evidence["variant"]`;
+  - `IOS-XR` (an HTTP `Server:` header) and `IOS XRv 9000` are recognized, and an `IOS XR` banner without the word Cisco is no longer taken for Apple iOS.
+
 ## `v0.8.0` — [2026-12-05]
 
 ### Added
