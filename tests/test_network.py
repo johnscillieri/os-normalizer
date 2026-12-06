@@ -526,13 +526,13 @@ NETWORK_OSDATA_CASES = [
             version_major=12,
             version_minor=4,
             version_patch=25,
-            version_build="12.4(25d",
+            version_build="12.4(25d)",
             kernel_name="ios",
             hw_model="C2960",
             precision="patch",
             confidence=0.8,
-            evidence={"hit": "network-os", "version_raw": "12.4(25d"},
-            os_key="cpe:2.3:o:cisco:ios:12.4\\(25d:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "12.4(25d)"},
+            os_key="cpe:2.3:o:cisco:ios:12.4\\(25d\\):*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -1732,3 +1732,42 @@ def test_network_normalize_os(text: str, data: dict | None, expected: OSData) ->
     # os_key is compare=False on OSData, so == alone never checks it (#13).
     if expected.os_key is not None:
         assert result.os_key == expected.os_key
+
+
+# A version ending in ")" keeps it (#65); a ")" closing surrounding text and a trailing "," or "." do not.
+@pytest.mark.parametrize(
+    ("text", "version_build", "os_key"),
+    [
+        (
+            "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 12.4(25d), RELEASE SOFTWARE (fc1)",
+            "12.4(25d)",
+            "cpe:2.3:o:cisco:ios:12.4\\(25d\\):*:*:*:*:*:*:*",
+        ),
+        (
+            "Cisco IOS Software, C3750 Software, Version 15.0(2)",
+            "15.0(2)",
+            "cpe:2.3:o:cisco:ios:15.0\\(2\\):*:*:*:*:*:*:*",
+        ),
+        (
+            "Cisco IOS Software, Version 15.2(4)M7, RELEASE SOFTWARE",
+            "15.2(4)M7",
+            "cpe:2.3:o:cisco:ios:15.2\\(4\\)M7:*:*:*:*:*:*:*",
+        ),
+        (
+            "Cisco IOS Software (Version 15.0(2))",
+            "15.0(2)",
+            "cpe:2.3:o:cisco:ios:15.0\\(2\\):*:*:*:*:*:*:*",
+        ),
+        (
+            "Cisco IOS Software, Version 15.0(2)SE11.",
+            "15.0(2)SE11",
+            "cpe:2.3:o:cisco:ios:15.0\\(2\\)SE11:*:*:*:*:*:*:*",
+        ),
+    ],
+)
+def test_cisco_ios_version_keeps_closing_paren(text: str, version_build: str, os_key: str) -> None:
+    """The generic Cisco version regex keeps a version's own closing parenthesis."""
+    result = normalize_os(text)
+    assert result.version_build == version_build
+    assert result.evidence["version_raw"] == version_build
+    assert result.os_key == os_key
