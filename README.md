@@ -10,8 +10,8 @@ The OS Normalizer library parses raw operating system strings and supplimental d
 - macOS (Darwin versions, codenames)
 - Linux distributions (Ubuntu, Debian, Red Hat, etc.)
 - iOS and Android mobile OS
-- BSD variants (FreeBSD, OpenBSD, NetBSD)
-- Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, etc.)
+- BSD variants (FreeBSD, OpenBSD, NetBSD) and derivatives (DragonFly BSD, pfSense, OPNsense, TrueNAS CORE, FreeNAS, GhostBSD, MidnightBSD, HardenedBSD)
+- Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, Palo Alto PAN-OS, etc.)
 
 ## Installation
 
@@ -73,6 +73,10 @@ print(result.os_key)  # cpe:2.3:o:mikrotik:routeros:7.23.8:*:*:*:*:*:*:*
 
 # A REST API /rest/system/resource response can be passed as data
 result = normalize_os("", {"version": "7.16 (stable)", "board-name": "hAP", "platform": "MikroTik"})
+
+# Palo Alto PAN-OS: the hotfix goes in the CPE update field, as NVD writes it
+result = normalize_os("PAN-OS 10.2.7-h3")
+print(result.os_key)  # cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3:*:*:*:*:*:*
 ```
 
 ## Models

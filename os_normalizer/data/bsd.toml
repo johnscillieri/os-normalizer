@@ -1,0 +1,141 @@
+# BSD derivatives and appliances built on a BSD. Curated by hand (no generator): add a row to support
+# another one. FreeBSD, OpenBSD and NetBSD themselves are handled in parsers/bsd.py.
+#
+# A derivative keeps family "bsd". Its own name and release go in product/vendor/version, and the BSD
+# it runs on goes in kernel_name/kernel_version (pfSense 2.7.2 on FreeBSD 14.0-CURRENT), the way a
+# Linux distro sits over the linux kernel.
+#
+# id: distro id (OSData.distro) and the key an override row merges on.
+# name / vendor: OSData.product / OSData.vendor.
+# kernel: kernel_name. "freebsd" for appliances and distributions on a FreeBSD base; the BSD's own
+#   name for forks with their own kernel (DragonFly, MidnightBSD).
+# match: case-insensitive regexes that name the derivative in free text. Rows are tried in order and
+#   the first match wins, so a more specific name (pfSense Plus) comes before a shorter one (pfSense).
+#   The release is read right after the match (an appliance's hostname may sit in between).
+# inferred: match patterns that only suggest the derivative (a source branch name); a hit marks
+#   evidence["inferred"]["product"] and caps confidence.
+# exclude: regexes that rule the row out even when a match pattern hits.
+# version_from_base: the derivative carries the base BSD's release number (HardenedBSD 14.0).
+# cpe_part / cpe_vendor / cpe_product: the NVD CPE 2.3 tokens (checked 2026-12-06). NVD lists some
+#   appliances as applications (part "a"). GhostBSD and HardenedBSD are not in NVD; their tokens
+#   follow the name.
+# cpe_legacy: other tokens for releases below `below` (major version).
+# cpe_minor_width: releases named by year and month keep the zero NVD writes (pfsense_plus:24.03).
+
+[[derivatives]]
+id = "pfsense_plus"
+name = "pfSense Plus"
+vendor = "Netgate"
+kernel = "freebsd"
+match = ['(?<![\w.-])pfsense\s+plus(?![\w.-])']
+cpe_part = "a"
+cpe_vendor = "netgate"
+cpe_product = "pfsense_plus"
+cpe_minor_width = 2
+
+[[derivatives]]
+id = "pfsense"
+name = "pfSense"
+vendor = "Netgate"
+kernel = "freebsd"
+match = ['(?<![\w.-])pfsense(?![\w.-])']
+cpe_part = "a"
+cpe_vendor = "netgate"
+cpe_product = "pfsense"
+
+[[derivatives]]
+id = "opnsense"
+name = "OPNsense"
+vendor = "Deciso"
+kernel = "freebsd"
+match = ['(?<![\w.-])opnsense(?![\w.-])']
+# OPNsense's SNMP sysDescr is plain FreeBSD uname output; only its source branch ("stable/25.1-n269769")
+# tells it apart. FreeBSD's own branches have no dot ("stable/14").
+inferred = ['(?<![\w/])stable/(?=\d{2}\.\d{1,2}-n\d)']
+cpe_part = "a"
+cpe_vendor = "opnsense"
+cpe_product = "opnsense"
+
+[[derivatives]]
+id = "truenas"
+name = "TrueNAS"
+vendor = "iXsystems"
+kernel = "freebsd"
+# TrueNAS CORE 12.x/13.x: "TrueNAS-13.0-U6.1". SCALE and 24.10+ releases run on Linux.
+match = ['(?<![\w.-])truenas(?:[\s-]+core)?(?=[\s-]+1\d\.\d)', '(?<![\w.-])truenas[\s-]+core(?![\w.-])']
+exclude = ['truenas[\s-]+scale']
+cpe_part = "o"
+cpe_vendor = "ixsystems"
+cpe_product = "truenas_firmware"
+
+[[derivatives]]
+id = "freenas"
+name = "FreeNAS"
+vendor = "iXsystems"
+kernel = "freebsd"
+match = ['(?<![\w.-])freenas(?![\w.])']
+cpe_part = "o"
+cpe_vendor = "ixsystems"
+cpe_product = "freenas_firmware"
+cpe_legacy = { below = 10, part = "a", vendor = "freenas", product = "freenas" }
+
+[[derivatives]]
+id = "dragonfly"
+name = "DragonFly BSD"
+vendor = "DragonFly BSD"
+kernel = "dragonfly"
+# "dragonfly" alone is too common (HP Elite Dragonfly, DragonflyDB): require "DragonFly BSD", a BSD-style
+# release ("DragonFly v6.4.0-RELEASE", "DragonFly v6.5.0.123.gabcdef-DEVELOPMENT") or the sshd tag ("DragonFly-20070328").
+match = [
+  '(?<![\w.-])dragonfly[\s_-]?bsd(?![\w.])',
+  '(?<![\w.-])dragonfly(?=[\s-]+v?\d+\.\d+[\w.]*-(?:release|development|current|stable|rc\d*)\b)',
+  '(?<![\w.-])dragonfly(?=-(?:19|20)\d{6}\b)',
+]
+cpe_part = "o"
+cpe_vendor = "dragonflybsd"
+cpe_product = "dragonflybsd"
+
+[[derivatives]]
+id = "ghostbsd"
+name = "GhostBSD"
+vendor = "GhostBSD"
+kernel = "freebsd"
+match = ['(?<![\w.-])ghostbsd(?![\w.])']
+cpe_part = "o"
+cpe_vendor = "ghostbsd"
+cpe_product = "ghostbsd"
+
+[[derivatives]]
+id = "midnightbsd"
+name = "MidnightBSD"
+vendor = "MidnightBSD"
+kernel = "midnightbsd"
+match = ['(?<![\w.-])midnightbsd(?![\w.])']
+cpe_part = "a"
+cpe_vendor = "midnightbsd"
+cpe_product = "midnightbsd"
+
+[[derivatives]]
+id = "hardenedbsd"
+name = "HardenedBSD"
+vendor = "HardenedBSD"
+kernel = "freebsd"
+match = ['(?<![\w.-])hardenedbsd(?![\w.])']
+# HardenedBSD's uname says FreeBSD; its source branch ("hardened/15-stable/main", "hardened/current/main") doesn't.
+inferred = ['(?<![\w/])hardened/(?=\d+-stable/|current/)']
+version_from_base = true
+cpe_part = "o"
+cpe_vendor = "hardenedbsd"
+cpe_product = "hardenedbsd"
+
+[meta]
+generated_at = "2026-12-06"
+sources = [
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=pfsense",
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=opnsense",
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=truenas",
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=freenas",
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=dragonfly",
+  "https://services.nvd.nist.gov/rest/json/cpes/2.0?keywordSearch=midnightbsd",
+  "Shodan banners (SNMP sysDescr, SSH, NTP, HTTP), 2026-12-06",
+]

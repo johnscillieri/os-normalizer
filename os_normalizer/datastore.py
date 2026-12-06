@@ -10,13 +10,14 @@ call reset() if it changes later.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
 from typing import Any
 
-DATA_FILES = ("windows", "apple", "linux", "huawei", "vmware")
+DATA_FILES = ("windows", "apple", "linux", "huawei", "vmware", "bsd")
 
 
 def packaged(name: str) -> dict[str, Any]:
@@ -55,6 +56,7 @@ _ROW_KEYS = {
     "distros": "id",
     "series": "prefix",
     "esxi_builds": "build",
+    "derivatives": "id",
 }
 
 
@@ -95,6 +97,23 @@ def _nt_key(value: str) -> tuple[int, int]:
 
 
 @dataclass(frozen=True)
+class BsdDerivative:
+    """One row of data/bsd.toml with its patterns compiled."""
+
+    row: dict[str, Any]
+    match: tuple[re.Pattern[str], ...]
+    inferred: tuple[re.Pattern[str], ...]
+    exclude: tuple[re.Pattern[str], ...]
+
+
+def _bsd_derivative(row: dict[str, Any]) -> BsdDerivative:
+    def compile_all(key: str) -> tuple[re.Pattern[str], ...]:
+        return tuple(re.compile(pattern, re.IGNORECASE) for pattern in row.get(key, []))
+
+    return BsdDerivative(row, compile_all("match"), compile_all("inferred"), compile_all("exclude"))
+
+
+@dataclass(frozen=True)
 class Tables:
     """Lookup tables derived from the data files."""
 
@@ -128,6 +147,10 @@ class Tables:
     huawei_firmware: frozenset[str] = frozenset()
     # ESXi build number -> esxi_builds row (version, name, release, level, bulletin)
     esxi_builds: dict[int, dict[str, Any]] = field(default_factory=dict)
+    # BSD derivatives (data/bsd.toml) in match order
+    bsd_derivatives: tuple[BsdDerivative, ...] = ()
+    # derivative id -> its bsd.toml row
+    bsd_derivative_ids: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -143,6 +166,7 @@ def tables() -> Tables:
     linux = raw("linux")
     huawei = raw("huawei")
     vmware = raw("vmware")
+    bsd = raw("bsd")
 
     client = _builds(win.get("client_builds", []))
     products = win.get("products", [])
@@ -195,6 +219,8 @@ def tables() -> Tables:
         ),
         huawei_firmware=frozenset(huawei.get("firmware", [])),
         esxi_builds={int(r["build"]): r for r in vmware.get("esxi_builds", [])},
+        bsd_derivatives=tuple(_bsd_derivative(r) for r in bsd.get("derivatives", [])),
+        bsd_derivative_ids={r["id"]: r for r in bsd.get("derivatives", [])},
     )
 
 

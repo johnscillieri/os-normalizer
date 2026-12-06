@@ -8,7 +8,7 @@ is out of scope; instead we provide a curated mapping for popular OSes.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from os_normalizer import datastore
 from os_normalizer.constants import OSFamily
@@ -83,8 +83,11 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         # Generic Linux fallback
         return _token(vendor or "linux"), _token(product or "linux"), "linux"
 
-    # BSDs
+    # BSDs: derivatives (data/bsd.toml) by distro id, then the three base systems
     if family == OSFamily.BSD:
+        row = _bsd_derivative_cpe(p)
+        if row:
+            return row["vendor"], row["product"], "bsd_derivative"
         if product and "freebsd" in product:
             return "freebsd", "freebsd", "freebsd"
         if product and "openbsd" in product:
@@ -121,6 +124,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
             return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
             return "netgear", "firmware", "firmware"
+        if vendor == "palo alto networks":
+            return "paloaltonetworks", "pan-os", "panos"
         if vendor == "mikrotik":
             return "mikrotik", (product or "routeros").replace(" ", "_"), "routeros"
         return vendor or "network", (product or "firmware").replace(" ", "_"), "firmware"
@@ -234,6 +239,13 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             ver = "*"
         return ver, "*", "*"
 
+    if strategy == "yymm":
+        # Year.month releases keep the month's zero: TrueNAS 24.04, 25.10.8 (but 27.0.0 is not a month)
+        if maj is None:
+            return "*", "*", "*"
+        ver = str(maj) if minr is None else f"{maj}.{minr:02d}" if 1 <= minr <= 12 else f"{maj}.{minr}"  # noqa: PLR2004 - months
+        return (f"{ver}.{pat}" if pat is not None and minr is not None else ver), "*", "*"
+
     if strategy == "macos":
         ver = f"{maj}.{minr if minr is not None else 0}" if maj is not None else "*"
         return ver, "*", "*"
@@ -280,6 +292,16 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
         update = "-".join(x for x in (prerelease, build) if x) or "*"
         return ver, update, "*"
 
+    if strategy == "bsd_derivative":
+        # NVD: pfsense:2.4.4:p1, pfsense_plus:24.11, truenas_firmware:13.0:u6.1, opnsense:24.1.5
+        width = int((_bsd_derivative_cpe(p) or {}).get("minor_width", 1))
+        minor = f"{minr:0{width}d}" if minr is not None else None
+        ver = ".".join(str(x) for x in (maj, minor, pat) if x is not None) if maj is not None else "*"
+        channel = (p.channel or "").lower()
+        prerelease = channel if channel.startswith(("alpha", "beta", "rc")) else None
+        update = "-".join(x for x in (prerelease, build.lower() if build else None) if x) or "*"
+        return ver, update, "*"
+
     if strategy == "fortios":
         if maj is not None and minr is not None and pat is not None:
             ver = f"{maj}.{minr}.{pat}"
@@ -300,6 +322,13 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             return "*", "*", "*"
         ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
         return ver, (p.evidence or {}).get("prerelease") or "*", "*"
+
+    if strategy == "panos":
+        # NVD: pan-os:10.2.7:h3, base release pan-os:10.2.7:-. No hotfix in the text leaves "*".
+        if maj is None or minr is None:
+            return "*", "*", "*"
+        ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
+        return ver, (p.evidence or {}).get("hotfix") or "*", "*"
 
     if strategy == "firmware":
         if build:
@@ -341,6 +370,30 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
     else:
         ver = "*"
     return ver, "*", "*"
+
+
+def _bsd_derivative_cpe(p: OSData) -> dict[str, Any] | None:
+    """CPE part/vendor/product of a BSD derivative (data/bsd.toml), or None for FreeBSD/OpenBSD/NetBSD."""
+    row = datastore.tables().bsd_derivative_ids.get((p.distro or "").lower())
+    if not row:
+        return None
+    legacy = row.get("cpe_legacy")
+    if legacy and p.version_major is not None and p.version_major < legacy["below"]:
+        return {"part": legacy["part"], "vendor": legacy["vendor"], "product": legacy["product"]}
+    return {
+        "part": row.get("cpe_part", "o"),
+        "vendor": row["cpe_vendor"],
+        "product": row["cpe_product"],
+        "minor_width": row.get("cpe_minor_width", 1),
+    }
+
+
+def _cpe_part(p: OSData) -> str:
+    """CPE part: "o" (operating system), except BSD appliances NVD lists as applications ("a")."""
+    family = str(p.family.value if isinstance(p.family, OSFamily) else p.family or "").lower()
+    if family == OSFamily.BSD.value and (row := _bsd_derivative_cpe(p)):
+        return row["part"]
+    return "o"
 
 
 def _token(value: str) -> str:
@@ -470,7 +523,7 @@ def _cpe_target_hw(arch: str | None) -> str:
 
 def build_cpe23(p: OSData) -> str:
     """Build a cpe:2.3 string from an OSData instance."""
-    part = "o"
+    part = _cpe_part(p)
     vendor, product, strategy = _map_vendor_product(p)
     version, update, edition = _fmt_version(p, strategy)
 

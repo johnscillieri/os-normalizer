@@ -11,7 +11,7 @@ from os_normalizer.constants import PRECISION_ORDER, OSFamily, PrecisionLevel
 from os_normalizer.cpe import build_cpe23
 from os_normalizer.helpers import extract_arch_from_text, precision_from_parts, update_confidence
 from os_normalizer.models import OSData
-from os_normalizer.parsers.bsd import parse_bsd
+from os_normalizer.parsers.bsd import match_derivative, parse_bsd
 from os_normalizer.parsers.esxi import parse_esxi
 from os_normalizer.parsers.linux import distro_alias_in_text, parse_linux
 from os_normalizer.parsers.macos import parse_macos
@@ -21,6 +21,7 @@ from os_normalizer.parsers.network import (
     MIKROTIK_RE,
     is_cisco_asa,
     is_mikrotik_data,
+    is_panos_text,
     parse_network,
 )
 from os_normalizer.parsers.solaris import parse_solaris
@@ -51,8 +52,9 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.ANDROID
         return OSFamily.ANDROID, 0.6, ev
     # Obvious network signals first. MikroTik: banners, print output ("routerboard: yes") or a REST dict.
+    # PAN-OS: sysDescr, SSH, GlobalProtect or "show system info", never the vendor name alone.
     # Cisco ASA's WebVPN portal can be recognised by its cookies alone, with no "cisco" in the text.
-    if MIKROTIK_RE.search(text) or is_mikrotik_data(data) or is_cisco_asa(text):
+    if MIKROTIK_RE.search(text) or is_mikrotik_data(data) or is_panos_text(text) or is_cisco_asa(text):
         ev["hit"] = OSFamily.NETWORK
         return OSFamily.NETWORK, 0.7, ev
     if any(
@@ -100,7 +102,8 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.LINUX
         return OSFamily.LINUX, 0.6, ev
     # BSD, ahead of Windows: its "nt " check matches FreeBSD uname text like "15.0-current freebsd"
-    if "freebsd" in t or "openbsd" in t or "netbsd" in t:
+    # and derivatives such as pfSense, TrueNAS CORE or DragonFly (data/bsd.toml).
+    if "freebsd" in t or "openbsd" in t or "netbsd" in t or match_derivative(t):
         ev["hit"] = OSFamily.BSD
         return OSFamily.BSD, 0.6, ev
     # An os-release file with no other hint in the text. BSDs ship one too.
