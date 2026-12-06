@@ -12,16 +12,41 @@ from os_normalizer.helpers import (
 )
 from os_normalizer.models import OSData
 
-FREEBSD_RE = re.compile(r"\bfreebsd\b", re.IGNORECASE)
-OPENBSD_RE = re.compile(r"\bopenbsd\b", re.IGNORECASE)
-NETBSD_RE = re.compile(r"\bnetbsd\b", re.IGNORECASE)
+# Letter-only boundaries so "NetBSD_Secure_Shell" (an SSH banner) still names NetBSD.
+FREEBSD_RE = re.compile(r"(?<![a-z])freebsd(?![a-z])", re.IGNORECASE)
+OPENBSD_RE = re.compile(r"(?<![a-z])openbsd(?![a-z])", re.IGNORECASE)
+NETBSD_RE = re.compile(r"(?<![a-z])netbsd(?![a-z])", re.IGNORECASE)
 
+# Variant name then release, as in "FreeBSD 14.1-RELEASE" or "NetBSD 9.3 (GENERIC)"
 VARIANT_VERSION_RE = re.compile(
-    r"\b(?:freebsd|openbsd|netbsd)\b\s+(\d+)(?:\.(\d+))?(?:\.(\d+))?",
+    r"(?<![a-z])(?:freebsd|openbsd|netbsd)\s+(\d+)(?:\.(\d+))?(?:\.(\d+))?",
+    re.IGNORECASE,
+)
+# uname -a: "OpenBSD fw-01.example.org 7.5 GENERIC.MP#82 amd64" (sysname, hostname, release)
+UNAME_VERSION_RE = re.compile(
+    r"^(?:freebsd|openbsd|netbsd)\s+\S+\s+(\d+)\.(\d+)(?:\.(\d+))?(?=[-_\s(]|$)",
+    re.IGNORECASE | re.MULTILINE,
+)
+# Last resort: a dotted release token on its own (not a bare integer, an IP address or part of a word)
+DOTTED_VERSION_RE = re.compile(r"(?<![\w.])(\d+)\.(\d+)(?:\.(\d+))?(?![\w.]|\.\d)")
+# Text that carries numbers which are not the OS release: SSH protocol and OpenSSH versions,
+# and the date stamps FreeBSD and NetBSD append to their OpenSSH banners ("FreeBSD-20240104").
+SSH_NOISE_RE = re.compile(
+    r"\bSSH-\d+\.\d+-|\bOpenSSH_\S+|\bopenssh-portable-\S+|\b[\w.]+-(?:19|20)\d{6}\b",
+    re.IGNORECASE,
+)
+# FreeBSD patch level: "14.1-RELEASE-p5", "12.4-RC2-p2"
+PATCH_LEVEL_RE = re.compile(
+    r"\d+\.\d+-(?:RELEASE|STABLE|ALPHA\d*|BETA\d*|RC\d*)-p(\d+)\b",
+    re.IGNORECASE,
+)
+# Channel and patch level directly after an anchored release: "14.0-CURRENT", "11.2-RELEASE-p10", "10.0_STABLE"
+RELEASE_SUFFIX_RE = re.compile(
+    r"[-_\s](RELEASE|STABLE|CURRENT|ALPHA\d*|BETA\d*|RC\d*)\b(?:-p(\d+)\b)?",
     re.IGNORECASE,
 )
 BSD_CHANNEL_RE = re.compile(
-    r"(?:[-_\s])(RELEASE|STABLE|CURRENT|RC\d*|BETA\d*|RC|BETA)\b",
+    r"(?:[-_\s])(RELEASE|STABLE|CURRENT|RC\d*|BETA\d*|ALPHA\d*)\b",
     re.IGNORECASE,
 )
 BSD_VARIANTS = {
@@ -43,19 +68,24 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.kernel_name = variant if variant else canonical_name.lower()
 
     # Prefer variant-anchored version pattern; fall back to generic semver
-    x, y, z = _extract_version(text)
+    x, y, z, suffix = _extract_version(text)
     p.version_major, p.version_minor, p.version_patch = x, y, z
 
-    # Channel from explicit markers/suffixes
-    ch = _extract_channel(text)
-    if ch:
-        p.channel = ch
+    if suffix is not None:
+        # The release follows the BSD name, so its own suffix is authoritative: an appliance banner
+        # such as "pfSense 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE" carries a second, unrelated one.
+        p.channel, p.version_build = suffix
+    else:
+        p.version_build = _extract_patch_level(text)
+        p.channel = _extract_channel(text)
 
     # Apply os-release metadata (mirrors linux parser flow)
     if osrel:
         variant = _apply_os_release(osrel, p, variant)
         if not p.channel:
             p.channel = _extract_channel(osrel.get("VERSION"), osrel.get("PRETTY_NAME"))
+        if not p.version_build:
+            p.version_build = _extract_patch_level(str(osrel.get("VERSION") or ""), str(osrel.get("PRETTY_NAME") or ""))
 
     canonical_name = BSD_VARIANTS.get(variant, canonical_name)
     p.product = canonical_name
@@ -63,7 +93,7 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.kernel_name = variant if variant else canonical_name.lower()
 
     if p.version_major is not None:
-        p.precision = precision_from_parts(p.version_major, p.version_minor, p.version_patch, None)
+        p.precision = precision_from_parts(p.version_major, p.version_minor, p.version_patch, p.version_build)
     else:
         p.precision = PrecisionLevel.PRODUCT
 
@@ -172,14 +202,32 @@ def _apply_version_id(value: object, p: OSData) -> bool:
     return updated
 
 
-def _extract_version(text: str) -> tuple[int | None, int | None, int | None]:
-    m = VARIANT_VERSION_RE.search(text)
-    if m:
-        major = int(m.group(1))
-        minor = int(m.group(2)) if m.group(2) else None
-        patch = int(m.group(3)) if m.group(3) else None
-        return major, minor, patch
-    return parse_semver_like(text)
+def _extract_version(
+    text: str,
+) -> tuple[int | None, int | None, int | None, tuple[str | None, str | None] | None]:
+    """Return (major, minor, patch, suffix).
+
+    suffix is (channel, patch level) read right after a release anchored to a BSD name, or None when
+    the release was not anchored and the caller should search the whole text.
+    """
+    text = SSH_NOISE_RE.sub(" ", text)
+    for regex in (VARIANT_VERSION_RE, UNAME_VERSION_RE, DOTTED_VERSION_RE):
+        m = regex.search(text)
+        if m:
+            major, minor, patch = (int(g) if g else None for g in m.groups())
+            suffix = None
+            if regex is not DOTTED_VERSION_RE:
+                sm = RELEASE_SUFFIX_RE.match(text, m.end())
+                if sm:
+                    suffix = (sm.group(1).upper(), f"p{sm.group(2)}" if sm.group(2) else None)
+            return major, minor, patch, suffix
+    return None, None, None, None
+
+
+def _extract_patch_level(*chunks: str) -> str | None:
+    """FreeBSD "-pN" patch level as "pN"; the highest wins (freebsd-version -ku prints kernel and userland)."""
+    levels = [int(m.group(1)) for chunk in chunks for m in PATCH_LEVEL_RE.finditer(chunk)]
+    return f"p{max(levels)}" if levels else None
 
 
 def _extract_channel(*chunks: object) -> str | None:

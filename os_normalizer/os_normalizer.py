@@ -90,6 +90,10 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     ):
         ev["hit"] = OSFamily.LINUX
         return OSFamily.LINUX, 0.6, ev
+    # BSD, ahead of Windows: its "nt " check matches FreeBSD uname text like "15.0-current freebsd"
+    if "freebsd" in t or "openbsd" in t or "netbsd" in t:
+        ev["hit"] = OSFamily.BSD
+        return OSFamily.BSD, 0.6, ev
     # Windows
     if (
         OSFamily.WINDOWS.value in t
@@ -110,10 +114,6 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     if OSFamily.ANDROID.value in t:
         ev["hit"] = OSFamily.ANDROID
         return OSFamily.ANDROID, 0.6, ev
-    # BSD
-    if "freebsd" in t or "openbsd" in t or "netbsd" in t:
-        ev["hit"] = OSFamily.BSD
-        return OSFamily.BSD, 0.6, ev
     return None, 0.0, ev
 
 
