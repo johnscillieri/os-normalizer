@@ -10,10 +10,16 @@ Formats handled (see tests/test_esxi.py for a real sample of each):
 - ``uname -a`` (``VMkernel host 7.0.3 #1 SMP Release build-20036589 ...``);
 - older names: ``VMware ESX Server 3i`` (ESXi 3.5) and classic ``VMware ESX 4.1.0``.
 
-The release level (``Update 3c``, ``GA``, ``8.0b``) goes in ``channel``. It is exact only when
-it comes from the ``Alternate Names`` list, which names the installed image. ``vmware -vl`` and
-esxcli give only the update number (a 7.0 Update 3g host prints ``Update 3``), so those set
-``channel`` but not ``evidence["release"]``, and only ``evidence["release"]`` feeds the CPE.
+The release level (``Update 3c``, ``GA``, ``8.0b``) goes in ``channel``. An exact level also goes in
+``evidence["release"]``, which feeds the CPE update field. In order of preference, it comes from:
+
+1. the ``Alternate Names`` list, which names the installed image;
+2. a lettered ``vmware -vl`` line (``VMware ESXi 7.0 Update 3d``);
+3. the build number, looked up in ``data/vmware.toml`` (``build-20036589`` is 7.0 Update 3f), which
+   also gives the 5.x/6.x patch bulletin (``evidence["bulletin"]``).
+
+``vmware -vl`` and esxcli usually give only the update number (a 7.0 Update 3g host prints
+``Update 3``). That sets ``channel`` alone, since it can't tell Update 3 from 3g.
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import parse_semver_like, precision_from_parts, update_confidence
 
@@ -82,6 +89,17 @@ def _release_from_alternate_names(names: list[str]) -> tuple[str | None, str | N
     return release, bulletin
 
 
+def _build_row(build: str | None, version: str | None) -> dict[str, Any] | None:
+    """Return the data/vmware.toml row for a build, unless the banner's version names another line."""
+    if not build or not build.isdigit():
+        return None
+    row = datastore.tables().esxi_builds.get(int(build))
+    if row is None or not version:
+        return row
+    line = str(row.get("version", ""))
+    return row if version == line or version.startswith(f"{line}.") else None
+
+
 def parse_esxi(  # noqa: C901, PLR0912, PLR0915 - one step per banner field
     text: str,
     data: dict[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
@@ -131,9 +149,24 @@ def parse_esxi(  # noqa: C901, PLR0912, PLR0915 - one step per banner field
             p.evidence["release"] = release
         if bulletin:
             p.evidence["bulletin"] = bulletin
-    if channel is None and (rel := RELEASE_LINE_RE.search(text)):
-        level = rel.group(1)
-        channel = "GA" if level.upper() == "GA" else re.sub(r"(?i)update\s*", "Update ", level)
+    line_level: str | None = None
+    if rel := RELEASE_LINE_RE.search(text):
+        upd_num = re.match(r"(?i)update\s*(\d+)([a-z]?)", rel.group(1))
+        line_level = f"Update {upd_num.group(1)}{upd_num.group(2).lower()}" if upd_num else "GA"
+        if channel is None and upd_num and upd_num.group(2):
+            # "Update 3d" names the exact release; a bare "Update 3" or "GA" may be any patch on it.
+            channel = line_level
+            p.evidence["release"] = line_level
+    # The table lists ESXi builds; NVD has no update levels for classic ESX (vmware:esx:4.1:*).
+    if product == "VMware ESXi" and (row := _build_row(build, version)) is not None:
+        p.evidence["release_name"] = row["name"]
+        if channel is None and row.get("release"):
+            channel = row["release"]
+            p.evidence["release"] = channel
+        if row.get("bulletin") and "bulletin" not in p.evidence:
+            p.evidence["bulletin"] = row["bulletin"]
+        channel = channel or row.get("level")
+    channel = channel or line_level
     if channel is None and (upd := UPDATE_LINE_RE.search(text)):
         channel = f"Update {upd.group(1)}" if upd.group(1) != "0" else "GA"
     if channel:
