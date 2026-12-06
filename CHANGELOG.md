@@ -21,6 +21,8 @@ This file adheres to Keep a Changelog and Semantic Versioning.
   - FreeBSD `os_key` follows NVD's update field: `freebsd:14.1:p5`, `freebsd:14.0:beta3`, `freebsd:13.2:rc1`, `freebsd:14.0:rc4-p1`; `-ALPHAn` is a recognized channel;
   - SSH banners no longer invent a version: `OpenSSH_9.6 FreeBSD-20240104` used to give FreeBSD 6 and `SSH-2.0-OpenSSH_8.8 FreeBSD-20211221` FreeBSD 2.0; both now give FreeBSD with no version. `NetBSD_Secure_Shell` banners now give `product="NetBSD"` instead of `BSD`;
   - `uname -a` with a `-CURRENT` release or OpenBSD `-current (GENERIC.MP)` is no longer detected as Windows (the `"nt "` check matched "current"), and a hostname such as `fw-01` no longer supplies the version. Bare integers and IP addresses are never read as a release.
+  - appliance banners built on FreeBSD take the channel and patch level from the FreeBSD release, not the appliance's: `pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE` gives FreeBSD 11.3, `STABLE`, no patch level (it used to give `RELEASE` and `freebsd:11.3:p1`).
+  - checked against 257 live Shodan banners (66 unique: FreeBSD/OpenBSD SNMP sysDescr, including pfSense and TrueNAS, plus FreeBSD and NetBSD SSH banners); all give the right variant, release, channel and patch level.
 
 - **Cisco IOS XR is no longer reported as classic IOS** (#42). Every live IOS XR SNMP banner checked (371 from Shodan) used to give `product="IOS"` and `cisco:ios:<version>`, so IOS XR CVEs were matched against IOS CPEs. Now:
   - `product="IOS XR"`, `kernel_name="ios-xr"`, and `os_key` uses NVD's `cisco:ios_xr` product (`cpe:2.3:o:cisco:ios_xr:6.1.4:*:*:*:*:*:*:*`);

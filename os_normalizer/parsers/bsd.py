@@ -32,12 +32,17 @@ DOTTED_VERSION_RE = re.compile(r"(?<![\w.])(\d+)\.(\d+)(?:\.(\d+))?(?![\w.]|\.\d
 # Text that carries numbers which are not the OS release: SSH protocol and OpenSSH versions,
 # and the date stamps FreeBSD and NetBSD append to their OpenSSH banners ("FreeBSD-20240104").
 SSH_NOISE_RE = re.compile(
-    r"\bSSH-\d+\.\d+-|\bOpenSSH_\S+|\b[\w.]+-(?:19|20)\d{6}\b",
+    r"\bSSH-\d+\.\d+-|\bOpenSSH_\S+|\bopenssh-portable-\S+|\b[\w.]+-(?:19|20)\d{6}\b",
     re.IGNORECASE,
 )
 # FreeBSD patch level: "14.1-RELEASE-p5", "12.4-RC2-p2"
 PATCH_LEVEL_RE = re.compile(
     r"\d+\.\d+-(?:RELEASE|STABLE|ALPHA\d*|BETA\d*|RC\d*)-p(\d+)\b",
+    re.IGNORECASE,
+)
+# Channel and patch level directly after an anchored release: "14.0-CURRENT", "11.2-RELEASE-p10", "10.0_STABLE"
+RELEASE_SUFFIX_RE = re.compile(
+    r"[-_\s](RELEASE|STABLE|CURRENT|ALPHA\d*|BETA\d*|RC\d*)\b(?:-p(\d+)\b)?",
     re.IGNORECASE,
 )
 BSD_CHANNEL_RE = re.compile(
@@ -63,24 +68,24 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.kernel_name = variant if variant else canonical_name.lower()
 
     # Prefer variant-anchored version pattern; fall back to generic semver
-    x, y, z = _extract_version(text)
+    x, y, z, suffix = _extract_version(text)
     p.version_major, p.version_minor, p.version_patch = x, y, z
 
-    p.version_build = _extract_patch_level(text)
-
-    # Channel from explicit markers/suffixes
-    ch = _extract_channel(text)
-    if ch:
-        p.channel = ch
+    if suffix is not None:
+        # The release follows the BSD name, so its own suffix is authoritative: an appliance banner
+        # such as "pfSense 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE" carries a second, unrelated one.
+        p.channel, p.version_build = suffix
+    else:
+        p.version_build = _extract_patch_level(text)
+        p.channel = _extract_channel(text)
 
     # Apply os-release metadata (mirrors linux parser flow)
     if osrel:
         variant = _apply_os_release(osrel, p, variant)
         if not p.channel:
             p.channel = _extract_channel(osrel.get("VERSION"), osrel.get("PRETTY_NAME"))
-        p.version_build = _extract_patch_level(
-            text, str(osrel.get("VERSION") or ""), str(osrel.get("PRETTY_NAME") or "")
-        )
+        if not p.version_build:
+            p.version_build = _extract_patch_level(str(osrel.get("VERSION") or ""), str(osrel.get("PRETTY_NAME") or ""))
 
     canonical_name = BSD_VARIANTS.get(variant, canonical_name)
     p.product = canonical_name
@@ -197,14 +202,26 @@ def _apply_version_id(value: object, p: OSData) -> bool:
     return updated
 
 
-def _extract_version(text: str) -> tuple[int | None, int | None, int | None]:
+def _extract_version(
+    text: str,
+) -> tuple[int | None, int | None, int | None, tuple[str | None, str | None] | None]:
+    """Return (major, minor, patch, suffix).
+
+    suffix is (channel, patch level) read right after a release anchored to a BSD name, or None when
+    the release was not anchored and the caller should search the whole text.
+    """
     text = SSH_NOISE_RE.sub(" ", text)
     for regex in (VARIANT_VERSION_RE, UNAME_VERSION_RE, DOTTED_VERSION_RE):
         m = regex.search(text)
         if m:
             major, minor, patch = (int(g) if g else None for g in m.groups())
-            return major, minor, patch
-    return None, None, None
+            suffix = None
+            if regex is not DOTTED_VERSION_RE:
+                sm = RELEASE_SUFFIX_RE.match(text, m.end())
+                if sm:
+                    suffix = (sm.group(1).upper(), f"p{sm.group(2)}" if sm.group(2) else None)
+            return major, minor, patch, suffix
+    return None, None, None, None
 
 
 def _extract_patch_level(*chunks: str) -> str | None:

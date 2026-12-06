@@ -400,6 +400,94 @@ BSD_FORMAT_CASES: list[tuple[str, dict | None, tuple, str]] = [
         ("NetBSD", 10, 99, 10, None, None, "patch"),
         "cpe:2.3:o:netbsd:netbsd:10.99.10:*:*:*:*:*:x64:*",
     ),
+    # Live Shodan banners, 2026-12-06 (text only; hostnames replaced with "host").
+    # SNMP sysDescr from appliances built on FreeBSD: the appliance's own "-RELEASE[-pN]" is not FreeBSD's.
+    (
+        "pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT amd64",
+        None,
+        ("FreeBSD", 14, 0, None, None, "CURRENT", "minor"),
+        "cpe:2.3:o:freebsd:freebsd:14.0:*:*:*:*:*:x64:*",
+    ),
+    (
+        "Netgate pfSense Plus host 23.09-RELEASE FreeBSD 14.0-CURRENT arm64",
+        None,
+        ("FreeBSD", 14, 0, None, None, "CURRENT", "minor"),
+        "cpe:2.3:o:freebsd:freebsd:14.0:*:*:*:*:*:arm64:*",
+    ),
+    (
+        "pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE amd64",
+        None,
+        ("FreeBSD", 11, 3, None, None, "STABLE", "minor"),
+        "cpe:2.3:o:freebsd:freebsd:11.3:*:*:*:*:*:x64:*",
+    ),
+    (
+        "pfSense host 2.4.4-RELEASE pfSense FreeBSD 11.2-RELEASE-p10 amd64",
+        None,
+        ("FreeBSD", 11, 2, None, "p10", "RELEASE", "build"),
+        "cpe:2.3:o:freebsd:freebsd:11.2:p10:*:*:*:*:x64:*",
+    ),
+    (
+        "TrueNAS-12.0-U5.1 (6c639bd48a). Hardware: amd64 Intel(R) Xeon(R) CPU D-1541 @ 2.10GHz running at 2100 MHz."
+        " Software: FreeBSD 12.2-RELEASE-p9 (revision 199506)",
+        None,
+        ("FreeBSD", 12, 2, None, "p9", "RELEASE", "build"),
+        "cpe:2.3:o:freebsd:freebsd:12.2:p9:*:*:*:*:x64:*",
+    ),
+    (
+        "host 3202302263 FreeBSD 14.3-RELEASE-p12",
+        None,
+        ("FreeBSD", 14, 3, None, "p12", "RELEASE", "build"),
+        "cpe:2.3:o:freebsd:freebsd:14.3:p12:*:*:*:*:*:*",
+    ),
+    (
+        "FreeBSD host 8.2-RELEASE FreeBSD 8.2-RELEASE #0: Thu Feb 17 02:41:51 UTC 2011",
+        None,
+        ("FreeBSD", 8, 2, None, None, "RELEASE", "minor"),
+        "cpe:2.3:o:freebsd:freebsd:8.2:*:*:*:*:*:*:*",
+    ),
+    (
+        "OpenBSD host 6.8 GENERIC.MP#2 amd64",
+        None,
+        ("OpenBSD", 6, 8, None, None, None, "minor"),
+        "cpe:2.3:o:openbsd:openbsd:6.8:*:*:*:*:*:x64:*",
+    ),
+    # SSH banners: OpenSSH from FreeBSD ports, NetBSD's hpn build, and SSH protocol 1.99/1.5
+    (
+        "SSH-2.0-OpenSSH_10.6 FreeBSD-openssh-portable-10.6.p2,1",
+        None,
+        ("FreeBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:freebsd:freebsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-2.0-OpenSSH_8.8 FreeBSD-openssh-portable-8.8.p1+NBS",
+        None,
+        ("FreeBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:freebsd:freebsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-2.0-OpenSSH_4.5p1 FreeBSD-20",
+        None,
+        ("FreeBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:freebsd:freebsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-2.0-OpenSSH_9.6 NetBSD_Secure_Shell-20240701-hpn13v14-lpk",
+        None,
+        ("NetBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:netbsd:netbsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-1.99-OpenSSH_3.6.1 NetBSD_Secure_Shell-20030917",
+        None,
+        ("NetBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:netbsd:netbsd:*:*:*:*:*:*:*:*",
+    ),
+    (
+        "SSH-1.99-OpenSSH_5.0 NetBSD_Secure_Shell-20080403+-hpn13v1",
+        None,
+        ("NetBSD", None, None, None, None, None, "product"),
+        "cpe:2.3:o:netbsd:netbsd:*:*:*:*:*:*:*:*",
+    ),
 ]
 
 
