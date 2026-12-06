@@ -13,6 +13,8 @@ from os_normalizer.models import OSData
 
 # Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
 IOS_VERSION_RE = re.compile(r"\b(?:iphone os|cpu os|ipados|ios)[ /]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE)
+# "iOS"/"iPadOS" as whole words: the substring "ios" is in "FortiOS", "Nagios", "scenarios", "radios".
+IOS_WORD_RE = re.compile(r"\b(?:ios|ipados)\b", re.IGNORECASE)
 ANDROID_VERSION_RE = re.compile(r"\bandroid[ /]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
 
 
@@ -38,7 +40,7 @@ def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa:
             p.version_patch = int(m.group(3)) if m.group(3) else None
             p.version_build = m.group(4) if m.group(4) else None
     # Detect if it's iOS or Android
-    elif p.family == OSFamily.IOS or OSFamily.IOS.value in t or "ipados" in t:
+    elif p.family == OSFamily.IOS or IOS_WORD_RE.search(t):
         p.product = "iOS/iPadOS"
         p.vendor = "Apple"
         version = _platform_version(IOS_VERSION_RE, text)
