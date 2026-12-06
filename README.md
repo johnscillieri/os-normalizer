@@ -10,7 +10,7 @@ The OS Normalizer library parses raw operating system strings and supplimental d
 - macOS (Darwin versions, codenames)
 - Linux distributions (Ubuntu, Debian, Red Hat, etc.)
 - iOS and Android mobile OS
-- BSD variants (FreeBSD, OpenBSD, NetBSD)
+- BSD variants (FreeBSD, OpenBSD, NetBSD) and derivatives (DragonFly BSD, pfSense, OPNsense, TrueNAS CORE, FreeNAS, GhostBSD, MidnightBSD, HardenedBSD)
 - Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, etc.)
 
 ## Installation

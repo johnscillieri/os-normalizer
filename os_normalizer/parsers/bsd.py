@@ -1,10 +1,12 @@
-"""BSD specific parsing logic (refactored, now parsing os-release metadata)."""
+"""BSD parsing: FreeBSD, OpenBSD and NetBSD, plus the derivatives and appliances listed in data/bsd.toml."""
 
 import re
 from typing import Any
 
+from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import (
+    mark_inferred,
     parse_os_release,
     parse_semver_like,
     precision_from_parts,
@@ -49,6 +51,27 @@ BSD_CHANNEL_RE = re.compile(
     r"(?:[-_\s])(RELEASE|STABLE|CURRENT|RC\d*|BETA\d*|ALPHA\d*)\b",
     re.IGNORECASE,
 )
+# uname -a puts the hostname second ("FreeBSD pfsense 14.0-RELEASE ..."): a host named after an
+# appliance must not be read as one.
+UNAME_HOST_RE = re.compile(
+    r"^(\s*(?:freebsd|openbsd|netbsd|dragonfly|midnightbsd)\s+)\S+\s+(?=v?\d+\.\d+)",
+    re.IGNORECASE,
+)
+# A derivative's release right after its name, possibly past a hostname ("pfSense <host> 2.7.2-RELEASE")
+# but never past a BSD name ("pfSense FreeBSD 14.0" gives no pfSense release):
+# "OPNsense 24.10_7", "TrueNAS-13.0-U6.1", "MidnightBSD/4.1", "DragonFly v6.4.0-RELEASE", "stable/25.1-n2697",
+# and git-describe development builds ("DragonFly v6.5.0.123.gabcdef-DEVELOPMENT").
+DERIVATIVE_VERSION_RE = re.compile(
+    r"[\s_/-]*(?:(?!(?:freebsd|openbsd|netbsd)\b)\S+\s+)?v?(\d+)\.(\d+)(?:\.(\d+))?(?=[-_\s(),;]|\.[a-z]|\.\d+\.g[0-9a-f]|$)",
+    re.IGNORECASE,
+)
+# Channel and patch level after a derivative's release: "2.4.5-RELEASE-p1", "13.0-U6.1" (TrueNAS update)
+DERIVATIVE_SUFFIX_RE = re.compile(
+    r"(?:[-_\s](RELEASE|STABLE|CURRENT|DEVELOPMENT|ALPHA\d*|BETA\d*|RC\d*)\b)?(?:-(p\d+|U\d+(?:\.\d+)*)\b)?",
+    re.IGNORECASE,
+)
+# GhostBSD names its FreeBSD base in the version: "26.1-R15.0p2" is GhostBSD 26.1 on FreeBSD 15.0-RELEASE-p2.
+GHOSTBSD_BASE_RE = re.compile(r"-R(\d+\.\d+)(?:p(\d+))?\b")
 BSD_VARIANTS = {
     "freebsd": "FreeBSD",
     "openbsd": "OpenBSD",
@@ -68,7 +91,7 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.kernel_name = variant if variant else canonical_name.lower()
 
     # Prefer variant-anchored version pattern; fall back to generic semver
-    x, y, z, suffix = _extract_version(text)
+    x, y, z, suffix, anchored = _extract_version(text)
     p.version_major, p.version_minor, p.version_patch = x, y, z
 
     if suffix is not None:
@@ -92,13 +115,92 @@ def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
     p.vendor = canonical_name
     p.kernel_name = variant if variant else canonical_name.lower()
 
+    derivative = match_derivative(text, osrel)
+    inferred_from = None
+    if derivative:
+        inferred_from = _apply_derivative(p, derivative, base_anchored=anchored and variant is not None)
+
     if p.version_major is not None:
         p.precision = precision_from_parts(p.version_major, p.version_minor, p.version_patch, p.version_build)
     else:
         p.precision = PrecisionLevel.PRODUCT
 
     update_confidence(p, p.precision)
+    if inferred_from:
+        mark_inferred(p, "product", inferred_from)
     return p
+
+
+# (bsd.toml row, text the match was made in, the match or None for os-release, inferred)
+Derivative = tuple[dict[str, Any], str, re.Match[str] | None, bool]
+
+
+def match_derivative(text: str, osrel: dict[str, Any] | None = None) -> Derivative | None:
+    """Find a BSD derivative (data/bsd.toml) named in os-release or the text.
+
+    os-release wins, then a name in the text, then an inferred pattern (a source branch name).
+    """
+    rows = datastore.tables().bsd_derivatives
+    if osrel:
+        ids = {str(osrel.get(k) or "").strip().lower() for k in ("ID", "NAME")}
+        for d in rows:
+            if d.row["id"] in ids or d.row["name"].lower() in ids:
+                return d.row, text, None, False
+    stripped = UNAME_HOST_RE.sub(r"\1", text)
+    candidates = [d for d in rows if not any(x.search(stripped) for x in d.exclude)]
+    for inferred, key in ((False, "match"), (True, "inferred")):
+        for d in candidates:
+            for pattern in getattr(d, key):
+                m = pattern.search(stripped)
+                if m:
+                    return d.row, stripped, m, inferred
+    return None
+
+
+def _apply_derivative(p: OSData, derivative: Derivative, *, base_anchored: bool) -> str | None:
+    """Name the derivative in product/vendor/version and move the base BSD release to kernel_version.
+
+    Returns the reason when the derivative was only inferred, else None.
+    """
+    row, text, m, inferred = derivative
+    base = (p.version_major, p.version_minor, p.version_patch, p.channel, p.version_build)
+    # With os-release, the version fields hold the derivative's VERSION_ID, not the base BSD's release.
+    own_base = base_anchored and m is not None and p.kernel_name == row["kernel"]
+    kernel_version = _base_release(*base) if own_base else None
+
+    version: tuple[int | None, int | None, int | None, str | None, str | None] = (None, None, None, None, None)
+    if (row.get("version_from_base") and base_anchored) or m is None:
+        # The base BSD's release, or os-release's VERSION_ID, which is the derivative's own release
+        version = base
+    if m is not None and (vm := DERIVATIVE_VERSION_RE.match(text, m.end())):
+        major, minor, patch = (int(g) if g else None for g in vm.groups())
+        sm = DERIVATIVE_SUFFIX_RE.match(text, vm.end())
+        channel = sm.group(1).upper() if sm and sm.group(1) else None
+        build = sm.group(2) if sm and sm.group(2) else None
+        version = (major, minor, patch, channel, build.lower() if build and build[0] in "pP" else build)
+        if kernel_version is None and (gm := GHOSTBSD_BASE_RE.match(text, vm.end())):
+            kernel_version = f"{gm.group(1)}-RELEASE" + (f"-p{gm.group(2)}" if gm.group(2) else "")
+
+    p.product = row["name"]
+    p.vendor = row["vendor"]
+    p.distro = row["id"]
+    p.kernel_name = row["kernel"]
+    p.kernel_version = kernel_version
+    p.version_major, p.version_minor, p.version_patch, p.channel, p.version_build = version
+    if inferred and m is not None:
+        branch = text[m.start() :].split(maxsplit=1)[0]
+        return f"{row['name']} source branch {branch!r}"
+    return None
+
+
+def _base_release(
+    major: int | None, minor: int | None, patch: int | None, channel: str | None, build: str | None
+) -> str | None:
+    """Format the base BSD release as uname writes it: "14.0-CURRENT", "13.1-RELEASE-p9"."""
+    if major is None:
+        return None
+    release = ".".join(str(x) for x in (major, minor, patch) if x is not None)
+    return "-".join(x for x in (release, channel, build) if x)
 
 
 def _coerce_os_release(obj: object) -> dict[str, Any] | None:
@@ -204,11 +306,12 @@ def _apply_version_id(value: object, p: OSData) -> bool:
 
 def _extract_version(
     text: str,
-) -> tuple[int | None, int | None, int | None, tuple[str | None, str | None] | None]:
-    """Return (major, minor, patch, suffix).
+) -> tuple[int | None, int | None, int | None, tuple[str | None, str | None] | None, bool]:
+    """Return (major, minor, patch, suffix, anchored).
 
-    suffix is (channel, patch level) read right after a release anchored to a BSD name, or None when
-    the release was not anchored and the caller should search the whole text.
+    anchored is True when the release follows a BSD name (or sits in uname's release field) rather
+    than being any dotted number. suffix is (channel, patch level) read right after an anchored
+    release, or None when there is none and the caller should search the whole text.
     """
     text = SSH_NOISE_RE.sub(" ", text)
     for regex in (VARIANT_VERSION_RE, UNAME_VERSION_RE, DOTTED_VERSION_RE):
@@ -220,8 +323,8 @@ def _extract_version(
                 sm = RELEASE_SUFFIX_RE.match(text, m.end())
                 if sm:
                     suffix = (sm.group(1).upper(), f"p{sm.group(2)}" if sm.group(2) else None)
-            return major, minor, patch, suffix
-    return None, None, None, None
+            return major, minor, patch, suffix, regex is not DOTTED_VERSION_RE
+    return None, None, None, None, False
 
 
 def _extract_patch_level(*chunks: str) -> str | None:
