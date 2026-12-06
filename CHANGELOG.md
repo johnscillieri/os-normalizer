@@ -14,6 +14,13 @@ This file adheres to Keep a Changelog and Semantic Versioning.
   - `os_key` follows NVD: `cpe:2.3:o:mikrotik:routeros:6.49.10`, with pre-releases in the update field (`routeros:7.15:rc2`);
   - MikroTik SwOS (`MikroTik SwOS`, `SwOS Lite`) is kept apart as `product="SwOS"`.
 
+### Changed
+
+- **VMware ESXi `os_key` follows NVD** (#46). The version is `major.minor` and the update field carries the release level, as NVD writes it. Before: `cpe:2.3:o:vmware:esxi:7.0.3:20036589` (no NVD CPE has a build in the update field). After:
+  - 7.0 and later: `esxi:7.0:update_3l`, `esxi:8.0:b` for lettered patches, `-` for GA;
+  - 5.x/6.x: the patch bulletin (`esxi:6.0:600-201803001`) when known, otherwise the bare level (`esxi:4.1:2`);
+  - the update field is set only from an exact release name (the `Alternate Names` list in an `/sdk` summary). `vmware -vl` and `esxcli` print only the update number (a 7.0 Update 3g host prints `Update 3`), so they set `channel` and leave the CPE update as `*`.
+
 ### Fixed
 
 - **BSD patch levels, SSH banners and uname output** (#47). Now:
@@ -23,6 +30,13 @@ This file adheres to Keep a Changelog and Semantic Versioning.
   - `uname -a` with a `-CURRENT` release or OpenBSD `-current (GENERIC.MP)` is no longer detected as Windows (the `"nt "` check matched "current"), and a hostname such as `fw-01` no longer supplies the version. Bare integers and IP addresses are never read as a release.
   - appliance banners built on FreeBSD take the channel and patch level from the FreeBSD release, not the appliance's: `pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE` gives FreeBSD 11.3, `STABLE`, no patch level (it used to give `RELEASE` and `freebsd:11.3:p1`).
   - checked against 257 live Shodan banners (66 unique: FreeBSD/OpenBSD SNMP sysDescr, including pfSense and TrueNAS, plus FreeBSD and NetBSD SSH banners); all give the right variant, release, channel and patch level.
+
+- **VMware ESXi coverage** (#46), checked against 1,178 live Shodan ESXi banners (SNMP sysDescr, `/sdk` summaries, Host Client page):
+  - the release level goes in `channel` (`Update 3l`, `GA`, `8.0b`) on 769 banners (0 before), with the patch bulletin in `evidence["bulletin"]`;
+  - now parsed: ESXi 3.5 (`VMware ESX Server 3i 3.5.0`), classic ESX (`VMware ESX 4.1.0`, `product="VMware ESX"`, NVD `vmware:esx`), and ESXi 9's `VMware ESXi 9.1.0.0200.25557999`;
+  - command output: `esxcli system version get` (`Build: Releasebuild-18538813`, indented or PowerCLI `Build : …`), `vmware -vl`'s release line, and `uname -a`, where `#1` used to be taken for the build;
+  - SOAP `/sdk` `AboutInfo` elements (`<version>`, `<build>`, `<apiVersion>`);
+  - `OS Type: vmnix-x86` is no longer read as a 32-bit `x86` arch.
 
 - **Cisco IOS XR is no longer reported as classic IOS** (#42). Every live IOS XR SNMP banner checked (371 from Shodan) used to give `product="IOS"` and `cisco:ios:<version>`, so IOS XR CVEs were matched against IOS CPEs. Now:
   - `product="IOS XR"`, `kernel_name="ios-xr"`, and `os_key` uses NVD's `cisco:ios_xr` product (`cpe:2.3:o:cisco:ios_xr:6.1.4:*:*:*:*:*:*:*`);

@@ -95,7 +95,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         return "oracle", "solaris", "solaris"
 
     if family == OSFamily.ESXI:
-        return "vmware", "esxi", "esxi"
+        # Classic ESX (service console, ended at 4.1) is a separate NVD product.
+        return "vmware", "esx" if product == "vmware esx" else "esxi", "esxi"
 
     # Network OS
     if family == OSFamily.NETWORK:
@@ -134,6 +135,41 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         _token(product or family_value),
         family_value,
     )
+
+
+# NVD writes ESXi 7.0+ update levels as update_3c; older releases as 3c or the patch bulletin.
+_ESXI_UPDATE_PREFIX_SINCE = 7
+_ESXI_UPDATE_RE = re.compile(r"^Update (\d+)([a-z]?)$")
+_ESXI_LETTER_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?([a-z])$")
+
+
+def _esxi_version_update(p: OSData) -> tuple[str, str]:
+    """NVD form: version is major.minor, the update field carries the release level.
+
+    NVD writes 7.0 and later as ``esxi:7.0:update_3c`` (GA ``-``, lettered patches ``8.0:a``).
+    5.x/6.x mostly use the patch bulletin (``esxi:6.7:670-201906002``) and otherwise the bare
+    level (``esxi:5.5:3b``). Only an exact release level (evidence["release"], from the
+    Alternate Names list) or bulletin is used; an update number alone (``vmware -vl``,
+    esxcli) can't tell Update 3 from 3g, so it leaves ``*``.
+    """
+    maj, minr = p.version_major, p.version_minor
+    if maj is None:
+        return "*", "*"
+    ver = f"{maj}.{minr if minr is not None else 0}"
+    ev = p.evidence or {}
+    release, bulletin = ev.get("release"), ev.get("bulletin")
+    modern = maj >= _ESXI_UPDATE_PREFIX_SINCE
+    update = "*"
+    if bulletin and not modern:
+        update = bulletin.lower().removeprefix("esxi")
+    elif release == "GA":
+        update = "-"
+    elif release and (m := _ESXI_UPDATE_RE.match(release)):
+        level = f"{m.group(1)}{m.group(2)}"
+        update = f"update_{level}" if modern else level
+    elif release and (m := _ESXI_LETTER_RE.match(release)):
+        update = m.group(1)
+    return ver, update
 
 
 def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE strategy
@@ -201,7 +237,10 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             ver = "*"
         return ver, "*", (edition or "*")
 
-    if strategy in ("solaris", "esxi"):
+    if strategy == "esxi":
+        return (*_esxi_version_update(p), "*")
+
+    if strategy == "solaris":
         if maj is not None:
             ver = str(maj)
             if minr is not None:

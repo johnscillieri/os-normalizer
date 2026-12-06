@@ -62,7 +62,8 @@ def canonical_key(p: OSData) -> str:
 
 # Regex for extracting an architecture token from free-form text
 _ARCH_PATTERN = "|".join(sorted((re.escape(token) for token in ARCHITECTURE_TOKENS), key=len, reverse=True))
-ARCH_TEXT_RE = re.compile(rf"\b({_ARCH_PATTERN})\b", re.IGNORECASE)
+# ESXi's "OS Type: vmnix-x86" names the platform family, not a 32-bit CPU, so it isn't an arch.
+ARCH_TEXT_RE = re.compile(rf"(?<!vmnix-)\b({_ARCH_PATTERN})\b", re.IGNORECASE)
 
 
 def extract_arch_from_text(text: str) -> str | None:
