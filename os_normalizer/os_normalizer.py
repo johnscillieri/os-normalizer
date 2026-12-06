@@ -34,6 +34,9 @@ from os_normalizer.parsers.windows import parse_windows
 # such as HUAWEI), so they're recognised before the network/Linux/macOS checks.
 IOS_UA_RE = re.compile(r"\b(?:iphone|ipad|ipod|iphone os|ipados)\b|\bcpu os \d+[_.]\d+", re.IGNORECASE)
 ANDROID_RE = re.compile(r"\bandroid\b", re.IGNORECASE)
+# "NT" as a whole word with a version ("NT 6.1", "NT10.0") or a Windows-only word after it
+# ("NT kernel", "NT AUTHORITY"). A bare "nt " substring also matched "content ", "client ", "agent ".
+WINDOWS_NT_RE = re.compile(r"\bnt(?:\s*\d+\.\d+|\s+(?:kernel|build|server|workstation|authority))\b", re.IGNORECASE)
 
 
 def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; the order is the logic
@@ -101,8 +104,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     ):
         ev["hit"] = OSFamily.LINUX
         return OSFamily.LINUX, 0.6, ev
-    # BSD, ahead of Windows: its "nt " check matches FreeBSD uname text like "15.0-current freebsd"
-    # and derivatives such as pfSense, TrueNAS CORE or DragonFly (data/bsd.toml).
+    # BSD, including derivatives such as pfSense, TrueNAS CORE or DragonFly (data/bsd.toml).
     if "freebsd" in t or "openbsd" in t or "netbsd" in t or match_derivative(t):
         ev["hit"] = OSFamily.BSD
         return OSFamily.BSD, 0.6, ev
@@ -115,7 +117,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     # Windows
     if (
         OSFamily.WINDOWS.value in t
-        or "nt " in t
+        or WINDOWS_NT_RE.search(t)
         or t.startswith("win")
         or data.get("os", "").lower() == OSFamily.WINDOWS.value
     ):

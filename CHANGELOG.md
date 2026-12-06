@@ -29,6 +29,7 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 
+- **Text with a word ending in "nt" is no longer Windows** (#64). Family detection matched the substring `"nt "`, so `541 5.4.1 Content blocked by Palo Alto Networks Firewall` gave `family=windows` and `cpe:2.3:o:microsoft:windows:5.4.1`, and "client ", "agent " or "parent " did the same. "NT" now counts only as a whole word with a version (`NT 6.1`, `NT10.0`) or followed by `kernel`, `build`, `server`, `workstation` or `authority`. In the saved #44 Shodan pulls, 52 banners (SMTP rejects and HTTP responses) that were Windows no longer are; none of them was a Windows host.
 - **Cisco ASA is recognized** (#45). It used to give `product="Cisco OS"` with a malformed CPE (`cisco_os:9.6\(1`, closing parenthesis dropped), and WebVPN portals weren't detected at all. Checked against 190 unique live Shodan ASA banners: all now give `product="ASA"` and `kernel_name="asa"`, and all 89 that carry a version parse it. Now:
   - banners: SNMP sysDescr (`Cisco Adaptive Security Appliance Version 9.6(4)3`), the AnyConnect `config-auth` response (`Version: 9.3(1)`), WebVPN portals recognised by their `webvpnlogin`/`webvpn_portal` cookies alone, and `Cisco ASA` Telnet banners;
   - `version_build` keeps Cisco's spelling (`9.16(4)19`, interim `9.12(4.37)`), with major/minor/patch from its numbers;
