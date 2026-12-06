@@ -213,6 +213,14 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
         update = build or "*"
         return ver, update, "*"
 
+    if strategy == "freebsd":
+        # NVD: freebsd:14.1:p5, freebsd:14.0:beta5, freebsd:13.2:rc3, freebsd:14.0:rc4-p1
+        ver = (f"{maj}.{minr}" if minr is not None else str(maj)) if maj is not None else "*"
+        channel = (p.channel or "").lower()
+        prerelease = channel if channel.startswith(("alpha", "beta", "rc")) else None
+        update = "-".join(x for x in (prerelease, build) if x) or "*"
+        return ver, update, "*"
+
     if strategy == "fortios":
         if maj is not None and minr is not None and pat is not None:
             ver = f"{maj}.{minr}.{pat}"
