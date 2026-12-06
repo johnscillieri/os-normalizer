@@ -77,7 +77,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.NETWORK
         return OSFamily.NETWORK, 0.7, ev
     # VMware ESXi
-    if "vmkernel" in t or "vmware esxi" in t or " esxi" in t or t.startswith("esxi"):
+    if "vmkernel" in t or "vmware esx" in t or " esxi" in t or t.startswith("esxi"):
         ev["hit"] = OSFamily.ESXI
         return OSFamily.ESXI, 0.65, ev
     # Solaris / SunOS
