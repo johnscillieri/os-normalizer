@@ -15,7 +15,7 @@ An override uses the same keys as the packaged files, nested under the file's na
     codename = "Example"
 
 Rows merge by their key (``start`` for builds, ``name`` for products, ``darwin`` for macOS,
-``id`` for distros): a matching row is updated, a new one is added.
+``id`` for distros and BSD derivatives): a matching row is updated, a new one is added.
 
 Load overrides with :func:`load_overrides`, or list TOML files in the ``OS_NORMALIZER_DATA``
 environment variable (separated by ``os.pathsep``); those are read on first use.

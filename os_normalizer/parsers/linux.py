@@ -62,7 +62,23 @@ def _version_pattern(alias: str) -> re.Pattern[str]:
 def distro_alias_in_text(text: str) -> bool:
     """Return True when the text names a known Linux distribution ("openSUSE Leap 15.6", "Pop!_OS 22.04")."""
     tl = text.lower()
-    return any(_alias_re(alias).search(tl) for alias, _row in datastore.tables().distro_aliases)
+    for alias, row in datastore.tables().distro_aliases:
+        if "min_major" in row:
+            # Without "Linux" in the text only a Linux-era release names it: "TrueNAS-25.10" is Linux,
+            # "TrueNAS-13.0" is the FreeBSD-based CORE.
+            m = _version_pattern(alias).search(tl)
+            if m and _release_allowed(row, m.group(1)):
+                return True
+        elif _alias_re(alias).search(tl):
+            return True
+    return False
+
+
+def _release_allowed(row: dict[str, Any], version: str | None) -> bool:
+    """Check a release against the row's min_major (no release fails)."""
+    if "min_major" not in row:
+        return True
+    return bool(version) and int(version.split(".")[0]) >= int(row["min_major"])
 
 
 def _alias_re(alias: str) -> re.Pattern[str]:
