@@ -1398,3 +1398,46 @@ def test_windows_normalize_os(text: str, data: dict | None, expected: OSData) ->
     # os_key is compare=False on OSData, so == alone never checks it (#13).
     if expected.os_key is not None:
         assert result.os_key == expected.os_key
+
+
+# Issue #64: "nt " inside an ordinary word ("content ", "client ") is not Windows.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "541 5.4.1 Content blocked by Palo Alto Networks Firewall (zen.spamhaus.org.)",
+        "Content blocked",
+        "client sent 541 5.4.1",
+        "agent 2.1 running",
+        "parent process 1.0",
+        "event count 3.2",
+        "intent 1.5",
+    ],
+)
+def test_words_ending_in_nt_are_not_windows(text: str) -> None:
+    """A word ending in "nt" followed by a space must not trigger Windows detection."""
+    result = normalize_os(text)
+    assert result.family is None
+    assert result.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+
+
+@pytest.mark.parametrize(
+    ("text", "nt_version"),
+    [
+        ("NT 6.1", "6.1"),
+        ("nt 10.0.19045", "10.0"),
+        ("NT10.0", "10.0"),
+        ("Windows NT 6.3; Win64; x64", "6.3"),
+        ("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "10.0"),
+    ],
+)
+def test_nt_version_still_detects_windows(text: str, nt_version: str) -> None:
+    """NT as a whole word with a version number still means Windows."""
+    result = normalize_os(text)
+    assert result.family == "windows"
+    assert result.evidence.get("nt_version") == nt_version
+
+
+@pytest.mark.parametrize("text", ["Microsoft NT kernel", "NT AUTHORITY\\SYSTEM", "NT Server"])
+def test_nt_with_windows_word_detects_windows(text: str) -> None:
+    """NT followed by a Windows-only word ("kernel", "authority", "server") is Windows."""
+    assert normalize_os(text).family == "windows"
