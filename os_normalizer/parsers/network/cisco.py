@@ -12,8 +12,12 @@ CISCO_IOS_XE_RE = re.compile(r"(ios[\s-]?xe)", re.IGNORECASE)
 CISCO_IOS_XR_RE = re.compile(r"\bios[\s-]?xrv?\b", re.IGNORECASE)
 CISCO_IOS_RE = re.compile(r"\bios\b(?![\s-]?x[er])", re.IGNORECASE)
 CISCO_NXOS_RE = re.compile(r"\bnx-?os\b|\bNexus Operating System\b", re.IGNORECASE)
+# "Version 12.4(25d)", "15.0(2)", "15.2(4)M7", "7.0(3)I7(5a)", "16.9.4". Parentheses match only as a
+# closed group, so the version keeps its ")" but not one that closes surrounding text, and a "."
+# must be followed by a letter or digit, so a sentence-ending "." is left out.
 CISCO_VERSION_RE = re.compile(
-    r"\bVersion\s+([0-9]+\.[0-9.()a-zA-Z]+)\b|\bnxos\.(\d+\.\d+(?:\.\d+|\(\d+\)))",
+    r"\bVersion\s+(\d+\.(?:[0-9a-zA-Z]+|\.(?=[0-9a-zA-Z])|\([0-9a-zA-Z.]*\))+)"
+    r"|\bnxos\.(\d+\.\d+(?:\.\d+|\(\d+\)))",
     re.IGNORECASE,
 )
 # IOS XR: "Version 6.1.4[Default]", "Version 7.3.2 LNT", "Version 5.3.3.CSCvd12345", "Version 24.3.2"
