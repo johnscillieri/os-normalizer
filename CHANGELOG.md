@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 This file adheres to Keep a Changelog and Semantic Versioning.
 
-## Unreleased
+## `v0.9.0` — [2026-12-06]
 
 ### Added
 
@@ -19,16 +19,18 @@ This file adheres to Keep a Changelog and Semantic Versioning.
   - the board goes in `hw_model` (`model` from `routerboard print` first, then `board-name`), the release channel in `channel`, and `architecture-name` in `arch`. RouterBOOT `current-firmware`/`factory-firmware` are the bootloader, not RouterOS, so they go only in `evidence`;
   - `os_key` follows NVD: `cpe:2.3:o:mikrotik:routeros:6.49.10`, with pre-releases in the update field (`routeros:7.15:rc2`);
   - MikroTik SwOS (`MikroTik SwOS`, `SwOS Lite`) is kept apart as `product="SwOS"`.
+- **ESXi update level from the build number** (#56). New `data/vmware.toml` lists all 401 ESXi builds (4.0–9.1), refreshed by `scripts/update_data.py`. When the text names no exact release, the build sets `channel`, `evidence["release"]`, `evidence["bulletin"]` and the NVD update field: `VMware ESXi 7.0.3 build-20036589` gives `esxi:7.0:update_3f` (was `esxi:7.0:*`), `VMware ESXi 6.0.0 build-7967664` gives `esxi:6.0:600-201803001`, and `VMware ESXi 8.0.0 build-20513097` gives `esxi:8.0:-` (GA). The lookup is skipped when the build belongs to a different release line, and for classic ESX. ESXi 9.x builds set only `evidence["release_name"]`.
 
 ### Changed
 
 - **VMware ESXi `os_key` follows NVD** (#46). The version is `major.minor` and the update field carries the release level, as NVD writes it. Before: `cpe:2.3:o:vmware:esxi:7.0.3:20036589` (no NVD CPE has a build in the update field). After:
   - 7.0 and later: `esxi:7.0:update_3l`, `esxi:8.0:b` for lettered patches, `-` for GA;
   - 5.x/6.x: the patch bulletin (`esxi:6.0:600-201803001`) when known, otherwise the bare level (`esxi:4.1:2`);
-  - the update field is set only from an exact release name (the `Alternate Names` list in an `/sdk` summary). `vmware -vl` and `esxcli` print only the update number (a 7.0 Update 3g host prints `Update 3`), so they set `channel` and leave the CPE update as `*`.
+  - the update field is set only from an exact release: a release name (the `Alternate Names` list in an `/sdk` summary, or a lettered `vmware -vl` line such as `VMware ESXi 7.0 Update 3d`), or the build number looked up in `data/vmware.toml` (#56). An unlettered `Update 3` with an unknown build sets `channel` and leaves the CPE update as `*`.
 
 ### Fixed
 
+- **Cisco IOS versions keep their closing parenthesis** (#65). Versions such as `12.4(25d)` and `15.0(2)` lost their final `)` in `version_build`, `evidence["version_raw"]` and the CPE (`cisco:ios:12.4\(25d`). They now give `12.4(25d)` and `cpe:2.3:o:cisco:ios:12.4\(25d\)`, as NVD lists it; an enclosing `(Version 15.0(2))` gives `15.0(2)`, and a sentence-ending `.` is still left out. Truncated text with an unclosed bracket (`Version 12.4(25d`) now gives `12.4` instead of `12.4(25d`.
 - **"ios" and "darwin" inside other words are no longer iOS / macOS** (#66). Family detection matched substrings, so `Nagios Core 4.4.6`, "scenarios" or "radios" gave `family=ios`, `FortiOS 7.2.4` gave iOS instead of `network-os`, and an `X-Powered-By: Darwin` HTTP header gave macOS. iOS now needs the whole word `iOS`/`iPadOS`. macOS needs `macOS`/`MacOSX`, `Mac OS X`, or `Darwin` with a kernel version (`Darwin 24.0.0`, `Darwin/23.2.0`, `Darwin-19.6.0`, `apple-darwin19.6.0`) or `Darwin Kernel`. In the saved #44 Shodan pulls (6,043 banners), 13 change family: 11 Nagios pages and 2 `X-Powered-By: Darwin` pages, all false positives.
 - **Text with a word ending in "nt" is no longer Windows** (#64). Family detection matched the substring `"nt "`, so `541 5.4.1 Content blocked by Palo Alto Networks Firewall` gave `family=windows` and `cpe:2.3:o:microsoft:windows:5.4.1`, and "client ", "agent " or "parent " did the same. "NT" now counts only as a whole word with a version (`NT 6.1`, `NT10.0`) or followed by `kernel`, `build`, `server`, `workstation` or `authority`. In the saved #44 Shodan pulls, 52 banners (SMTP rejects and HTTP responses) that were Windows no longer are; none of them was a Windows host.
 - **Cisco ASA is recognized** (#45). It used to give `product="Cisco OS"` with a malformed CPE (`cisco_os:9.6\(1`, closing parenthesis dropped), and WebVPN portals weren't detected at all. Checked against 190 unique live Shodan ASA banners: all now give `product="ASA"` and `kernel_name="asa"`, and all 89 that carry a version parse it. Now:
@@ -51,14 +53,12 @@ This file adheres to Keep a Changelog and Semantic Versioning.
   - `uname -a` with a `-CURRENT` release or OpenBSD `-current (GENERIC.MP)` is no longer detected as Windows (the `"nt "` check matched "current"), and a hostname such as `fw-01` no longer supplies the version. Bare integers and IP addresses are never read as a release.
   - appliance banners built on FreeBSD take the channel and patch level from the FreeBSD release, not the appliance's: `pfSense host 2.4.5-RELEASE-p1 pfSense FreeBSD 11.3-STABLE` gives FreeBSD 11.3, `STABLE`, no patch level (it used to give `RELEASE` and `freebsd:11.3:p1`).
   - checked against 257 live Shodan banners (66 unique: FreeBSD/OpenBSD SNMP sysDescr, including pfSense and TrueNAS, plus FreeBSD and NetBSD SSH banners); all give the right variant, release, channel and patch level.
-
 - **VMware ESXi coverage** (#46), checked against 1,178 live Shodan ESXi banners (SNMP sysDescr, `/sdk` summaries, Host Client page):
   - the release level goes in `channel` (`Update 3l`, `GA`, `8.0b`) on 769 banners (0 before), with the patch bulletin in `evidence["bulletin"]`;
   - now parsed: ESXi 3.5 (`VMware ESX Server 3i 3.5.0`), classic ESX (`VMware ESX 4.1.0`, `product="VMware ESX"`, NVD `vmware:esx`), and ESXi 9's `VMware ESXi 9.1.0.0200.25557999`;
   - command output: `esxcli system version get` (`Build: Releasebuild-18538813`, indented or PowerCLI `Build : …`), `vmware -vl`'s release line, and `uname -a`, where `#1` used to be taken for the build;
   - SOAP `/sdk` `AboutInfo` elements (`<version>`, `<build>`, `<apiVersion>`);
   - `OS Type: vmnix-x86` is no longer read as a 32-bit `x86` arch.
-
 - **Cisco IOS XR is no longer reported as classic IOS** (#42). Every live IOS XR SNMP banner checked (371 from Shodan) used to give `product="IOS"` and `cisco:ios:<version>`, so IOS XR CVEs were matched against IOS CPEs. Now:
   - `product="IOS XR"`, `kernel_name="ios-xr"`, and `os_key` uses NVD's `cisco:ios_xr` product (`cpe:2.3:o:cisco:ios_xr:6.1.4:*:*:*:*:*:*:*`);
   - the platform goes in `hw_model` (`ASR9K`, `NCS-5500`, `NCS540L`, `ASR9001`), from 32-bit `(Cisco ASR9K Series)`, 64-bit `(NCS-5500)` and line-separated formats;
