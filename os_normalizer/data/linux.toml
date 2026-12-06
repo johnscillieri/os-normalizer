@@ -12,7 +12,10 @@ kernel_tags = [
 # aliases: lowercase names that identify the distro in free text (longest match wins).
 # codenames: version -> codename, used when the input doesn't give one.
 # vendor: display vendor. cpe_vendor / cpe_product / cpe_strategy: CPE 2.3 tokens and version format
-# (strategy omitted: generic major.minor). An os-release CPE_NAME, when present, overrides the tokens.
+# (strategy omitted: generic major.minor; "rolling": no version, since VERSION_ID is a snapshot or
+# package version). The tokens are checked against the NVD CPE dictionary; rows marked "not in NVD"
+# have no NVD entry (checked 2026-12-06) and use the vendor's own naming. An os-release CPE_NAME is
+# used only for distros not listed here: several ship tokens NVD doesn't use (SUSE "cpe:/o:suse:sles").
 [[distros]]
 id = "ubuntu"
 name = "Ubuntu"
@@ -56,8 +59,9 @@ id = "rocky"
 name = "Rocky Linux"
 aliases = ["rocky linux"]
 vendor = "Rocky"
-cpe_vendor = "rocky"
-cpe_product = "rocky"
+# NVD files Rocky under resf:rocky_linux (also a few rockylinux:rocky_linux); its CPE_NAME says rocky:rocky.
+cpe_vendor = "resf"
+cpe_product = "rocky_linux"
 
 [[distros]]
 id = "almalinux"
@@ -70,7 +74,7 @@ cpe_product = "almalinux"
 [[distros]]
 id = "fedora"
 name = "Fedora Linux"
-aliases = ["fedora linux", "fedora"]
+aliases = ["fedora coreos", "fedora linux", "fedora"]  # Fedora CoreOS ships ID=fedora
 vendor = "Fedora Project"
 cpe_vendor = "fedoraproject"
 cpe_product = "fedora"
@@ -90,18 +94,57 @@ cpe_strategy = "amazon"
 id = "sles"
 name = "SLES"
 aliases = ["suse linux enterprise server", "sles"]
+ids = ["sles_sap"]
 vendor = "SUSE"
 cpe_vendor = "suse"
 cpe_product = "linux_enterprise_server"
 cpe_strategy = "sles"
 
 [[distros]]
-id = "opensuse"
-name = "openSUSE"
-aliases = ["opensuse leap", "opensuse tumbleweed", "opensuse"]
-ids = ["suse"]
+id = "sle-micro"
+name = "SLE Micro"
+aliases = ["suse linux enterprise micro", "sle micro"]
+ids = ["suse-microos"]
 vendor = "SUSE"
 cpe_vendor = "suse"
+cpe_product = "linux_enterprise_micro"
+cpe_strategy = "opensuse"
+
+[[distros]]
+id = "opensuse-leap"
+name = "openSUSE Leap"
+aliases = ["opensuse leap"]
+vendor = "openSUSE"
+cpe_vendor = "opensuse"
+cpe_product = "leap"
+cpe_strategy = "opensuse"
+
+[[distros]]
+id = "opensuse-leap-micro"
+name = "openSUSE Leap Micro"
+aliases = ["opensuse leap micro"]
+vendor = "openSUSE"
+cpe_vendor = "opensuse"
+cpe_product = "leap_micro"
+cpe_strategy = "opensuse"
+
+[[distros]]
+id = "opensuse-tumbleweed"
+name = "openSUSE Tumbleweed"
+aliases = ["opensuse tumbleweed"]
+vendor = "openSUSE"
+cpe_vendor = "opensuse"
+cpe_product = "tumbleweed"
+cpe_strategy = "rolling"
+
+# Releases before Leap (13.2 and older) used ID=opensuse.
+[[distros]]
+id = "opensuse"
+name = "openSUSE"
+aliases = ["opensuse"]
+ids = ["suse"]
+vendor = "openSUSE"
+cpe_vendor = "opensuse"
 cpe_product = "opensuse"
 cpe_strategy = "opensuse"
 
@@ -112,6 +155,7 @@ aliases = ["arch linux"]
 vendor = "Arch"
 cpe_vendor = "archlinux"
 cpe_product = "arch_linux"
+cpe_strategy = "rolling"
 
 [[distros]]
 id = "ol"
@@ -128,6 +172,198 @@ aliases = ["alpine linux"]
 vendor = "Alpine"
 cpe_vendor = "alpinelinux"
 cpe_product = "alpine_linux"
+
+[[distros]]
+id = "linuxmint"
+name = "Linux Mint"
+aliases = ["linux mint"]
+vendor = "Linux Mint"
+cpe_vendor = "linuxmint"
+cpe_product = "linux_mint"
+
+# Not in NVD.
+[[distros]]
+id = "kali"
+name = "Kali GNU/Linux"
+aliases = ["kali gnu/linux", "kali linux", "kali"]
+vendor = "OffSec"
+cpe_vendor = "kali"
+cpe_product = "kali_linux"
+
+# Not in NVD.
+[[distros]]
+id = "raspbian"
+name = "Raspbian GNU/Linux"
+aliases = ["raspbian gnu/linux", "raspbian"]
+vendor = "Raspberry Pi"
+cpe_vendor = "raspberrypi"
+cpe_product = "raspbian"
+cpe_strategy = "debian"
+
+# Not in NVD.
+[[distros]]
+id = "devuan"
+name = "Devuan GNU/Linux"
+aliases = ["devuan gnu/linux", "devuan"]
+codenames = { "4" = "chimaera", "5" = "daedalus", "6" = "excalibur" }
+vendor = "Devuan"
+cpe_vendor = "devuan"
+cpe_product = "devuan"
+cpe_strategy = "debian"
+
+# Not in NVD.
+[[distros]]
+id = "pop"
+name = "Pop!_OS"
+aliases = ["pop!_os", "pop_os"]
+vendor = "System76"
+cpe_vendor = "system76"
+cpe_product = "pop_os"
+cpe_strategy = "ubuntu"
+
+# Not in NVD; tokens from its os-release CPE_NAME.
+[[distros]]
+id = "elementary"
+name = "elementary OS"
+aliases = ["elementary os"]
+vendor = "elementary"
+cpe_vendor = "elementary"
+cpe_product = "elementary_os"
+
+# Not in NVD.
+[[distros]]
+id = "zorin"
+name = "Zorin OS"
+aliases = ["zorin os"]
+vendor = "Zorin"
+cpe_vendor = "zorin"
+cpe_product = "zorin_os"
+
+# Not in NVD.
+[[distros]]
+id = "parrot"
+name = "Parrot Security"
+aliases = ["parrot security", "parrot os"]
+vendor = "Parrot Security"
+cpe_vendor = "parrotsec"
+cpe_product = "parrot_os"
+
+[[distros]]
+id = "ubuntu-core"
+name = "Ubuntu Core"
+aliases = ["ubuntu core"]
+vendor = "Canonical"
+cpe_vendor = "canonical"
+cpe_product = "ubuntu_core"
+
+[[distros]]
+id = "manjaro"
+name = "Manjaro Linux"
+aliases = ["manjaro linux", "manjaro"]
+vendor = "Manjaro"
+cpe_vendor = "manjaro"
+cpe_product = "manjaro_linux"
+
+# Not in NVD.
+[[distros]]
+id = "endeavouros"
+name = "EndeavourOS"
+aliases = ["endeavouros"]
+vendor = "EndeavourOS"
+cpe_vendor = "endeavouros"
+cpe_product = "endeavouros"
+cpe_strategy = "rolling"
+
+# VERSION_ID is the baselayout package version, not a release.
+[[distros]]
+id = "gentoo"
+name = "Gentoo"
+aliases = ["gentoo linux", "gentoo"]
+vendor = "Gentoo"
+cpe_vendor = "gentoo"
+cpe_product = "linux"
+cpe_strategy = "rolling"
+
+# NVD versions are YY.MM (nixos:24.05); VERSION_ID adds a build ("24.05.1234.abcdef").
+[[distros]]
+id = "nixos"
+name = "NixOS"
+aliases = ["nixos"]
+vendor = "NixOS"
+cpe_vendor = "nixos"
+cpe_product = "nixos"
+cpe_strategy = "ubuntu"
+
+# Not in NVD.
+[[distros]]
+id = "void"
+name = "Void"
+aliases = ["void linux"]
+vendor = "Void"
+cpe_vendor = "voidlinux"
+cpe_product = "void_linux"
+cpe_strategy = "rolling"
+
+[[distros]]
+id = "photon"
+name = "VMware Photon OS"
+aliases = ["photon os"]
+vendor = "VMware"
+cpe_vendor = "vmware"
+cpe_product = "photon_os"
+
+[[distros]]
+id = "flatcar"
+name = "Flatcar Container Linux"
+aliases = ["flatcar container linux by kinvolk", "flatcar container linux", "flatcar linux", "flatcar"]
+vendor = "Flatcar"
+cpe_vendor = "flatcar-linux"
+cpe_product = "flatcar_linux"
+
+# CoreOS Container Linux (ended 2020). Not in NVD.
+[[distros]]
+id = "coreos"
+name = "CoreOS"
+aliases = ["container linux by coreos", "coreos"]
+vendor = "CoreOS"
+cpe_vendor = "coreos"
+cpe_product = "container_linux"
+
+# Not in NVD.
+[[distros]]
+id = "bottlerocket"
+name = "Bottlerocket"
+aliases = ["bottlerocket"]
+vendor = "Amazon"
+cpe_vendor = "amazon"
+cpe_product = "bottlerocket"
+
+[[distros]]
+id = "talos"
+name = "Talos"
+aliases = ["talos linux"]
+vendor = "Sidero Labs"
+cpe_vendor = "siderolabs"
+cpe_product = "talos_linux"
+
+# Not in NVD. VERSION_ID is a build number.
+[[distros]]
+id = "clear-linux-os"
+name = "Clear Linux OS"
+aliases = ["clear linux os", "clear linux"]
+vendor = "Intel"
+cpe_vendor = "intel"
+cpe_product = "clear_linux_os"
+
+# Not in NVD. VERSION_ID is fixed (20230201), not a release.
+[[distros]]
+id = "wolfi"
+name = "Wolfi"
+aliases = ["wolfi"]
+vendor = "Chainguard"
+cpe_vendor = "chainguard"
+cpe_product = "wolfi"
+cpe_strategy = "rolling"
 
 [meta]
 generated_at = "2026-12-05"

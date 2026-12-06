@@ -128,7 +128,7 @@ LINUX_OSDATA_CASES = [
             precision="minor",
             confidence=0.75,
             evidence={"hit": "linux"},
-            os_key="cpe:2.3:o:rocky:rocky:9.4:*:*:*:*:*:x64:*",
+            os_key="cpe:2.3:o:resf:rocky_linux:9.4:*:*:*:*:*:x64:*",
         ),
     ),
     (
