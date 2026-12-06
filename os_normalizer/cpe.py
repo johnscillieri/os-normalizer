@@ -231,6 +231,13 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             ver = "*"
         return ver, "*", "*"
 
+    if strategy == "yymm":
+        # Year.month releases keep the month's zero: TrueNAS 24.04, 25.10.8 (but 27.0.0 is not a month)
+        if maj is None:
+            return "*", "*", "*"
+        ver = str(maj) if minr is None else f"{maj}.{minr:02d}" if 1 <= minr <= 12 else f"{maj}.{minr}"  # noqa: PLR2004 - months
+        return (f"{ver}.{pat}" if pat is not None and minr is not None else ver), "*", "*"
+
     if strategy == "macos":
         ver = f"{maj}.{minr if minr is not None else 0}" if maj is not None else "*"
         return ver, "*", "*"
