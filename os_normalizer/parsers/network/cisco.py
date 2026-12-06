@@ -1,4 +1,4 @@
-"""Cisco network OS parsing (IOS, IOS XE, IOS XR, NX-OS)."""
+"""Cisco network OS parsing (IOS, IOS XE, IOS XR, NX-OS, ASA)."""
 
 import re
 
@@ -30,6 +30,17 @@ IOS_XR_PLATFORM_RES = (
     re.compile(r"\bVersion\s+\d[\d.]*(?:\[[^\]]*\])?,\s*([A-Za-z][\w-]*\d[\w-]*)"),
     re.compile(r"\bIOS[\s-]?(XRv[\s-]?\d+)\b", re.IGNORECASE),
 )
+# ASA: SNMP sysDescr "Cisco Adaptive Security Appliance Version 9.6(4)3", a "Cisco ASA" banner/MOTD,
+# or the WebVPN portal, whose cookies (webvpnlogin, webvpn_portal) are often the only signal.
+CISCO_ASA_RE = re.compile(r"\bAdaptive Security Appliance\b|\bCisco ASA\b", re.IGNORECASE)
+ASA_WEBVPN_RE = re.compile(r"^Set-Cookie:\s*webvpn(?:login|_portal)=", re.IGNORECASE | re.MULTILINE)
+# FTD runs ASA code and can mention an ASA version, but it is a different product.
+CISCO_FTD_RE = re.compile(r"\bFirepower Threat Defense\b", re.IGNORECASE)
+# "Version 9.16(4)19", interim "Version 9.12(4.37)", AnyConnect "Version: 9.3(1)", dotted "Version 9.20.2"
+ASA_VERSION_RE = re.compile(
+    r"\bVersion:?\s+(\d+\.\d+(?:\(\d+(?:\.\d+)?\)\d*|(?:\.\d+){1,2})?)(?![\w.(])",
+    re.IGNORECASE,
+)
 CISCO_IMAGE_RE = re.compile(r"\b([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
 CISCO_MODEL_RE = re.compile(
     r"\b(N9K-[A-Z0-9-]+|C\d{3,4}[\w-]+|ASR\d{3,4}[\w-]*|ISR\d{3,4}[\w/-]*|Catalyst\s?\d{3,4}[\w-]*)\b",
@@ -51,6 +62,8 @@ def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one br
     # Detect product line (IOS XR before IOS: "IOS XR" contains "IOS")
     if CISCO_IOS_XR_RE.search(text):
         return _parse_ios_xr(text, p)
+    if is_cisco_asa(text):
+        return _parse_asa(text, p)
     if CISCO_IOS_XE_RE.search(text):
         p.product, p.kernel_name = "IOS XE", "ios-xe"
     elif CISCO_NXOS_RE.search(text):
@@ -112,6 +125,29 @@ def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one br
         p,
         p.precision if p.precision in (PrecisionLevel.BUILD, PrecisionLevel.PATCH) else PrecisionLevel.MINOR,
     )
+    return p
+
+
+def is_cisco_asa(text: str) -> bool:
+    """Return True for Cisco ASA text: sysDescr, a "Cisco ASA" banner, or the WebVPN portal cookies."""
+    return bool((CISCO_ASA_RE.search(text) or ASA_WEBVPN_RE.search(text)) and not CISCO_FTD_RE.search(text))
+
+
+def _parse_asa(text: str, p: OSData) -> OSData:
+    p.product, p.kernel_name = "ASA", "asa"
+    p.precision = PrecisionLevel.PRODUCT
+
+    vm = ASA_VERSION_RE.search(text)
+    if vm:
+        ver = vm.group(1)
+        nums = re.findall(r"\d+", ver)
+        p.evidence["version_raw"] = ver
+        apply_version_parts(p, nums)
+        p.version_build = ver
+        # 9.16(4)19 and 9.12(4.37) carry a fourth number (maintenance or interim build).
+        p.precision = (PrecisionLevel.BUILD, PrecisionLevel.PATCH, PrecisionLevel.MINOR)[min(max(4 - len(nums), 0), 2)]
+
+    update_confidence(p, p.precision)
     return p
 
 

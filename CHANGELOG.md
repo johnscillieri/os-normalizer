@@ -23,6 +23,11 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 
+- **Cisco ASA is recognized** (#45). It used to give `product="Cisco OS"` with a malformed CPE (`cisco_os:9.6\(1`, closing parenthesis dropped), and WebVPN portals weren't detected at all. Checked against 190 unique live Shodan ASA banners: all now give `product="ASA"` and `kernel_name="asa"`, and all 89 that carry a version parse it. Now:
+  - banners: SNMP sysDescr (`Cisco Adaptive Security Appliance Version 9.6(4)3`), the AnyConnect `config-auth` response (`Version: 9.3(1)`), WebVPN portals recognised by their `webvpnlogin`/`webvpn_portal` cookies alone, and `Cisco ASA` Telnet banners;
+  - `version_build` keeps Cisco's spelling (`9.16(4)19`, interim `9.12(4.37)`), with major/minor/patch from its numbers;
+  - `os_key` follows NVD, which moved ASA to part `o` in 2023 and writes versions dotted: `cpe:2.3:o:cisco:adaptive_security_appliance_software:9.16.4.19`;
+  - Firepower Threat Defense text that mentions an ASA version isn't labelled ASA.
 - **Linux distros from real os-release files** (#49). 49 verbatim `/etc/os-release` files (official container images and chef/os_release) are now test fixtures, with their `PRETTY_NAME` as free-text cases. Fixed what they exposed:
   - new distros in `data/linux.toml`: openSUSE Leap / Leap Micro / Tumbleweed, SLE Micro, Linux Mint, Kali, Raspbian, Devuan, Pop!_OS, elementary OS, Zorin OS, Parrot, Ubuntu Core, Manjaro, EndeavourOS, Gentoo, NixOS, Void, Photon OS, Flatcar, CoreOS, Bottlerocket, Talos, Clear Linux, Wolfi; `sles_sap` is an ID of SLES;
   - `os_key` uses NVD's tokens: `opensuse-leap` 15.6 gives `opensuse:leap:15.6` (was `linux:opensuse_leap`), Mint `linuxmint:linux_mint:21.3`, Rocky `resf:rocky_linux:9.5` (was `rocky:rocky`), SLES `suse:linux_enterprise_server:15:sp6` (was `suse:sles:15`, from CPE_NAME). Distros with no NVD entry (Kali, Raspbian, Pop!_OS, ...) use the vendor's naming, e.g. `kali:kali_linux:2024.1` (was `linux:kali_gnu\/linux`);
