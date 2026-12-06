@@ -22,8 +22,9 @@ ESXI_CASES = [
             arch="x86_64",
             precision="build",
             confidence=0.85,
-            evidence={"hit": "esxi"},
-            os_key="cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:x64:*",
+            channel="Update 3i",
+            evidence={"hit": "esxi", "release": "Update 3i", "release_name": "ESXi 7.0 Update 3i"},
+            os_key="cpe:2.3:o:vmware:esxi:7.0:update_3i:*:*:*:*:x64:*",
         ),
     ),
     (
@@ -41,8 +42,9 @@ ESXI_CASES = [
             kernel_version="8.0.1",
             precision="build",
             confidence=0.85,
-            evidence={"hit": "esxi"},
-            os_key="cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+            channel="Update 1c",
+            evidence={"hit": "esxi", "release": "Update 1c", "release_name": "ESXi 8.0 Update 1c"},
+            os_key="cpe:2.3:o:vmware:esxi:8.0:update_1c:*:*:*:*:*:*",
         ),
     ),
     (
@@ -58,12 +60,12 @@ ESXI_CASES = [
             version_build="20842708",
             kernel_name="vmkernel",
             kernel_version="7.0.3",
-            channel="Update 3",
+            channel="Update 3i",
             precision="build",
             confidence=0.85,
-            evidence={"hit": "esxi"},
-            # "Update: 3" alone can't tell Update 3 from 3c, so the CPE update stays "*".
-            os_key="cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
+            # "Update: 3" alone can't tell Update 3 from 3i; the build can (data/vmware.toml).
+            evidence={"hit": "esxi", "release": "Update 3i", "release_name": "ESXi 7.0 Update 3i"},
+            os_key="cpe:2.3:o:vmware:esxi:7.0:update_3i:*:*:*:*:*:*",
         ),
     ),
 ]
@@ -88,8 +90,8 @@ LIVE_CASES = [
         (8, 0, 3),
         "24677879",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:x64:*",
+        "Update 3e",
+        "cpe:2.3:o:vmware:esxi:8.0:update_3e:*:*:*:*:x64:*",
     ),
     # SNMP sysDescr, classic ESX (service console) is its own NVD product
     (
@@ -183,7 +185,7 @@ LIVE_CASES = [
         "Update 2",
         "cpe:2.3:o:vmware:esxi:4.1:2:*:*:*:*:*:*",
     ),
-    # no Alternate Names
+    # no Alternate Names: the build gives the release (7.0 Update 3l, security-only build)
     (
         "VMware ESXi:\n  Full Name: VMware ESXi 7.0.3 build-21422485\n  Name: VMware ESXi\n  Version: 7.0.3\n"
         "  Build: 21422485\n  OS Type: vmnix-x86\n  Product Line Id: embeddedEsx\n  Vendor: VMware, Inc.\n"
@@ -191,8 +193,8 @@ LIVE_CASES = [
         (7, 0, 3),
         "21422485",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
+        "Update 3l",
+        "cpe:2.3:o:vmware:esxi:7.0:update_3l:*:*:*:*:*:*",
     ),
     # ESXi 3.5 was "VMware ESX Server 3i"
     (
@@ -225,8 +227,8 @@ LIVE_CASES = [
         (6, 7, 0),
         "8169922",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:6.7:*:*:*:*:*:*:*",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:6.7:-:*:*:*:*:*:*",
     ),
     # Host Client welcome page: product only
     (
@@ -242,23 +244,24 @@ LIVE_CASES = [
 # Command output on the host. vmware -vl: Dell KB 000206841 (6.7) and TinkerTry (6.5, whose article
 # joins the two lines with " | "); uname -a: TinkerTry (6.5, printed without the "VMkernel host"
 # prefix); PowerCLI esxcli: William Lam's gist (6.0 U1); esxcli: Fortinet's ESXi guide (7.0.2).
-# vmware -vl and esxcli give only the update number, so the CPE update field stays "*".
+# vmware -vl and esxcli give only the update number; the release level comes from the build
+# (data/vmware.toml), and 5.x/6.x patches use the patch bulletin.
 CLI_CASES = [
     (
         "VMware ESXi 6.7.0 build-17499825\nVMware ESXi 6.7.0 Update 3",
         (6, 7, 0),
         "17499825",
         "VMware ESXi",
-        "Update 3",
-        "cpe:2.3:o:vmware:esxi:6.7:*:*:*:*:*:*:*",
+        "Update 3",  # Express Patch 18: no lettered release, but a bulletin
+        "cpe:2.3:o:vmware:esxi:6.7:670-202102001:*:*:*:*:*:*",
     ),
     (
         "VMware ESXi 6.5.0 build-7526125 | VMware ESXi 6.5.0 Update 1",
         (6, 5, 0),
         "7526125",
         "VMware ESXi",
-        "Update 1",
-        "cpe:2.3:o:vmware:esxi:6.5:*:*:*:*:*:*:*",
+        "Update 1e",
+        "cpe:2.3:o:vmware:esxi:6.5:650-201801001:*:*:*:*:*:*",
     ),
     (
         "VMware ESXi 8.0.0 build-20513097\nVMware ESXi 8.0 GA",
@@ -266,7 +269,7 @@ CLI_CASES = [
         "20513097",
         "VMware ESXi",
         "GA",
-        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+        "cpe:2.3:o:vmware:esxi:8.0:-:*:*:*:*:*:*",
     ),
     # uname -a: "#1" is not the build
     (
@@ -274,16 +277,16 @@ CLI_CASES = [
         (6, 5, 0),
         "7526125",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:6.5:*:*:*:*:*:x64:*",
+        "Update 1e",
+        "cpe:2.3:o:vmware:esxi:6.5:650-201801001:*:*:*:*:x64:*",
     ),
     (
         "VMkernel esxi01 8.0.0 #1 SMP Release build-20513097 Sep 23 2022 11:15:23 x86_64 x86_64 x86_64 ESXi",
         (8, 0, 0),
         "20513097",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:x64:*",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:8.0:-:*:*:*:*:x64:*",
     ),
     (
         "Build : Releasebuild-3029758\nPatch : 17\nProduct : VMware ESXi\nUpdate : 1\nVersion : 6.0.0",
@@ -291,15 +294,15 @@ CLI_CASES = [
         "3029758",
         "VMware ESXi",
         "Update 1",
-        "cpe:2.3:o:vmware:esxi:6.0:*:*:*:*:*:*:*",
+        "cpe:2.3:o:vmware:esxi:6.0:1:*:*:*:*:*:*",
     ),
     (
         "   Product: VMware ESXi\n   Version: 7.0.2\n   Build: Releasebuild-18538813\n   Update: 2\n   Patch: 25",
         (7, 0, 2),
         "18538813",
         "VMware ESXi",
-        "Update 2",
-        "cpe:2.3:o:vmware:esxi:7.0:*:*:*:*:*:*:*",
+        "Update 2d",
+        "cpe:2.3:o:vmware:esxi:7.0:update_2d:*:*:*:*:*:*",
     ),
     # SOAP /sdk RetrieveServiceContent <about> (vim25 AboutInfo element names)
     (
@@ -310,8 +313,8 @@ CLI_CASES = [
         (8, 0, 2),
         "22380479",
         "VMware ESXi",
-        None,
-        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+        "Update 2",
+        "cpe:2.3:o:vmware:esxi:8.0:update_2:*:*:*:*:*:*",
     ),
 ]
 
@@ -342,8 +345,130 @@ def test_release_level_evidence():
     assert r.evidence["release"] == "Update 3e"
     assert r.evidence["bulletin"] == "ESXi600-201803001"
     assert r.evidence["api_version"] == "6.0"
-    # vmware -vl gives a channel but no exact release
-    assert "release" not in normalize_os(CLI_CASES[0][0]).evidence
+    # a build with no lettered release name gives a channel and bulletin, but no exact release
+    r = normalize_os(CLI_CASES[0][0])
+    assert "release" not in r.evidence
+    assert r.evidence["bulletin"] == "ESXi670-202102001"
+    assert r.evidence["release_name"] == "ESXi 6.7 Express Patch 18"
+
+
+# Build-only banners (issue #56): the build is looked up in data/vmware.toml.
+# Columns: text, channel, os_key, evidence subset.
+BUILD_LOOKUP_CASES = [
+    # the issue's examples: SNMP sysDescr, 7.0 and 6.0 (5.x/6.x use the patch bulletin)
+    (
+        "VMware ESXi 7.0.3 build-20036589 VMware, Inc. x86_64",
+        "Update 3f",
+        "cpe:2.3:o:vmware:esxi:7.0:update_3f:*:*:*:*:x64:*",
+        {"release": "Update 3f", "release_name": "ESXi 7.0 Update 3f"},
+    ),
+    (
+        "VMware ESXi 6.0.0 build-7967664 VMware, Inc. x86_64",
+        "Update 3e",
+        "cpe:2.3:o:vmware:esxi:6.0:600-201803001:*:*:*:*:x64:*",
+        {"release": "Update 3e", "bulletin": "ESXi600-201803001"},
+    ),
+    # one per remaining release line
+    (
+        "VMware ESXi 8.0.0 build-21203435",
+        "8.0b",
+        "cpe:2.3:o:vmware:esxi:8.0:b:*:*:*:*:*:*",
+        {"release": "8.0b"},
+    ),
+    (
+        "VMware ESXi 6.7.0 build-8169922",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:6.7:-:*:*:*:*:*:*",
+        {"release": "GA"},
+    ),
+    (
+        "VMware ESXi 5.5.0 build-3029944",
+        "Update 3",
+        "cpe:2.3:o:vmware:esxi:5.5:3:*:*:*:*:*:*",
+        {"release": "Update 3"},
+    ),
+    (
+        "VMware ESXi 5.0.0 build-469512",
+        "GA",
+        "cpe:2.3:o:vmware:esxi:5.0:-:*:*:*:*:*:*",
+        {"release": "GA"},
+    ),
+    # ESXi 9 has no update levels: the build is named but the update field stays "*"
+    (
+        "VMware ESXi 9.1.0.0200.25557999",
+        None,
+        "cpe:2.3:o:vmware:esxi:9.1:*:*:*:*:*:*:*",
+        {"release_name": "ESX 9.1.0.0200"},
+    ),
+    # a build the table doesn't know leaves the update field "*"
+    (
+        "VMware ESXi 8.0.3 build-99999999",
+        None,
+        "cpe:2.3:o:vmware:esxi:8.0:*:*:*:*:*:*:*",
+        {},
+    ),
+    # the banner's version names another release line: the build is not trusted
+    (
+        "VMware ESXi 6.5.0 build-20036589",
+        None,
+        "cpe:2.3:o:vmware:esxi:6.5:*:*:*:*:*:*:*",
+        {},
+    ),
+    # classic ESX shares build numbers, but NVD has no update levels for vmware:esx
+    (
+        "VMware ESX 4.1.0 build-260247",
+        None,
+        "cpe:2.3:o:vmware:esx:4.1:*:*:*:*:*:*:*",
+        {},
+    ),
+]
+
+
+@pytest.mark.parametrize(("text", "channel", "os_key", "evidence"), BUILD_LOOKUP_CASES)
+def test_build_lookup(text, channel, os_key, evidence):
+    r = normalize_os(text)
+    assert r.channel == channel
+    assert r.os_key == os_key
+    assert evidence.items() <= r.evidence.items()
+    if not evidence:
+        assert "release_name" not in r.evidence
+
+
+@pytest.mark.parametrize(
+    ("text", "channel", "os_key", "release"),
+    [
+        # a lettered vmware -vl line is an exact release, even for a build the table doesn't know
+        (
+            "VMware ESXi 7.0.3 build-99999999\nVMware ESXi 7.0 Update 3d",
+            "Update 3d",
+            "cpe:2.3:o:vmware:esxi:7.0:update_3d:*:*:*:*:*:*",
+            "Update 3d",
+        ),
+        ("VMware ESXi 6.5.0 build-99999999\nVMware ESXi 6.5.0 Update 2c", "Update 2c", None, "Update 2c"),
+        # an unlettered line is not: Update 3 may be any of 3a-3q
+        ("VMware ESXi 7.0.3 build-99999999\nVMware ESXi 7.0 Update 3", "Update 3", None, None),
+        ("VMware ESXi 8.0.0 build-99999999\nVMware ESXi 8.0 GA", "GA", None, None),
+    ],
+)
+def test_vmware_vl_release_line(text, channel, os_key, release):
+    r = normalize_os(text)
+    assert r.channel == channel
+    assert r.evidence.get("release") == release
+    if os_key:
+        assert r.os_key == os_key
+    elif release is None:
+        assert r.os_key.split(":")[6] == "*"
+
+
+def test_build_table_rows_are_well_formed():
+    from os_normalizer import datastore  # noqa: PLC0415
+
+    builds = datastore.tables().esxi_builds
+    assert len(builds) >= 400
+    for build, row in builds.items():
+        assert build == row["build"] > 0
+        assert row["version"].count(".") == 1
+        assert row["name"]
 
 
 def test_vmnix_os_type_is_not_an_arch():

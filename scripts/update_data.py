@@ -4,9 +4,12 @@ Sources:
   - endoflife.date API: Windows client/server builds, macOS versions and codenames
   - Debian distro-info-data: Ubuntu and Debian codenames
   - NVD CPE dictionary: Huawei network-device firmware products (cpe:2.3:o:huawei:<series>_firmware)
+  - virten.net ESXi release list: VMware ESXi build numbers and their release names
 
 Policy: only releases *newer* than the newest row already in a file are added. Existing
-(curated) rows are never changed or removed, and history isn't backfilled. That's a
+(curated) rows are never changed or removed, and history isn't backfilled. ESXi builds are the
+exception to "newer only": any build the data doesn't list yet is added, because VMware ships
+patches for older release lines with lower build numbers than the newest line. That's a
 curated decision, reviewed by a person. Rows are inserted as text so comments and layout
 are kept. Every data file whose sources were checked gets meta.generated_at = today.
 
@@ -44,6 +47,7 @@ SOURCES = {
     "huawei-cpes.json": (
         "https://services.nvd.nist.gov/rest/json/cpes/2.0?cpeMatchString=cpe:2.3:o:huawei&resultsPerPage=10000"
     ),
+    "esxiReleases.json": "https://www.virten.net/repo/esxiReleases.json",
 }
 USER_AGENT = "os-normalizer-data-updater"
 
@@ -178,6 +182,63 @@ def new_huawei_firmware(current: dict[str, Any], cpes: dict[str, Any]) -> list[s
     return sorted(found - known)
 
 
+# ESXi release names in virten.net's friendlyName: "ESXi 7.0 Update 3f", "ESXi 6.0 U3e (Security Only)",
+# "ESXi 6.5 GA", "ESXi 8.0 IA" (initial availability, the same build as GA), "ESXi 8.0b", and "ESXi 5.0.0"
+# (a bare version is the GA release).
+_ESXI_UPDATE_NAME_RE = re.compile(r"^ESXi\s+\d+\.\d+(?:\.\d+)?\s+(?:Update\s*|U)(\d+)([a-z]?)\b", re.IGNORECASE)
+_ESXI_GA_NAME_RE = re.compile(r"^ESXi\s+\d+\.\d+(?:\.\d+)?(?:\s+(?:GA|IA)\b.*)?$", re.IGNORECASE)
+_ESXI_LETTER_NAME_RE = re.compile(r"^ESXi\s+(\d+\.\d+(?:\.\d+)?)([a-z])\b", re.IGNORECASE)
+# releaseLevel: "VMware ESXi 6.5.0 Update 1", "VMware ESXi 6.0.0 GA"
+_ESXI_LEVEL_RE = re.compile(r"\b(?:Update\s*(\d+)|(GA))\s*$", re.IGNORECASE)
+_ESXI_BULLETIN_RE = re.compile(r"^ESXi\d{3}-\d{9}$")
+# ESXi 9 dropped update levels for x.y.z.patch versions (9.1.0.0200); NVD has no update form for them yet.
+_ESXI_LAST_UPDATE_MAJOR = 8
+
+
+def esxi_build_row(rel: dict[str, Any]) -> dict[str, Any] | None:
+    """One esxi_builds row from a virten.net release, or None if it has no usable build.
+
+    release: the exact release level (``Update 3f``, ``GA``, ``8.0b``), when the name gives one.
+    level: the update the build belongs to (``Update 3``), used as the channel when there is no release.
+    bulletin: the 5.x/6.x patch bulletin (``ESXi600-201803001``), which NVD uses as the update field.
+    """
+    try:
+        build = int(rel.get("build"))
+    except (TypeError, ValueError):
+        return None
+    version = str(rel.get("minorRelease", "")).removesuffix("ARM")
+    name = " ".join(str(rel.get("friendlyName", "")).split())
+    row: dict[str, Any] = {"build": build, "version": version, "name": name}
+    major = int(version.split(".")[0]) if version.split(".")[0].isdigit() else 0
+    arm = "arm" in name.lower()
+    if 0 < major <= _ESXI_LAST_UPDATE_MAJOR and not arm:
+        if m := _ESXI_UPDATE_NAME_RE.match(name):
+            row["release"] = f"Update {m.group(1)}{m.group(2).lower()}"
+        elif m := _ESXI_LETTER_NAME_RE.match(name):
+            row["release"] = f"{m.group(1)}{m.group(2).lower()}"
+        elif _ESXI_GA_NAME_RE.match(name):
+            row["release"] = "GA"
+        if m := _ESXI_LEVEL_RE.search(str(rel.get("releaseLevel", ""))):
+            row["level"] = f"Update {m.group(1)}" if m.group(1) else "GA"
+    bulletin = str(rel.get("patchRelease", "")).strip()
+    if _ESXI_BULLETIN_RE.match(bulletin):
+        row["bulletin"] = bulletin
+    if rel.get("releaseDate"):
+        row["date"] = str(rel["releaseDate"])
+    return row
+
+
+def new_esxi_builds(current: dict[str, Any], feed: dict[str, Any]) -> list[dict[str, Any]]:
+    """Rows for ESXi builds the data doesn't list yet, lowest build first."""
+    known = {int(r["build"]) for r in current.get("esxi_builds", [])}
+    found: dict[int, dict[str, Any]] = {}
+    for rel in feed.get("data", {}).get("esxiReleases", []):
+        row = esxi_build_row(rel)
+        if row is not None and row["build"] not in known:
+            found.setdefault(row["build"], row)
+    return [found[b] for b in sorted(found)]
+
+
 def set_string_array(text: str, key: str, values: list[str]) -> str:
     """Rewrite a top-level `key = [ ... ]` string array, one value per line."""
     body = "".join(f'  "{v}",\n' for v in values)
@@ -289,9 +350,28 @@ def update(data_dir: Path, cache: Path | None, today: str) -> tuple[dict[str, st
         )
     out["huawei.toml"] = set_generated_at(text, today)
 
+    out["vmware.toml"], vmware_summary = update_vmware(data_dir, cache, today)
+    summary += vmware_summary
+
     for new_text in out.values():
         tomllib.loads(new_text)  # never write a file that doesn't parse
     return out, summary
+
+
+def update_vmware(data_dir: Path, cache: Path | None, today: str) -> tuple[str, list[str]]:
+    """Return (new vmware.toml text, summary lines): ESXi builds from virten.net."""
+    text = (data_dir / "vmware.toml").read_text(encoding="utf-8")
+    feed = json.loads(fetch("esxiReleases.json", cache))
+    esxi = new_esxi_builds(tomllib.loads(text), feed)
+    text = insert_inline_rows(text, "esxi_builds", esxi)
+    summary = [f"- ESXi build {r['build']}: {r['name']}" for r in esxi]
+    releases = feed.get("data", {}).get("esxiReleases", [])
+    if feed.get("totalCount", 0) > len(releases):
+        summary.append(
+            f"- WARNING: virten.net listed {len(releases)} of {feed['totalCount']} ESXi releases; "
+            "the build table may be incomplete"
+        )
+    return set_generated_at(text, today), summary
 
 
 def main(argv: list[str] | None = None) -> int:

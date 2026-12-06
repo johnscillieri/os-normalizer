@@ -1,0 +1,14 @@
+{
+  "timestamp": 4070908800,
+  "data": {
+    "esxiReleases": [
+      {"build": 99999003, "minorRelease": "9.9", "updateRelease": "ESXi 9.9", "releaseLevel": "VMware ESXi 9.9.0", "releaseFullName": "VMware ESXi 9.9.0 build-99999003", "friendlyName": "ESXi 9.9.0.0100", "patchRelease": "ESXi-9.9.0.0100-99999003", "releaseDate": "2099-01-01", "imageProfile": ""},
+      {"build": 99999002, "minorRelease": "8.0", "updateRelease": "ESXi 8.0", "releaseLevel": "VMware ESXi 8.0.0 Update 9", "releaseFullName": "VMware ESXi 8.0.0 build-99999002", "friendlyName": "ESXi 8.0 Update 9z (Security Only)", "patchRelease": "ESXi_8.0.9-0.1.99999002", "releaseDate": "2099-01-01", "imageProfile": ""},
+      {"build": 20036589, "minorRelease": "7.0", "updateRelease": "ESXi 7.0 U3", "releaseLevel": "VMware ESXi 7.0.0 Update 3", "releaseFullName": "VMware ESXi 7.0.0 build-20036589", "friendlyName": "CHANGED UPSTREAM", "patchRelease": "", "releaseDate": "2022-07-12", "imageProfile": ""},
+      {"build": 99999001, "minorRelease": "8.0ARM", "updateRelease": "ESXi 8.0 ARM", "releaseLevel": "ESXi for ARM 8.0", "releaseFullName": "", "friendlyName": "ESXi Arm Edition v9.0", "patchRelease": "", "releaseDate": "2099-01-01", "imageProfile": ""},
+      {"build": 1500, "minorRelease": "6.0", "updateRelease": "ESXi 6.0 U9", "releaseLevel": "VMware ESXi 6.0.0 Update 9", "releaseFullName": "VMware ESXi 6.0.0 build-1500", "friendlyName": "ESXi 6.0 Express  Patch 99", "patchRelease": " ESXi600-209901001 ", "releaseDate": "2099-01-01", "imageProfile": ""},
+      {"build": "", "minorRelease": "8.0", "updateRelease": "", "releaseLevel": "", "releaseFullName": "", "friendlyName": "no build", "patchRelease": "", "releaseDate": "", "imageProfile": ""}
+    ]
+  },
+  "totalCount": 6
+}
