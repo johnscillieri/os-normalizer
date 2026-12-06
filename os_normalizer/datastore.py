@@ -149,9 +149,7 @@ def tables() -> Tables:
             major, minor = _nt_key(prod["nt"])
             defaults[prod["name"]] = (major, minor, prod.get("build"), prod.get("kernel"))
 
-    channels = frozenset(
-        ch.lower() for _s, _e, prod, ch in client if ch and prod in ("Windows 10", "Windows 11")
-    )
+    channels = frozenset(ch.lower() for _s, _e, prod, ch in client if ch and prod in ("Windows 10", "Windows 11"))
 
     darwin: dict[int, tuple[str, str, str]] = {}
     aliases: dict[str, str] = {}

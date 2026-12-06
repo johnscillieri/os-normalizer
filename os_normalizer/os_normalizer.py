@@ -1,3 +1,5 @@
+"""Family detection, parser dispatch, and the public normalize/merge/update API."""
+
 import copy
 import re
 from collections.abc import Iterable
@@ -18,7 +20,6 @@ from os_normalizer.parsers.network import CISCO_IOS_XR_RE, parse_network
 from os_normalizer.parsers.solaris import parse_solaris
 from os_normalizer.parsers.windows import parse_windows
 
-
 # ============================================================
 # Family detection (orchestrator logic)
 # ============================================================
@@ -28,7 +29,10 @@ IOS_UA_RE = re.compile(r"\b(?:iphone|ipad|ipod|iphone os|ipados)\b|\bcpu os \d+[
 ANDROID_RE = re.compile(r"\bandroid\b", re.IGNORECASE)
 
 
-def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, float, dict[str, Any]]:
+def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; the order is the logic
+    text: str, data: dict[str, Any]
+) -> tuple[OSFamily | None, float, dict[str, Any]]:
+    """Guess the OS family from lowercased text and data keys: (family, base confidence, evidence)."""
     t = text.lower()
     ev = {}
     if OSFamily.HARMONYOS.value in t:
@@ -110,7 +114,22 @@ def detect_family(text: str, data: dict[str, Any]) -> tuple[OSFamily | None, flo
     return None, 0.0, ev
 
 
+_PARSERS = {
+    OSFamily.NETWORK: parse_network,
+    OSFamily.WINDOWS: parse_windows,
+    OSFamily.MACOS: parse_macos,
+    OSFamily.LINUX: parse_linux,
+    OSFamily.SOLARIS: parse_solaris,
+    OSFamily.ESXI: parse_esxi,
+    OSFamily.ANDROID: parse_mobile,
+    OSFamily.IOS: parse_mobile,
+    OSFamily.HARMONYOS: parse_mobile,
+    OSFamily.BSD: parse_bsd,
+}
+
+
 def normalize_os(text: str, data: dict | None = None) -> OSData:
+    """Parse a raw OS string, plus optional structured data (e.g. os_release), into OSData."""
     text = text.strip()
     data = data or {}
     t = text.lower()
@@ -123,22 +142,9 @@ def normalize_os(text: str, data: dict | None = None) -> OSData:
     p.confidence = max(p.confidence, base_conf)
     p.evidence.update(ev)
 
-    if fam == OSFamily.NETWORK:
-        p = parse_network(text, data, p)
-    elif fam == OSFamily.WINDOWS:
-        p = parse_windows(text, data, p)
-    elif fam == OSFamily.MACOS:
-        p = parse_macos(text, data, p)
-    elif fam == OSFamily.LINUX:
-        p = parse_linux(text, data, p)
-    elif fam == OSFamily.SOLARIS:
-        p = parse_solaris(text, data, p)
-    elif fam == OSFamily.ESXI:
-        p = parse_esxi(text, data, p)
-    elif fam in (OSFamily.ANDROID, OSFamily.IOS, OSFamily.HARMONYOS):
-        p = parse_mobile(text, data, p)
-    elif fam == OSFamily.BSD:
-        p = parse_bsd(text, data, p)
+    parser = _PARSERS.get(fam) if fam is not None else None
+    if parser is not None:
+        p = parser(text, data, p)
     else:
         p.precision = PrecisionLevel.UNKNOWN
 
@@ -149,16 +155,17 @@ def normalize_os(text: str, data: dict | None = None) -> OSData:
     # Populate canonical os_key as CPE 2.3
     try:
         p.os_key = build_cpe23(p)
-    except Exception:
-        # Be resilient: leave unset on any unexpected error
+    except Exception:  # noqa: BLE001 - never fail normalization over the CPE key; leave it unset
         p.os_key = None
 
     return p
 
 
 def choose_best_fact(candidates: list[OSData]) -> OSData:
+    """Return the candidate with the highest (precision, confidence)."""
     if not candidates:
-        raise ValueError("No candidates")
+        msg = "No candidates"
+        raise ValueError(msg)
     return sorted(
         candidates,
         key=lambda c: (PRECISION_ORDER.get(_ensure_precision_enum(c.precision), 0), c.confidence),
@@ -196,7 +203,11 @@ def _union_unique(values: Iterable[str]) -> list[str]:
     return out
 
 
-def merge_os(a: OSData, b: OSData, policy: str = "auto") -> OSData:
+def merge_os(  # noqa: C901 - one fill/conflict step per field group
+    a: OSData,
+    b: OSData,
+    policy: str = "auto",  # noqa: ARG001 - public API; reserved for future merge policies
+) -> OSData:
     """Merge two OSData objects into a new one.
 
     Default policy 'auto' keeps the base object with higher (precision, confidence)
@@ -287,14 +298,18 @@ def merge_os(a: OSData, b: OSData, policy: str = "auto") -> OSData:
     # Refresh CPE key
     try:
         r.os_key = build_cpe23(r)
-    except Exception:
+    except Exception:  # noqa: BLE001 - never fail a merge over the CPE key; leave it unset
         r.os_key = None
 
     return r
 
 
 def update_os(
-    existing: OSData, text: str | None = None, data: dict | None = None, policy: str = "auto", inplace: bool = False
+    existing: OSData,
+    text: str | None = None,
+    data: dict | None = None,
+    policy: str = "auto",
+    inplace: bool = False,  # noqa: FBT001, FBT002 - public API; keyword-only would break positional callers
 ) -> OSData:
     """Parse new input, merge into existing OSData, and return the result.
 
@@ -325,11 +340,17 @@ if __name__ == "__main__":
         {
             "text": "Linux host 5.15.0-122-generic x86_64",
             "data": {
-                "os_release": 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="22.04.4"\nVERSION_CODENAME=jammy\nPRETTY_NAME="Ubuntu 22.04.4 LTS"',
+                "os_release": (
+                    'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="22.04.4"\nVERSION_CODENAME=jammy\n'
+                    'PRETTY_NAME="Ubuntu 22.04.4 LTS"'
+                ),
             },
         },
         {
-            "text": "Cisco IOS XE Software, Version 17.9.4a (Amsterdam) C9300-24T, universalk9, c9300-universalk9.17.09.04a.SPA.bin",
+            "text": (
+                "Cisco IOS XE Software, Version 17.9.4a (Amsterdam) C9300-24T, universalk9, "
+                "c9300-universalk9.17.09.04a.SPA.bin"
+            ),
         },
         {
             "text": "FortiGate-100F v7.2.7 build1600 (GA) FGT_7.2.7-build1600",
@@ -347,7 +368,10 @@ if __name__ == "__main__":
             "text": "NETGEAR Firmware V1.0.9.88_10.2.88 R7000",
         },
         {
-            "text": "Darwin Mac-Studio.local 24.6.0 Darwin Kernel Version 24.6.0: Mon Jul 14 11:30:40 PDT 2025; root:xnu-11417.140.69~1/RELEASE_ARM64_T6041 arm64",
+            "text": (
+                "Darwin Mac-Studio.local 24.6.0 Darwin Kernel Version 24.6.0: Mon Jul 14 11:30:40 PDT 2025; "
+                "root:xnu-11417.140.69~1/RELEASE_ARM64_T6041 arm64"
+            ),
         },
     ]
 

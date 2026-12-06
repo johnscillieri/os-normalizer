@@ -9,7 +9,17 @@ from os_normalizer.parsers.macos import version_for_darwin
 
 @pytest.mark.parametrize(
     ("darwin", "version"),
-    [(5, "10.1"), (8, "10.4"), (18, "10.14"), (19, "10.15"), (20, "11"), (24, "15"), (25, "26"), (26, "27"), (30, "31")],
+    [
+        (5, "10.1"),
+        (8, "10.4"),
+        (18, "10.14"),
+        (19, "10.15"),
+        (20, "11"),
+        (24, "15"),
+        (25, "26"),
+        (26, "27"),
+        (30, "31"),
+    ],
 )
 def test_version_for_darwin(darwin, version):
     assert version_for_darwin(darwin) == version
@@ -42,10 +52,10 @@ def test_darwin_26_is_macos_27_from_data():
 
 
 @pytest.mark.parametrize(
-    ("text", "codename", "minor"),
-    [("Mac OS X Mountain Lion", "Mountain Lion", None), ("macOS High Sierra", "High Sierra", None)],
+    ("text", "codename"),
+    [("Mac OS X Mountain Lion", "Mountain Lion"), ("macOS High Sierra", "High Sierra")],
 )
-def test_longest_codename_wins(text, codename, minor):
+def test_longest_codename_wins(text, codename):
     r = normalize_os(text)
     assert r.codename == codename
     assert r.version_major == 10

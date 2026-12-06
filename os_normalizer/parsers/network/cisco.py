@@ -3,7 +3,7 @@
 import re
 
 from os_normalizer.constants import CISCO_TRAIN_NAMES, OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
+from os_normalizer.helpers import apply_version_parts, update_confidence
 from os_normalizer.models import OSData
 
 # Detection and parsing regex
@@ -41,7 +41,8 @@ CISCO_EDITION_RE = re.compile(
 )
 
 
-def parse_cisco(text: str, p: OSData) -> OSData:
+def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one branch per Cisco OS and banner field
+    """Parse a Cisco IOS, IOS XE, IOS XR, or NX-OS banner into p."""
     p.vendor = "Cisco"
     if not isinstance(p.family, OSFamily):
         p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
@@ -65,13 +66,7 @@ def parse_cisco(text: str, p: OSData) -> OSData:
         ver = vm.group(1) or vm.group(2)
         if ver:
             p.evidence["version_raw"] = ver
-            num = re.findall(r"\d+", ver)
-            if len(num) >= 1:
-                p.version_major = int(num[0])
-            if len(num) >= 2:
-                p.version_minor = int(num[1])
-            if len(num) >= 3:
-                p.version_patch = int(num[2])
+            apply_version_parts(p, re.findall(r"\d+", ver))
             p.version_build = ver
             p.precision = (
                 PrecisionLevel.PATCH
@@ -100,7 +95,7 @@ def parse_cisco(text: str, p: OSData) -> OSData:
     if mm:
         p.hw_model = mm.group(1)
 
-    # Edition (universalk9/ipbase)
+    # Feature-set edition, such as universalk9 or ipbase
     fl = CISCO_EDITION_RE.search(text)
     if fl:
         p.edition = fl.group(1).lower()

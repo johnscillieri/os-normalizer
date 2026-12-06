@@ -8,7 +8,6 @@ is out of scope; instead we provide a curated mapping for popular OSes.
 from __future__ import annotations
 
 import re
-
 from typing import TYPE_CHECKING
 
 from os_normalizer import datastore
@@ -37,7 +36,7 @@ def _escape(s: str | None) -> str:
     return "".join(out)
 
 
-def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
+def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR0911, PLR0912 - one branch per vendor
     """Return (vendor_token, product_token, strategy).
 
     strategy controls version/update selection rules.
@@ -135,7 +134,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:
     )
 
 
-def _fmt_version(p: OSData, strategy: str) -> tuple[str, str, str]:
+def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE strategy
+    p: OSData, strategy: str
+) -> tuple[str, str, str]:
     """Return (version, update, edition) strings per strategy."""
     maj, minr, pat = p.version_major, p.version_minor, p.version_patch
     build = p.version_build
@@ -279,7 +280,7 @@ def _vendor_product_from_cpe_name(cpe_name: str | None) -> tuple[str, str] | Non
     if text.startswith("cpe:2.3:"):
         parts = text.split(":")[2:]
     elif text.startswith("cpe:/"):
-        parts = text[len("cpe:/"):].split(":")
+        parts = text[len("cpe:/") :].split(":")
     else:
         return None
     if len(parts) >= 3 and parts[0] == "o" and parts[1] and parts[2]:  # noqa: PLR2004
@@ -311,7 +312,7 @@ def _windows_channel_token(p: OSData) -> str | None:
         build = int(vb)
         for lo, hi, _product, marketing in t.windows_client_builds:
             if lo <= build <= hi and marketing:
-                token = marketing.split('/')[-1].lower()
+                token = marketing.split("/")[-1].lower()
                 if token:
                     return token
 

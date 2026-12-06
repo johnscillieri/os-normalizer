@@ -3,7 +3,7 @@
 import re
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
+from os_normalizer.helpers import apply_version_parts, update_confidence
 from os_normalizer.models import OSData
 
 NETGEAR_RE = re.compile(r"\bnetgear\b|\bfirmware\b", re.IGNORECASE)
@@ -12,6 +12,7 @@ NETGEAR_MODEL_RE = re.compile(r"\b([RN][0-9]{3,4}[A-Z]?)\b", re.IGNORECASE)
 
 
 def parse_netgear(text: str, p: OSData) -> OSData:
+    """Parse a NETGEAR firmware banner into p."""
     p.vendor = "Netgear"
     p.product = "Firmware"
     if not isinstance(p.family, OSFamily):
@@ -23,12 +24,7 @@ def parse_netgear(text: str, p: OSData) -> OSData:
     if vm:
         v = vm.group(1)
         nums = re.findall(r"\d+", v)
-        if nums:
-            p.version_major = int(nums[0])
-        if len(nums) >= 2:
-            p.version_minor = int(nums[1])
-        if len(nums) >= 3:
-            p.version_patch = int(nums[2])
+        apply_version_parts(p, nums)
         p.version_build = v
         p.precision = (
             PrecisionLevel.PATCH

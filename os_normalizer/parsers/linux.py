@@ -1,7 +1,7 @@
 """Linux specific parsing logic (refactored)."""
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
@@ -107,7 +107,7 @@ def _codename_for(row: dict[str, Any], version: str) -> str | None:
     return None
 
 
-def _coerce_os_release(obj: Any) -> dict[str, Any] | None:
+def _coerce_os_release(obj: object) -> dict[str, Any] | None:
     if isinstance(obj, str):
         return parse_os_release(obj)
     if isinstance(obj, dict):
@@ -125,7 +125,7 @@ def _extract_kernel_version(text: str) -> str | None:
     return None
 
 
-def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:
+def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 - one step per os-release key
     distro_id = osrel.get("ID")
     if distro_id:
         p.distro = str(distro_id).lower()
@@ -175,16 +175,13 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:
         p.precision = PrecisionLevel.FAMILY
 
 
-def _apply_version_id(vid: Any, p: OSData) -> None:
+def _apply_version_id(vid: object, p: OSData) -> None:
     if not vid:
         return
     parts = re.split(r"[.]+", str(vid))
-    if len(parts) >= 1 and parts[0].isdigit():
-        p.version_major = int(parts[0])
-    if len(parts) >= 2 and parts[1].isdigit():
-        p.version_minor = int(parts[1])
-    if len(parts) >= 3 and parts[2].isdigit():
-        p.version_patch = int(parts[2])
+    for name, part in zip(("version_major", "version_minor", "version_patch"), parts, strict=False):
+        if part.isdigit():
+            setattr(p, name, int(part))
 
 
 def _vendor_for_distro(distro: str | None) -> str | None:

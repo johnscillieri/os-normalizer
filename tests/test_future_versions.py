@@ -31,7 +31,9 @@ def test_windows_server_build_beyond_data():
     assert "product" in r.evidence["inferred"]
 
 
-@pytest.mark.parametrize(("text", "product"), [("Windows Server 2040", "Windows Server 2040"), ("Windows 13 Home", "Windows 13")])
+@pytest.mark.parametrize(
+    ("text", "product"), [("Windows Server 2040", "Windows Server 2040"), ("Windows 13 Home", "Windows 13")]
+)
 def test_windows_names_beyond_data(text, product):
     r = normalize_os(text)
     assert r.product == product

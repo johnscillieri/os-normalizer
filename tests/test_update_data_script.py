@@ -118,6 +118,8 @@ def test_second_run_is_a_no_op(data_dir):
     assert files2 == files
 
 
-@pytest.mark.parametrize(("version", "darwin"), [("27", 26), ("26", 25), ("15", 24), ("11", 20), ("10.15", 19), ("10.4", 8)])
+@pytest.mark.parametrize(
+    ("version", "darwin"), [("27", 26), ("26", 25), ("15", 24), ("11", 20), ("10.15", 19), ("10.4", 8)]
+)
 def test_darwin_for_macos(version, darwin):
     assert update_data.darwin_for_macos(version) == darwin

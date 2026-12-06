@@ -31,7 +31,9 @@ def test_os_release_cpe_name_wins():
     osrel = 'NAME="Rocky Linux"\nID=rocky\nVERSION_ID="9.4"\nCPE_NAME="cpe:/o:rocky:rocky:9::baseos"'
     r = normalize_os("Linux host 5.14.0", {"os_release": osrel})
     assert r.evidence["cpe_name"] == "cpe:/o:rocky:rocky:9::baseos"
-    osrel_new = 'NAME="NewDistro"\nID=newdistro\nVERSION_ID="1.2"\nCPE_NAME="cpe:2.3:o:newvendor:newdistro:1.2:*:*:*:*:*:*:*"'
+    osrel_new = (
+        'NAME="NewDistro"\nID=newdistro\nVERSION_ID="1.2"\nCPE_NAME="cpe:2.3:o:newvendor:newdistro:1.2:*:*:*:*:*:*:*"'
+    )
     assert _vp("Linux host 6.1.0", osrel_new) == ("newvendor", "newdistro")
 
 

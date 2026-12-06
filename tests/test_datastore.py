@@ -14,9 +14,9 @@ def test_data_file_has_metadata(name):
 
 def test_constants_are_views_of_packaged_data():
     t = datastore.tables()
-    assert constants.WINDOWS_BUILD_MAP == t.windows_client_builds
-    assert constants.WINDOWS_SERVER_BUILD_MAP == t.windows_server_builds
-    assert constants.MACOS_DARWIN_MAP == t.macos_darwin
+    assert t.windows_client_builds == constants.WINDOWS_BUILD_MAP
+    assert t.windows_server_builds == constants.WINDOWS_SERVER_BUILD_MAP
+    assert t.macos_darwin == constants.MACOS_DARWIN_MAP
     assert constants.MACOS_ALIASES["tahoe"] == "macOS 26"
     assert constants.WINDOWS_NT_CLIENT_MAP[(6, 1)] == "Windows 7"
 

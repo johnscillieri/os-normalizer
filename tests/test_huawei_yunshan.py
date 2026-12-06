@@ -10,27 +10,39 @@ from os_normalizer import normalize_os
 YUNSHAN_LIVE_CASES = [
     # 20 banners
     (
-        'Huawei YunShan OS \r\nVersion 1.25.0.1 (AR5700 V600R025C00SPC100) \r\nCopyright (C) 2021-2025 Huawei Technologies Co., Ltd. \r\nHUAWEI AR5710-S8T2X',
-        'V600R025C00SPC100', '1.25.0.1', 'AR5710-S8T2X', 'AR5700',
-        'cpe:2.3:o:huawei:ar5700_firmware:v600r025c00spc100:*:*:*:*:*:*:*',
+        "Huawei YunShan OS \r\nVersion 1.25.0.1 (AR5700 V600R025C00SPC100) \r\nCopyright (C) 2021-2025 Huawei Technologies Co., Ltd. \r\nHUAWEI AR5710-S8T2X",
+        "V600R025C00SPC100",
+        "1.25.0.1",
+        "AR5710-S8T2X",
+        "AR5700",
+        "cpe:2.3:o:huawei:ar5700_firmware:v600r025c00spc100:*:*:*:*:*:*:*",
     ),
     # 4 banners
     (
-        'Huawei YunShan OS \r\nVersion 1.24.0.1 (Eudemon V600R024C00SPC100) \r\nCopyright (C) 2021-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8',
-        'V600R024C00SPC100', '1.24.0.1', 'Eudemon9000E-X8', 'Eudemon',
-        'cpe:2.3:o:huawei:eudemon9000e_firmware:v600r024c00spc100:*:*:*:*:*:*:*',
+        "Huawei YunShan OS \r\nVersion 1.24.0.1 (Eudemon V600R024C00SPC100) \r\nCopyright (C) 2021-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8",
+        "V600R024C00SPC100",
+        "1.24.0.1",
+        "Eudemon9000E-X8",
+        "Eudemon",
+        "cpe:2.3:o:huawei:eudemon9000e_firmware:v600r024c00spc100:*:*:*:*:*:*:*",
     ),
     # 3 banners
     (
-        'Huawei YunShan OS \r\nVersion 1.25.0.1 (Eudemon V600R025C00SPC100) \r\nCopyright (C) 2021-2025 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8',
-        'V600R025C00SPC100', '1.25.0.1', 'Eudemon9000E-X8', 'Eudemon',
-        'cpe:2.3:o:huawei:eudemon9000e_firmware:v600r025c00spc100:*:*:*:*:*:*:*',
+        "Huawei YunShan OS \r\nVersion 1.25.0.1 (Eudemon V600R025C00SPC100) \r\nCopyright (C) 2021-2025 Huawei Technologies Co., Ltd. \r\nHUAWEI Eudemon9000E-X8",
+        "V600R025C00SPC100",
+        "1.25.0.1",
+        "Eudemon9000E-X8",
+        "Eudemon",
+        "cpe:2.3:o:huawei:eudemon9000e_firmware:v600r025c00spc100:*:*:*:*:*:*:*",
     ),
     # 1 banner
     (
-        'Huawei YunShan OS \r\nVersion 1.24.0.1 (AR6700 V600R024C00SPC100) \r\nCopyright (C) 2021-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI AR6710-H4T4X2Y7',
-        'V600R024C00SPC100', '1.24.0.1', 'AR6710-H4T4X2Y7', 'AR6700',
-        'cpe:2.3:o:huawei:ar6700_firmware:v600r024c00spc100:*:*:*:*:*:*:*',
+        "Huawei YunShan OS \r\nVersion 1.24.0.1 (AR6700 V600R024C00SPC100) \r\nCopyright (C) 2021-2024 Huawei Technologies Co., Ltd. \r\nHUAWEI AR6710-H4T4X2Y7",
+        "V600R024C00SPC100",
+        "1.24.0.1",
+        "AR6710-H4T4X2Y7",
+        "AR6700",
+        "cpe:2.3:o:huawei:ar6700_firmware:v600r024c00spc100:*:*:*:*:*:*:*",
     ),
 ]
 

@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import precision_from_parts, update_confidence
-from os_normalizer.models import OSData
+
+if TYPE_CHECKING:
+    from os_normalizer.models import OSData
+
+# SunOS 5.x is Solaris x (SunOS 5.11 = Solaris 11).
+SUNOS_5 = 5
 
 SUNOS_UNAME_RE = re.compile(
     r"SunOS\s+\S+\s+(\d+(?:\.\d+)+)(?:\s+(\d+(?:\.\d+){1,4}))?",
@@ -20,7 +25,11 @@ SOLARIS_RELEASE_RE = re.compile(
 GENERIC_BUILD_RE = re.compile(r"\bGeneric_(\S+)", re.IGNORECASE)
 
 
-def parse_solaris(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_solaris(  # noqa: C901 - one step per banner field
+    text: str,
+    data: dict[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
+    p: OSData,
+) -> OSData:
     """Populate an OSData instance with Solaris-specific details."""
     # Baseline identity
     p.vendor = p.vendor or "Oracle"
@@ -85,7 +94,7 @@ def _split_solaris_version(version: str) -> tuple[int | None, int | None, int | 
     if not parts:
         return None, None, None, None
 
-    if parts[0] == 5 and len(parts) >= 2:
+    if parts[0] == SUNOS_5 and len(parts) > 1:
         # SunOS 5.x maps to Solaris x
         major = parts[1]
         remainder = parts[2:]
@@ -93,8 +102,7 @@ def _split_solaris_version(version: str) -> tuple[int | None, int | None, int | 
         major = parts[0]
         remainder = parts[1:]
 
-    minor = remainder[0] if len(remainder) >= 1 else None
-    patch = remainder[1] if len(remainder) >= 2 else None
-    extra = remainder[2:] if len(remainder) >= 3 else []
+    minor, patch = (*remainder[:2], None, None)[:2]
+    extra = remainder[2:]
     build = ".".join(str(x) for x in extra) if extra else None
     return major, minor, patch, build
