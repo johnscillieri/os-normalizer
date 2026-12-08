@@ -1,4 +1,4 @@
-"""The snapshot helper checks os_key, which OSData equality ignores (#13, #88)."""
+"""The snapshot helper checks os_key, and OSData equality includes it (#13, #88, #106)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ KEY = "cpe:2.3:o:apple:macos:15.0:*:*:*:*:*:*:*"
 def test_equal_fields_but_different_key_fails() -> None:
     expected = OSData(family=OSFamily.MACOS, version_major=15, os_key=KEY)
     corrupted = replace(expected, os_key=KEY.replace("15.0", "14.0"))
-    assert corrupted == expected  # dataclass equality alone can't see the difference
+    assert corrupted != expected  # os_key takes part in equality (#106)
     with pytest.raises(AssertionError):
         assert_osdata(corrupted, expected)
 
