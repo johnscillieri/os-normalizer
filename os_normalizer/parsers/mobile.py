@@ -5,17 +5,19 @@ from typing import Any
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.helpers import (
-    parse_semver_like,
     precision_from_parts,
     update_confidence,
 )
 from os_normalizer.models import OSData
 
 # Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
-IOS_VERSION_RE = re.compile(r"\b(?:iphone os|cpu os|ipados|ios)[ /]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE)
+IOS_VERSION_RE = re.compile(
+    r"\b(?:iphone os|cpu os|ipados|ios)[ /-]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE
+)
 # "iOS"/"iPadOS" as whole words: the substring "ios" is in "FortiOS", "Nagios", "scenarios", "radios".
 IOS_WORD_RE = re.compile(r"\b(?:ios|ipados)\b", re.IGNORECASE)
-ANDROID_VERSION_RE = re.compile(r"\bandroid[ /]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
+ANDROID_VERSION_RE = re.compile(r"\bandroid[ /-]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
+HARMONYOS_VERSION_RE = re.compile(r"\bharmonyos[ /-]?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
 
 
 def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, int | None, int | None] | None:
@@ -33,7 +35,7 @@ def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa:
     if OSFamily.HARMONYOS.value in t:
         p.product = "HarmonyOS"
         p.vendor = "Huawei"
-        m = re.search(r"\b(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?\b", text)
+        m = HARMONYOS_VERSION_RE.search(text)
         if m:
             p.version_major = int(m.group(1))
             p.version_minor = int(m.group(2)) if m.group(2) else None
@@ -57,10 +59,9 @@ def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa:
         p.product = "Mobile OS"
         p.vendor = None
 
-    # Extract version info using semver-like parsing
-    if p.version_major is None:
-        x, y, z = parse_semver_like(t)
-        p.version_major, p.version_minor, p.version_patch = x, y, z
+    # Versions are read only right after the platform name. When that version is missing or
+    # malformed it stays unknown: falling back to the first number anywhere would turn "Mozilla/5.0"
+    # or a browser version into the OS version (issue #76).
 
     p.precision = (
         precision_from_parts(p.version_major, p.version_minor, p.version_patch, p.version_build)
