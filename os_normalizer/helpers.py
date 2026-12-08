@@ -1,6 +1,7 @@
 """Utility functions shared across the OS fingerprinting package."""
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from .constants import ARCH_SYNONYMS, ARCHITECTURE_TOKENS, PrecisionLevel
@@ -92,6 +93,30 @@ def parse_os_release(blob_text: str) -> dict[str, Any]:
         else:
             out[k] = v.strip("\"'")
     return out
+
+
+# os-release keys that, at the top level of ``data``, mark the input as Linux and are read as os-release.
+OS_RELEASE_KEYS = ("ID", "ID_LIKE", "PRETTY_NAME", "VERSION_ID", "VERSION_CODENAME")
+
+
+def os_release_from_data(data: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return the os-release keys found in ``data`` as a new dict (keys upper-cased), or None.
+
+    ``data["os_release"]`` may be the file's text or a mapping of its keys; any other type is ignored.
+    Without it, the os-release keys at the top level of ``data`` are used. ``data`` is never modified.
+    """
+    raw = data.get("os_release")
+    osrel: dict[str, Any] = {}
+    if isinstance(raw, str):
+        osrel = parse_os_release(raw)
+    elif isinstance(raw, Mapping):
+        osrel = {str(k).upper(): v for k, v in raw.items()}
+    if not osrel:
+        osrel = {k: data[k] for k in OS_RELEASE_KEYS if k in data}
+    like = osrel.get("ID_LIKE")
+    if isinstance(like, str):  # a mapping can hold the file's space-separated form
+        osrel["ID_LIKE"] = [s.lower() for s in re.split(r"[ ,]+", like.strip()) if s]
+    return osrel or None
 
 
 def apply_version_parts(p: OSData, numbers: list[str] | list[int], fields: int = 3) -> None:

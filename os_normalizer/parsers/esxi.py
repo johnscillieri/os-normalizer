@@ -32,6 +32,8 @@ from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import parse_semver_like, precision_from_parts, update_confidence
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from os_normalizer.models import OSData
 
 # "VMware ESXi 7.0.3 build-20036589", "VMware ESX 4.1.0 build-348481", "VMware ESX Server 3i 3.5.0 build-207095",
@@ -102,7 +104,7 @@ def _build_row(build: str | None, version: str | None) -> dict[str, Any] | None:
 
 def parse_esxi(  # noqa: C901, PLR0912, PLR0915 - one step per banner field
     text: str,
-    data: dict[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
+    data: Mapping[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
     p: OSData,
 ) -> OSData:
     """Populate an OSData instance with ESXi-specific details."""

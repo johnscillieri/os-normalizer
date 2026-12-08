@@ -1,13 +1,14 @@
 """BSD parsing: FreeBSD, OpenBSD and NetBSD, plus the derivatives and appliances listed in data/bsd.toml."""
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import (
     mark_inferred,
-    parse_os_release,
+    os_release_from_data,
     parse_semver_like,
     precision_from_parts,
     update_confidence,
@@ -79,9 +80,9 @@ BSD_VARIANTS = {
 }
 
 
-def parse_bsd(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_bsd(text: str, data: Mapping[str, Any], p: OSData) -> OSData:
     """Populate an OSData instance with BSD-specific details."""
-    osrel = _coerce_os_release(data.get("os_release")) if isinstance(data, dict) else None
+    osrel = os_release_from_data(data)
     variant = _infer_variant(text, osrel)
 
     # Default shells before os-release enrichment
@@ -201,14 +202,6 @@ def _base_release(
         return None
     release = ".".join(str(x) for x in (major, minor, patch) if x is not None)
     return "-".join(x for x in (release, channel, build) if x)
-
-
-def _coerce_os_release(obj: object) -> dict[str, Any] | None:
-    if isinstance(obj, str):
-        return parse_os_release(obj)
-    if isinstance(obj, dict):
-        return {str(k).upper(): v for k, v in obj.items()}
-    return None
 
 
 def _infer_variant(text: str, osrel: dict[str, Any] | None) -> str | None:

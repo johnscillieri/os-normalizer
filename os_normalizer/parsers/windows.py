@@ -11,6 +11,8 @@ from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import extract_arch_from_text, mark_inferred, update_confidence
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from os_normalizer.models import OSData
 
 VERSION_PATTERN = re.compile(r"\b(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?\b")
@@ -75,7 +77,7 @@ class VersionState:
     inferred_product: str | None = None
 
 
-def parse_windows(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
+def parse_windows(text: str, data: Mapping[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
     """Populate an OSData instance with Windows-specific details."""
     tl = text.lower()
 

@@ -2,14 +2,20 @@
 
 import copy
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import fields, replace
 from datetime import UTC, datetime
 from typing import Any
 
 from os_normalizer.constants import PRECISION_ORDER, OSFamily, PrecisionLevel
 from os_normalizer.cpe import build_cpe23
-from os_normalizer.helpers import extract_arch_from_text, precision_from_parts, update_confidence
+from os_normalizer.helpers import (
+    OS_RELEASE_KEYS,
+    extract_arch_from_text,
+    os_release_from_data,
+    precision_from_parts,
+    update_confidence,
+)
 from os_normalizer.models import OSData
 from os_normalizer.parsers.bsd import match_derivative, parse_bsd
 from os_normalizer.parsers.esxi import parse_esxi
@@ -45,7 +51,7 @@ WINDOWS_NT_RE = re.compile(r"\bnt(?:\s*\d+\.\d+|\s+(?:kernel|build|server|workst
 
 
 def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; the order is the logic
-    text: str, data: dict[str, Any]
+    text: str, data: Mapping[str, Any]
 ) -> tuple[OSFamily | None, float, dict[str, Any]]:
     """Guess the OS family from lowercased text and data keys: (family, base confidence, evidence)."""
     t = text.lower()
@@ -104,11 +110,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.SOLARIS
         return OSFamily.SOLARIS, 0.65, ev
     # Linux, including a distro named without the word "Linux" ("openSUSE Leap 15.6", "Pop!_OS 22.04")
-    if (
-        OSFamily.LINUX.value in t
-        or any(k in data for k in ("ID", "ID_LIKE", "PRETTY_NAME", "VERSION_ID", "VERSION_CODENAME"))
-        or distro_alias_in_text(t)
-    ):
+    if OSFamily.LINUX.value in t or any(k in data for k in OS_RELEASE_KEYS) or distro_alias_in_text(t):
         ev["hit"] = OSFamily.LINUX
         return OSFamily.LINUX, 0.6, ev
     # BSD, including derivatives such as pfSense, TrueNAS CORE or DragonFly (data/bsd.toml).
@@ -116,9 +118,10 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         ev["hit"] = OSFamily.BSD
         return OSFamily.BSD, 0.6, ev
     # An os-release file with no other hint in the text. BSDs ship one too.
-    if data.get("os_release"):
-        osrel = str(data["os_release"]).lower()
-        family = OSFamily.BSD if any(b in osrel for b in ("freebsd", "openbsd", "netbsd")) else OSFamily.LINUX
+    osrel = os_release_from_data(data)
+    if osrel:
+        values = " ".join(str(v) for v in osrel.values()).lower()
+        family = OSFamily.BSD if any(b in values for b in ("freebsd", "openbsd", "netbsd")) else OSFamily.LINUX
         ev["hit"] = family
         return family, 0.6, ev
     # Windows
@@ -126,7 +129,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         OSFamily.WINDOWS.value in t
         or WINDOWS_NT_RE.search(t)
         or t.startswith("win")
-        or data.get("os", "").lower() == OSFamily.WINDOWS.value
+        or str(data.get("os") or "").strip().lower() == OSFamily.WINDOWS.value
     ):
         ev["hit"] = OSFamily.WINDOWS
         return OSFamily.WINDOWS, 0.6, ev
@@ -158,8 +161,27 @@ _PARSERS = {
 }
 
 
-def normalize_os(text: str, data: dict | None = None) -> OSData:
-    """Parse a raw OS string, plus optional structured data (e.g. os_release), into OSData."""
+def _check_inputs(func: str, text: object, data: object, *, text_optional: bool = False) -> None:
+    """Raise TypeError unless ``text`` is a str (or None when optional) and ``data`` a Mapping or None."""
+    if not isinstance(text, str) and not (text_optional and text is None):
+        expected = "str or None" if text_optional else "str"
+        hint = ""
+        if isinstance(text, bytes | bytearray):
+            hint = "; decode bytes first, e.g. text.decode('utf-8', 'replace')"
+        msg = f"{func}() argument 'text' must be {expected}, not {type(text).__name__}{hint}"
+        raise TypeError(msg)
+    if data is not None and not isinstance(data, Mapping):
+        msg = f"{func}() argument 'data' must be a Mapping or None, not {type(data).__name__}"
+        raise TypeError(msg)
+
+
+def normalize_os(text: str, data: Mapping[str, Any] | None = None) -> OSData:
+    """Parse a raw OS string, plus optional structured data (e.g. os_release), into OSData.
+
+    ``text`` must be a str and ``data`` any Mapping (or None); other types raise TypeError. ``data`` is
+    only read, never modified. The keys it's read for are listed in the README ("The data mapping").
+    """
+    _check_inputs("normalize_os", text, data)
     text = text.strip()
     data = data or {}
     t = text.lower()
@@ -333,14 +355,16 @@ def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict 
 def update_os(
     existing: OSData,
     text: str | None = None,
-    data: dict | None = None,
+    data: Mapping[str, Any] | None = None,
     *,
     inplace: bool = False,
 ) -> OSData:
     """Parse new input, merge into existing OSData, and return the result.
 
-    Set inplace=True to mutate the existing instance.
+    Set inplace=True to mutate the existing instance. ``text`` and ``data`` follow normalize_os's
+    rules, except that both may be None.
     """
+    _check_inputs("update_os", text, data, text_optional=True)
     incoming = normalize_os(text or "", data or {}) if (text or data) else OSData()
     merged = merge_os(existing, incoming)
     if inplace:

@@ -1,11 +1,12 @@
 """Linux specific parsing logic (refactored)."""
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from os_normalizer import datastore
 from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import mark_inferred, parse_os_release, update_confidence
+from os_normalizer.helpers import mark_inferred, os_release_from_data, update_confidence
 from os_normalizer.models import OSData
 
 # Regex patterns used only by the Linux parser
@@ -20,11 +21,11 @@ LINUX_VER_FALLBACK_RE = re.compile(
 )
 
 
-def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
+def parse_linux(text: str, data: Mapping[str, Any], p: OSData) -> OSData:
     """Populate an OSData instance with Linux-specific details."""
     p.kernel_name = "linux"
 
-    osrel = _coerce_os_release(data.get("os_release")) if isinstance(data, dict) else None
+    osrel = os_release_from_data(data)
 
     # 1) A distro named in the text, and where its release number sits
     named = _distro_named_in_text(text)
@@ -159,14 +160,6 @@ def _codename_for(row: dict[str, Any], version: str) -> str | None:
         key = ".".join(parts[:n])
         if key in codenames:
             return codenames[key]
-    return None
-
-
-def _coerce_os_release(obj: object) -> dict[str, Any] | None:
-    if isinstance(obj, str):
-        return parse_os_release(obj)
-    if isinstance(obj, dict):
-        return {k.upper(): v for k, v in obj.items()}
     return None
 
 
