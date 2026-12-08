@@ -101,8 +101,6 @@ def is_mikrotik_data(data: Mapping[str, Any] | None) -> bool:
 def parse_mikrotik(text: str, data: Mapping[str, Any] | None, p: OSData) -> OSData:
     """Fill ``p`` from a MikroTik RouterOS banner, sysDescr or ``/system`` print output."""
     p.vendor = "MikroTik"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
 
     swos = SWOS_RE.search(text)

@@ -52,8 +52,6 @@ SCREENOS_MODEL_RE = re.compile(r"\b(NetScreen-[A-Z0-9]+(?:-[A-Z0-9]+)?|SSG-?\d+[
 def parse_juniper(text: str, p: OSData) -> OSData:
     """Parse a Junos, Junos OS Evolved or ScreenOS banner into p."""
     p.vendor = "Juniper"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
 
     if SCREENOS_RE.search(text) and not re.search(r"\bjunos\b", text, re.IGNORECASE):

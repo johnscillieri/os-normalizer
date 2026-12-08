@@ -72,8 +72,6 @@ def parse_netgear(text: str, p: OSData) -> OSData:
     """Parse a Netgear banner (router, Orbi, ProSAFE switch or ReadyNAS) into p."""
     p.vendor = "Netgear"
     p.product = "Firmware"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
     p.kernel_name = "firmware"
     p.precision = PrecisionLevel.PRODUCT

@@ -67,8 +67,6 @@ def parse_paloalto(text: str, p: OSData) -> OSData:
     """Fill ``p`` from a PAN-OS banner, SNMP sysDescr or ``show system info`` output."""
     p.vendor = "Palo Alto Networks"
     p.product = "PAN-OS"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
     p.kernel_name = "pan-os"
 
