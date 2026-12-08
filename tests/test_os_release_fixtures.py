@@ -508,6 +508,8 @@ def test_pretty_name_free_text(pretty_name, distro, os_key):
     assert r.family == "linux"
     assert r.distro == distro
     assert r.os_key == os_key
+    # A PRETTY_NAME names no kernel; the distro release must not be read as one (#74)
+    assert r.kernel_version is None
 
 
 @pytest.mark.parametrize(
