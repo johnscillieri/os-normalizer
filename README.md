@@ -227,6 +227,35 @@ Represents structured operating system information:
   with no product still gets its family key: `normalize_os("Linux").os_key` is
   `cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*`.
 
+#### Equality and serialization
+
+Two `OSData` objects are equal when every field is equal, `os_key` included. `OSData` is a mutable
+dataclass, so it isn't hashable; use `os_key` (or `to_dict()`) as the key when grouping results.
+
+`to_dict()` returns every field as plain JSON types, ready for `json.dumps`. `family` and
+`precision` become their string values. In `evidence`, enums become values, tuples and sets become
+lists (sets sorted), mapping keys become strings, and any other non-JSON value becomes `str(value)`.
+The dict is a copy, so changing it doesn't change the result. `OSData.from_dict(d)` builds an
+`OSData` back: `family` and `precision` strings become enums and missing keys take their defaults.
+A key that isn't an `OSData` field raises `TypeError`, and an unknown `family` or `precision` value
+raises `ValueError`.
+
+```python
+import json
+
+from os_normalizer import OSData, normalize_os
+
+result = normalize_os("Ubuntu 22.04")
+data = result.to_dict()
+data["family"], data["precision"], data["version_major"]  # ('linux', 'minor', 22)
+text = json.dumps(data)
+OSData.from_dict(json.loads(text)) == result  # True
+```
+
+A value that `to_dict()` converted (a tuple, a set, an enum or an object in `evidence`) comes back
+as the converted value, so such a result isn't equal to the original after the round trip. The
+results `normalize_os`, `merge_os` and `update_os` return round-trip exactly.
+
 #### Windows version fields
 
 For Windows, the `version_*` fields hold the NT version, not the marketing version. The marketing

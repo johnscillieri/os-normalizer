@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from dataclasses import fields as dataclass_fields
 from enum import Enum
@@ -45,8 +46,45 @@ class OSData:
     confidence: float = 0.0
     evidence: dict[str, Any] = field(default_factory=dict)
 
-    # Canonical key for deduplication / indexing
-    os_key: str | None = field(default=None, compare=False)
+    # Canonical key for deduplication / indexing. It takes part in equality (issue #106): it's
+    # derived from the other fields, so two results differ here only when one is inconsistent.
+    os_key: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return every field as plain JSON types, ready for ``json.dumps``.
+
+        Enums become their string values, tuples and sets become lists and mapping keys become
+        strings, recursively (``evidence`` included). Any other non-JSON value becomes
+        ``str(value)``. The result is a new object: changing it doesn't change this ``OSData``.
+        """
+        return {f.name: _json_safe(getattr(self, f.name)) for f in dataclass_fields(self)}
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> OSData:
+        """Build an ``OSData`` from a mapping such as ``to_dict()`` returns.
+
+        ``family`` and ``precision`` strings become their enums, and missing keys take their
+        defaults. Raises ``TypeError`` for a non-mapping or a key that isn't an ``OSData`` field,
+        and ``ValueError`` for an unknown ``family`` or ``precision`` value.
+        """
+        if not isinstance(data, Mapping):
+            msg = f"OSData.from_dict() expects a mapping, got {type(data).__name__}"
+            raise TypeError(msg)
+        names = {f.name for f in dataclass_fields(cls)}
+        unknown = sorted(str(k) for k in data if k not in names)
+        if unknown:
+            msg = f"OSData.from_dict() got unknown field(s): {', '.join(unknown)}"
+            raise TypeError(msg)
+        kwargs = dict(data)
+        if kwargs.get("family") is not None:
+            kwargs["family"] = OSFamily(kwargs["family"])
+        if kwargs.get("precision") is not None:
+            kwargs["precision"] = PrecisionLevel(kwargs["precision"])
+        if "like_distros" in kwargs:
+            kwargs["like_distros"] = list(kwargs["like_distros"] or [])
+        if "evidence" in kwargs:
+            kwargs["evidence"] = dict(kwargs["evidence"] or {})
+        return cls(**kwargs)
 
     def __str__(self) -> str:  # noqa: C901, PLR0912
         """Return a one-line human-readable summary."""
@@ -153,6 +191,21 @@ class OSData:
         width = max(len(name) for name, _ in rows) if rows else 0
         lines = [f"{name:<{width}} : {sval}" for name, sval in rows]
         return "\n".join(lines)
+
+
+def _json_safe(value: object) -> Any:  # noqa: ANN401 - returns whichever JSON type fits
+    """Convert ``value`` to JSON types: enums to values, containers recursively, the rest to str."""
+    if isinstance(value, Enum):
+        value = value.value
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, Mapping):
+        return {str(_json_safe(k)): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return [_json_safe(v) for v in sorted(value, key=str)]
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    return str(value)
 
 
 def _format_windows(p: OSData) -> str:

@@ -894,6 +894,7 @@ def test_netgear_prosafe_sysdescr_full() -> None:
         precision=PrecisionLevel.PATCH,
         confidence=0.8,
         evidence={"hit": "network-os", "boot_version": "1.0.0.4"},
+        os_key="cpe:2.3:o:netgear:gs724tv4_firmware:6.3.1.19:*:*:*:*:*:*:*",
     )
 
 
@@ -939,8 +940,8 @@ def test_ddwrt_on_netgear_board() -> None:
         precision=PrecisionLevel.BUILD,
         confidence=0.85,
         evidence={"hit": "network-os", "revision": "44715", "board": "Netgear R7000"},
+        os_key="cpe:2.3:o:dd-wrt:dd-wrt:44715:*:*:*:*:*:*:*",
     )
-    assert r.os_key == "cpe:2.3:o:dd-wrt:dd-wrt:44715:*:*:*:*:*:*:*"
 
 
 @pytest.mark.parametrize(
