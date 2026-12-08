@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
 
       - name: Read the nox tests sessions
         id: matrix
@@ -52,7 +52,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
 
       - name: Check the interpreter build
         run: uv run --locked --python "$INTERPRETER" python scripts/ci.py check-interpreter "$INTERPRETER"
@@ -68,7 +68,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
 
       - name: Ruff format
         run: uv run --locked ruff format --check .
