@@ -13,7 +13,7 @@ The OS Normalizer library parses raw operating system strings and supplemental d
 - Solaris (SunOS 5.x)
 - VMware ESXi
 - BSD variants (FreeBSD, OpenBSD, NetBSD) and derivatives (DragonFly BSD, pfSense, OPNsense, TrueNAS CORE, FreeNAS, GhostBSD, MidnightBSD, HardenedBSD)
-- Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, Palo Alto PAN-OS, etc.)
+- Network operating systems (Cisco IOS, Junos, ScreenOS, FortiOS, Huawei VRP, MikroTik RouterOS, Palo Alto PAN-OS, etc.)
 
 ## Installation
 
@@ -115,7 +115,7 @@ the `os_key` shown under it.
 | Cisco IOS XR | SNMP sysDescr (32- and 64-bit formats), `IOS-XR` HTTP `Server:` header | `Cisco IOS XR Software (Cisco ASR9K Series),  Version 6.1.4[Default]`<br>→ `cpe:2.3:o:cisco:ios_xr:6.1.4:*:*:*:*:*:*:*` |
 | Cisco NX-OS | `show version`, image file names (`nxos.9.3.5.bin`) | `Cisco Nexus Operating System (NX-OS) Software nxos.9.3.5.bin N9K-C93180YC-FX`<br>→ `cpe:2.3:o:cisco:nx-os:9.3.5:*:*:*:*:*:*:*` |
 | Cisco ASA | SNMP sysDescr, AnyConnect `config-auth` responses, WebVPN portal cookies, Telnet banners | `Cisco Adaptive Security Appliance Version 9.16(4)19`<br>→ `cpe:2.3:o:cisco:adaptive_security_appliance_software:9.16.4.19:*:*:*:*:*:*:*` |
-| Juniper Junos | `show version`, package names (`jinstall-ex-4300-…`) | `Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz EX4300-48T`<br>→ `cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*` |
+| Juniper Junos / Junos OS Evolved / ScreenOS | SNMP sysDescr (all release shapes: `21.4R3-S3.4`, X trains such as `15.1X49-D170.4`, `-EVO`), the JUNOScript greeting (TCP 3221), the Telnet banner, the J-Web login title, `show version`, package names (`jinstall-ex-4300-…`); ScreenOS SSH banners and `get system` | `Juniper Networks, Inc. srx345 internet router, kernel JUNOS 15.1X49-D170.4`<br>→ `cpe:2.3:o:juniper:junos:15.1x49:d170:*:*:*:*:*:*` |
 | Fortinet FortiOS | FortiGate banners and image names (`FGT_7.2.7-build1600`) | `FortiGate-100F v7.2.7 build1600 (GA) FGT_7.2.7-build1600`<br>→ `cpe:2.3:o:fortinet:fortios:7.2.7:*:*:*:*:*:*:*` |
 | Huawei VRP / YunShan OS | SNMP sysDescr and `display version`; the model maps to NVD's firmware product (`data/huawei.toml`) | `Huawei VRP V800R012C00SPC500 S5720-28X-SI-AC`<br>→ `cpe:2.3:o:huawei:s5700_firmware:v800r012c00spc500:*:*:*:*:*:*:*` |
 | MikroTik RouterOS / SwOS | SNMP sysDescr, FTP, Telnet, SSH, WebFig and Winbox banners, `/system resource print` and related CLI/API output, REST data | `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`<br>→ `cpe:2.3:o:mikrotik:routeros:7.23.8:*:*:*:*:*:*:*` |

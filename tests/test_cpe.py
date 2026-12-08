@@ -42,7 +42,7 @@ def test_cpe_cisco_ios_xe():
 def test_cpe_juniper_junos():
     text = "Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz EX4300-48T"
     p = normalize_os(text)
-    assert p.os_key == "cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*"
+    assert p.os_key == "cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*"
 
 
 def test_cpe_fortinet_fortios():
