@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures" / "update_data"
 
 spec = importlib.util.spec_from_file_location("update_data", ROOT / "scripts" / "update_data.py")
+assert spec is not None
+assert spec.loader is not None
 update_data = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_data)
 
@@ -179,3 +181,9 @@ def test_second_run_is_a_no_op(data_dir):
 )
 def test_darwin_for_macos(version, darwin):
     assert update_data.darwin_for_macos(version) == darwin
+
+
+def test_set_codenames_reports_a_missing_codenames_line():
+    text = '[[distros]]\nid = "ubuntu"\nname = "Ubuntu"\n'
+    with pytest.raises(ValueError, match="no codenames line in the 'ubuntu'"):
+        update_data.set_codenames(text, "ubuntu", {"40.04": "futurefox"})

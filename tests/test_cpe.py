@@ -1,6 +1,10 @@
 """Tests for CPE 2.3 generation via OSData.os_key."""
 
-from os_normalizer import normalize_os
+import pytest
+
+from os_normalizer import OSData, normalize_os
+from os_normalizer.constants import OSFamily
+from os_normalizer.cpe import build_cpe23
 
 
 def test_cpe_windows_11_with_channel():
@@ -49,3 +53,20 @@ def test_cpe_fortinet_fortios():
     text = "FortiGate-100F v7.2.7 build1600 (GA) FGT_7.2.7-build1600"
     p = normalize_os(text)
     assert p.os_key == "cpe:2.3:o:fortinet:fortios:7.2.7:*:*:*:*:*:*:*"
+
+
+@pytest.mark.parametrize(
+    ("family", "expected"),
+    [
+        (OSFamily.WINDOWS, "cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:*:*"),
+        # OSData.family is typed OSFamily, but a caller-built OSData may hold the plain string.
+        ("windows", "cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:*:*"),
+        ("Windows", "cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:*:*"),
+        # A family OSFamily doesn't know becomes the vendor; no family at all becomes "unknown".
+        ("plan9", "cpe:2.3:o:plan9:windows_10:*:*:*:*:*:*:*:*"),
+        (None, "cpe:2.3:o:unknown:windows_10:*:*:*:*:*:*:*:*"),
+    ],
+)
+def test_cpe_accepts_family_as_enum_or_string(family, expected):
+    p = OSData(family=family, product="Windows 10")
+    assert build_cpe23(p) == expected

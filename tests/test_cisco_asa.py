@@ -120,6 +120,7 @@ def test_ftd_is_not_asa():
     r = normalize_os("Cisco Firepower Threat Defense, Version 7.2.4 (Build 165), ASA Version 9.18(3)39")
     assert r.vendor == "Cisco"
     assert r.product != "ASA"
+    assert r.os_key is not None
     assert "adaptive_security_appliance" not in r.os_key
 
 

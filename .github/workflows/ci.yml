@@ -1,4 +1,4 @@
-# Test suite on every supported interpreter, plus Ruff, for pull requests and pushes to main.
+# Test suite on every supported interpreter, plus Ruff and ty, for pull requests and pushes to main.
 # The interpreter list comes from noxfile.py (`nox -l --json`), so add or drop versions there.
 # Runs untrusted PR code, so: pull_request (never pull_request_target), read-only token, no secrets.
 name: CI
@@ -81,3 +81,16 @@ jobs:
 
       - name: Ruff check
         run: uv run --locked ruff check --output-format=github .
+
+  ty:
+    name: ty (type check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      - name: ty check
+        run: uv run --locked ty check --output-format github

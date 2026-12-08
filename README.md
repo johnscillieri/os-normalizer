@@ -318,6 +318,8 @@ dependencies into `.venv` on first use.
 - Check formatting and lint with Ruff; both must pass with no findings:
   - `uv run ruff format --check .`
   - `uv run ruff check .`
+- Type-check with [ty](https://docs.astral.sh/ty/) (settings in `pyproject.toml`); it must pass
+  with no findings: `uv run ty check`
 
 `tests/test_readme.py` runs the Python examples in this README and checks each `# value` comment
 against the real output, so update those comments when the output changes.

@@ -24,7 +24,8 @@ def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, in
     m = regex.search(text)
     if not m:
         return None
-    return tuple(int(g) if g is not None else None for g in m.groups())  # type: ignore[return-value]
+    major, minor, patch = (int(g) if g is not None else None for g in m.groups())
+    return major, minor, patch
 
 
 def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)

@@ -36,19 +36,29 @@ def _escape(s: str | None) -> str:
     return "".join(out)
 
 
+def _coerce_family(raw_family: object) -> OSFamily | None:
+    """Return ``raw_family`` as an OSFamily, or None if it is empty or not a known family.
+
+    ``OSData.family`` is typed ``OSFamily | None``, but callers may build OSData with a plain string
+    such as ``"linux"``; accept those too.
+    """
+    if isinstance(raw_family, OSFamily):
+        return raw_family
+    if not raw_family:
+        return None
+    try:
+        return OSFamily(str(raw_family).lower())
+    except ValueError:
+        return None
+
+
 def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR0911, PLR0912 - one branch per vendor
     """Return (vendor_token, product_token, strategy).
 
     strategy controls version/update selection rules.
     """
     raw_family = p.family
-    family = (
-        raw_family
-        if isinstance(raw_family, OSFamily)
-        else OSFamily._value2member_map_.get(str(raw_family).lower())
-        if raw_family
-        else None
-    )
+    family = _coerce_family(raw_family)
     vendor = (p.vendor or "").lower() if p.vendor else None
     product = (p.product or "").lower() if p.product else ""
 
@@ -138,10 +148,10 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
     if family == OSFamily.HARMONYOS:
         return "huawei", "harmonyos", OSFamily.HARMONYOS.value
 
-    # Fallback
-    family_value = family.value if family else (str(raw_family).lower() if raw_family else "unknown")
+    # Fallback: every OSFamily returned above, so the family is empty or a string OSFamily doesn't know.
+    family_value = str(raw_family).lower() if raw_family else "unknown"
     return (
-        _token(vendor or family_value or "unknown"),
+        _token(vendor or family_value),
         _token(product or family_value),
         family_value,
     )
