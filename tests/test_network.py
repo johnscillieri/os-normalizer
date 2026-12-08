@@ -585,7 +585,7 @@ NETWORK_OSDATA_CASES = [
             version_minor=4,
             version_build="20.4R3-S3",
             kernel_name="junos",
-            hw_model="QFX5120",
+            hw_model="QFX5120-48Y",
             build_id="jinstall-ex-4300-20.4R3-S3.tgz",
             precision="build",
             confidence=0.85,
@@ -661,7 +661,7 @@ NETWORK_OSDATA_CASES = [
             version_minor=4,
             version_build="18.4R2-S4",
             kernel_name="junos",
-            hw_model="QFX5120",
+            hw_model="QFX5120-48Y",
             build_id="jinstall-ex-4300-18.4R2-S4.tgz",
             precision="build",
             confidence=0.85,
@@ -737,7 +737,7 @@ NETWORK_OSDATA_CASES = [
             version_minor=1,
             version_build="21.1R1",
             kernel_name="junos",
-            hw_model="QFX5120",
+            hw_model="QFX5120-48Y",
             build_id="jinstall-ex-4300-21.1R1.tgz",
             precision="build",
             confidence=0.85,
@@ -813,7 +813,7 @@ NETWORK_OSDATA_CASES = [
             version_minor=4,
             version_build="19.4R3",
             kernel_name="junos",
-            hw_model="QFX5120",
+            hw_model="QFX5120-48Y",
             build_id="jinstall-ex-4300-19.4R3.tgz",
             precision="build",
             confidence=0.85,
@@ -889,7 +889,7 @@ NETWORK_OSDATA_CASES = [
             version_minor=3,
             version_build="22.3R1-S1",
             kernel_name="junos",
-            hw_model="QFX5120",
+            hw_model="QFX5120-48Y",
             build_id="jinstall-ex-4300-22.3R1-S1.tgz",
             precision="build",
             confidence=0.85,
@@ -1816,3 +1816,47 @@ def test_firmware_mention_keeps_vendor_signal(text: str, vendor: str) -> None:
     r = normalize_os(text)
     assert r.family == "network-os"
     assert r.vendor == vendor
+
+
+# hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
+# cut at the first hyphen (QFX5120-48Y gave QFX5120), and EX models with a letter or more than one
+# suffix (EX2300-C-12P, EX4300-48MP) or none (EX9208) were missed or cut.
+@pytest.mark.parametrize(
+    ("model_text", "hw_model"),
+    [
+        ("QFX5120-48Y", "QFX5120-48Y"),
+        ("QFX5120-48Y-8C", "QFX5120-48Y-8C"),
+        ("QFX5100-48S-6Q", "QFX5100-48S-6Q"),
+        ("QFX10002-36Q", "QFX10002-36Q"),
+        ("EX4300-48T", "EX4300-48T"),
+        ("EX4300-48MP", "EX4300-48MP"),
+        ("EX4300-48T-AFI", "EX4300-48T-AFI"),
+        ("EX2300-C-12P", "EX2300-C-12P"),
+        ("EX9208", "EX9208"),
+        ("SRX300", "SRX300"),
+        ("SRX550M", "SRX550M"),
+        ("SRX320-POE", "SRX320-POE"),
+        ("MX960", "MX960"),
+        ("MX10003", "MX10003"),
+        # `show version` prints the model in lowercase; it is kept as written.
+        ("Model: qfx5120-48y-8c", "qfx5120-48y-8c"),
+        # Surrounding punctuation and text are not part of the model.
+        ("(QFX5120-48Y)", "QFX5120-48Y"),
+        ("QFX5120-48Y, chassis", "QFX5120-48Y"),
+        ("QFX5120-48Y- spare", "QFX5120-48Y"),
+    ],
+)
+def test_juniper_hw_model_keeps_full_model(model_text: str, hw_model: str) -> None:
+    r = normalize_os(f"Junos: 20.4R3-S3 jinstall-qfx-5e-20.4R3-S3.tgz {model_text}")
+    assert r.hw_model == hw_model
+    # Model extraction leaves the version, package, precision and CPE alone.
+    assert r.version_build == "20.4R3-S3"
+    assert r.build_id == "jinstall-qfx-5e-20.4R3-S3.tgz"
+    assert r.precision == "build"
+    assert r.os_key == "cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*"
+
+
+def test_juniper_package_name_is_not_a_model() -> None:
+    # `ex-4300` in the jinstall package names the image family, not the device model.
+    r = normalize_os("Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz")
+    assert r.hw_model is None
