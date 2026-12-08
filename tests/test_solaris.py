@@ -63,6 +63,68 @@ SOLARIS_CASES = [
             os_key="cpe:2.3:o:oracle:solaris:10:150400-64:*:*:*:*:sparc:*",
         ),
     ),
+    # Conflicting sources (#94): the explicit Solaris release (11.4) wins over the
+    # uname release token (11.3), while the SunOS kernel version is still kept.
+    (
+        "Oracle Solaris 11.4\nSunOS host 5.11 11.3",
+        {},
+        OSData(
+            family=OSFamily.SOLARIS,
+            vendor="Oracle",
+            product="Oracle Solaris",
+            version_major=11,
+            version_minor=4,
+            version_patch=None,
+            version_build=None,
+            kernel_name="sunos",
+            kernel_version="5.11",
+            precision=PrecisionLevel.MINOR,
+            confidence=0.75,
+            evidence={"hit": "solaris"},
+            os_key="cpe:2.3:o:oracle:solaris:11.4:*:*:*:*:*:*:*",
+        ),
+    ),
+    # Release-only input (#94): no uname line, so no kernel version is invented.
+    (
+        "Oracle Solaris 11.4",
+        {},
+        OSData(
+            family=OSFamily.SOLARIS,
+            vendor="Oracle",
+            product="Oracle Solaris",
+            version_major=11,
+            version_minor=4,
+            version_patch=None,
+            version_build=None,
+            kernel_name="sunos",
+            kernel_version=None,
+            precision=PrecisionLevel.MINOR,
+            confidence=0.75,
+            evidence={"hit": "solaris"},
+            os_key="cpe:2.3:o:oracle:solaris:11.4:*:*:*:*:*:*:*",
+        ),
+    ),
+    # Product-only input (#94): Solaris identity with no release, build or kernel
+    # version, product precision and a wildcard CPE version.
+    (
+        "Oracle Solaris",
+        {},
+        OSData(
+            family=OSFamily.SOLARIS,
+            vendor="Oracle",
+            product="Oracle Solaris",
+            version_major=None,
+            version_minor=None,
+            version_patch=None,
+            version_build=None,
+            kernel_name="sunos",
+            kernel_version=None,
+            precision=PrecisionLevel.PRODUCT,
+            confidence=0.65,
+            evidence={"hit": "solaris"},
+            os_key="cpe:2.3:o:oracle:solaris:*:*:*:*:*:*:*:*",
+        ),
+    ),
 ]
 
 
