@@ -226,6 +226,33 @@ Represents structured operating system information:
   with no product still gets its family key: `normalize_os("Linux").os_key` is
   `cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*`.
 
+#### Windows version fields
+
+For Windows, the `version_*` fields hold the NT version, not the marketing version. The marketing
+name is in `product`. This matches the build numbers Windows reports and the versions NVD uses in
+its CPEs (`cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631`).
+
+- `version_major`, `version_minor`: the NT version, e.g. `10.0` for Windows 10, 11 and Server
+  2016–2025, `6.3` for Windows 8.1 and `6.1` for Windows 7. A product name with no NT version in the text
+  (`Windows 11 Pro`) gets the product's NT version.
+- `version_build`: the NT build (`22631`), when the input has one or the product has only one.
+- `version_patch`: the update build revision (UBR), when the input has one
+  (`10.0.26100.2605` → `2605`).
+- `kernel_name`: `nt`.
+- `kernel_version`: for NT 10.0, the feature update (`23H2`, `1809`) when it is known from the build
+  or the text. For older releases it is the NT version (`6.1`).
+
+```python
+from os_normalizer import normalize_os
+
+result = normalize_os("Microsoft Windows [Version 10.0.26100.2605]")
+print(result.product, result.kernel_version)  # Windows 11 24H2
+print(result.version_major, result.version_minor, result.version_build, result.version_patch)  # 10 0 26100 2605
+
+result = normalize_os("Windows NT 6.1 build 7601")
+print(result.product, result.kernel_version)  # Windows 7 6.1
+```
+
 ### Precision and confidence
 
 `precision` says how much of the version is known, from least to most specific:
