@@ -71,15 +71,22 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
+# An explicit allow-list, so new repo-only files (agent notes, CI, dev config) stay out by default.
+# The sdist carries the test suite so downstream packagers can run `pytest` from it. It leaves out
+# the CI/nox tooling (scripts/ci.py, noxfile.py) and the two tests that cover it, since those need
+# the dev-only nox dependency; scripts/update_data.py ships as the generator of the data files.
+# tests/test_sdist.py checks this list.
+include = [
+  "/os_normalizer",
+  "/scripts/update_data.py",
+  "/tests",
+  "/CHANGELOG.md",
+  "/LICENSE",
+  "/README.md",
+]
 exclude = [
-  ".nox",
-  ".ruff_cache",
-  ".pytest_cache",
-  ".venv",
-  "noxfile.py",
-  "uv.lock",
-  "os_normalizer.egg-info",
-  "tests",
+  "/tests/test_ci_script.py",
+  "/tests/test_noxfile.py",
 ]
 
 # pyproject.toml
