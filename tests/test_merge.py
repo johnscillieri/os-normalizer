@@ -4,9 +4,9 @@ import copy
 
 import pytest
 
-from os_normalizer import OSData, datastore, merge_os, normalize_os, update_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer import OSData, OSFamily, PrecisionLevel, merge_os, normalize_os, update_os
+from os_normalizer import _datastore as datastore
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
 
 
 def test_merge_linux_uname_then_os_release() -> None:
@@ -374,7 +374,7 @@ def _raise(_p: OSData) -> str:
 
 
 def test_normalize_os_survives_cpe_failure(monkeypatch) -> None:
-    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    monkeypatch.setattr("os_normalizer._os_normalizer.build_cpe23", _raise)
     p = normalize_os("Windows NT 10.0 build 22631 Enterprise x64")
     assert p.os_key is None
     assert p.product == "Windows 11"
@@ -384,7 +384,7 @@ def test_merge_os_survives_cpe_failure(monkeypatch) -> None:
     a = normalize_os("Linux host 5.15.0-122-generic x86_64")
     b = normalize_os("Ubuntu 22.04")
     assert a.os_key is not None
-    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    monkeypatch.setattr("os_normalizer._os_normalizer.build_cpe23", _raise)
     merged = merge_os(a, b)
     assert merged.os_key is None
     assert merged.product == "Ubuntu"
@@ -392,7 +392,7 @@ def test_merge_os_survives_cpe_failure(monkeypatch) -> None:
 
 def test_update_os_survives_cpe_failure(monkeypatch) -> None:
     existing = normalize_os("Linux host 5.15.0-122-generic x86_64")
-    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    monkeypatch.setattr("os_normalizer._os_normalizer.build_cpe23", _raise)
     updated = update_os(existing, text="Ubuntu 22.04")
     assert updated.os_key is None
     assert updated.product == "Ubuntu"

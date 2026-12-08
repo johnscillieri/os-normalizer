@@ -1,11 +1,10 @@
-"""Unit tests for edge cases in os_normalizer.helpers that the parser tests don't reach."""
+"""Unit tests for edge cases in os_normalizer._helpers that the parser tests don't reach."""
 
 import pytest
 
-from os_normalizer import helpers
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import norm_arch, parse_semver_like, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer import OSData, PrecisionLevel
+from os_normalizer import _helpers as helpers
+from os_normalizer._helpers import norm_arch, parse_semver_like, update_confidence
 
 
 @pytest.mark.parametrize("value", [None, ""])

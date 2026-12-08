@@ -2,10 +2,9 @@
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.cpe import _huawei_candidates
-from os_normalizer.datastore import tables
+from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os
+from os_normalizer._cpe import _huawei_candidates
+from os_normalizer._datastore import tables
 from tests.case_utils import assert_osdata, build_params
 
 S5720_DISPLAY_VERSION = """\

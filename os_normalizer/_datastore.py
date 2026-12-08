@@ -3,7 +3,7 @@
 The TOML files are the single source of truth for version/build/codename knowledge.
 Parsers read the derived tables through :func:`tables`, which is cached; call
 :func:`reset` after changing the data layers so the next lookup rebuilds them.
-Override layers (os_normalizer.overrides) are merged over the packaged files. The
+Override layers (os_normalizer._overrides) are merged over the packaged files. The
 OS_NORMALIZER_DATA environment variable is read when the tables are first built;
 call reset() if it changes later.
 """
@@ -41,8 +41,8 @@ def _raw(name: str) -> dict[str, Any]:
 
 
 def _layers() -> list[dict[str, Any]]:
-    # Override layers are added by os_normalizer.overrides; kept here to avoid an import cycle.
-    from os_normalizer import overrides  # noqa: PLC0415
+    # Override layers are added by os_normalizer._overrides; kept here to avoid an import cycle.
+    from os_normalizer import _overrides as overrides  # noqa: PLC0415
 
     return overrides.active_layers()
 

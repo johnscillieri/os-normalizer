@@ -7,8 +7,8 @@ function that mutates and returns an OSData instance.
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._models import OSData
 
 from .cisco import (
     CISCO_IOS_RE,

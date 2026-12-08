@@ -4,12 +4,12 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import (
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import (
     precision_from_parts,
     update_confidence,
 )
-from os_normalizer.models import OSData
+from os_normalizer._models import OSData
 
 # Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
 IOS_VERSION_RE = re.compile(

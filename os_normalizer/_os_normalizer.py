@@ -7,9 +7,9 @@ from dataclasses import fields, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from os_normalizer.constants import PRECISION_ORDER, OSFamily, PrecisionLevel
-from os_normalizer.cpe import build_cpe23
-from os_normalizer.helpers import (
+from os_normalizer._constants import PRECISION_ORDER, OSFamily, PrecisionLevel
+from os_normalizer._cpe import build_cpe23
+from os_normalizer._helpers import (
     INFERRED_CONFIDENCE_CAP,
     OS_RELEASE_KEYS,
     extract_arch_from_text,
@@ -17,13 +17,13 @@ from os_normalizer.helpers import (
     precision_from_parts,
     update_confidence,
 )
-from os_normalizer.models import OSData
-from os_normalizer.parsers.bsd import match_derivative, parse_bsd
-from os_normalizer.parsers.esxi import parse_esxi
-from os_normalizer.parsers.linux import distro_alias_in_text, parse_linux
-from os_normalizer.parsers.macos import parse_macos
-from os_normalizer.parsers.mobile import IOS_WORD_RE, parse_mobile
-from os_normalizer.parsers.network import (
+from os_normalizer._models import OSData
+from os_normalizer._parsers.bsd import match_derivative, parse_bsd
+from os_normalizer._parsers.esxi import parse_esxi
+from os_normalizer._parsers.linux import distro_alias_in_text, parse_linux
+from os_normalizer._parsers.macos import parse_macos
+from os_normalizer._parsers.mobile import IOS_WORD_RE, parse_mobile
+from os_normalizer._parsers.network import (
     CISCO_IOS_XR_RE,
     MIKROTIK_RE,
     is_cisco_asa,
@@ -32,8 +32,8 @@ from os_normalizer.parsers.network import (
     is_panos_text,
     parse_network,
 )
-from os_normalizer.parsers.solaris import parse_solaris
-from os_normalizer.parsers.windows import parse_windows
+from os_normalizer._parsers.solaris import parse_solaris
+from os_normalizer._parsers.windows import parse_windows
 
 # ============================================================
 # Family detection (orchestrator logic)

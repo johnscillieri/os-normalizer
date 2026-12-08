@@ -9,8 +9,7 @@ from dataclasses import fields, replace
 
 import pytest
 
-from os_normalizer import OSData, merge_os, normalize_os, update_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSData, OSFamily, PrecisionLevel, merge_os, normalize_os, update_os
 
 FIELD_NAMES = {f.name for f in fields(OSData)}
 VERSION_FIELDS = {"version_major", "version_minor", "version_patch", "version_build"}

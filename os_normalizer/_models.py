@@ -8,7 +8,7 @@ from dataclasses import fields as dataclass_fields
 from enum import Enum
 from typing import Any
 
-from .constants import OSFamily, PrecisionLevel
+from ._constants import OSFamily, PrecisionLevel
 
 
 @dataclass

@@ -2,9 +2,9 @@
 
 import re
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import apply_version_parts, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import apply_version_parts, update_confidence
+from os_normalizer._models import OSData
 
 NETGEAR_RE = re.compile(r"\bnetgear\b", re.IGNORECASE)  # "firmware" alone names no vendor (#77)
 NETGEAR_VER_RE = re.compile(r"\bV(\d+\.\d+\.\d+(?:\.\d+)?(?:_\d+\.\d+\.\d+)?)\b", re.IGNORECASE)

@@ -4,10 +4,10 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer import datastore
-from os_normalizer.constants import PRECISION_ORDER, PrecisionLevel
-from os_normalizer.helpers import mark_inferred, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import PRECISION_ORDER, PrecisionLevel
+from os_normalizer._helpers import mark_inferred, update_confidence
+from os_normalizer._models import OSData
 
 # Regex patterns used only by the macOS parser
 DARWIN_RE = re.compile(

@@ -6,8 +6,9 @@ flagged guess instead of a wrong or empty answer.
 
 import pytest
 
-from os_normalizer import datastore, normalize_os
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer import _datastore as datastore
+from os_normalizer import normalize_os
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
 
 # Build tests derive their inputs from the packaged data's newest rows, so they stay beyond the
 # data however current it is.

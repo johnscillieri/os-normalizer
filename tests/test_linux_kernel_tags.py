@@ -3,7 +3,7 @@
 import pytest
 
 from os_normalizer import normalize_os
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
 
 
 @pytest.mark.parametrize(

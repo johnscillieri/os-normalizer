@@ -6,9 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from os_normalizer import normalize_os
-from os_normalizer.constants import OSFamily
-from os_normalizer.models import OSData
+from os_normalizer import OSData, OSFamily, normalize_os
 from tests.case_utils import assert_osdata
 from tests.test_bsd import BSD_OSDATA_CASES
 from tests.test_esxi import ESXI_CASES

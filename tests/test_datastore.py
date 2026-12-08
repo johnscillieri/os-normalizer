@@ -2,7 +2,7 @@
 
 import pytest
 
-from os_normalizer import constants, datastore
+from os_normalizer import _datastore as datastore
 
 
 @pytest.mark.parametrize("name", datastore.DATA_FILES)
@@ -12,13 +12,10 @@ def test_data_file_has_metadata(name):
     assert meta["sources"]
 
 
-def test_constants_are_views_of_packaged_data():
+def test_tables_hold_packaged_lookups():
     t = datastore.tables()
-    assert t.windows_client_builds == constants.WINDOWS_BUILD_MAP
-    assert t.windows_server_builds == constants.WINDOWS_SERVER_BUILD_MAP
-    assert t.macos_darwin == constants.MACOS_DARWIN_MAP
-    assert constants.MACOS_ALIASES["tahoe"] == "macOS 26"
-    assert constants.WINDOWS_NT_CLIENT_MAP[(6, 1)] == "Windows 7"
+    assert t.macos_aliases["tahoe"] == "macOS 26"
+    assert t.windows_nt_client[(6, 1)] == "Windows 7"
 
 
 def test_build_ranges_are_sorted_and_well_formed():

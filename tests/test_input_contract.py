@@ -8,8 +8,7 @@ from typing import Any
 
 import pytest
 
-from os_normalizer import OSData, normalize_os, update_os
-from os_normalizer.constants import OSFamily
+from os_normalizer import OSData, OSFamily, normalize_os, update_os
 
 UBUNTU_OS_RELEASE = (
     'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="22.04.4"\nVERSION_CODENAME=jammy\nPRETTY_NAME="Ubuntu 22.04.4 LTS"'

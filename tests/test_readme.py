@@ -22,9 +22,9 @@ from pathlib import Path
 
 import pytest
 
-from os_normalizer import clear_overrides, datastore, normalize_os
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.overrides import ENV_VAR
+from os_normalizer import PrecisionLevel, clear_overrides, normalize_os
+from os_normalizer import _datastore as datastore
+from os_normalizer._overrides import ENV_VAR
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```", re.MULTILINE | re.DOTALL)

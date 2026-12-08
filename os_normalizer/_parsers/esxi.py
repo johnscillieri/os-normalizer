@@ -27,14 +27,14 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from os_normalizer import datastore
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import parse_semver_like, precision_from_parts, update_confidence
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import PrecisionLevel
+from os_normalizer._helpers import parse_semver_like, precision_from_parts, update_confidence
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from os_normalizer.models import OSData
+    from os_normalizer._models import OSData
 
 # "VMware ESXi 7.0.3 build-20036589", "VMware ESX 4.1.0 build-348481", "VMware ESX Server 3i 3.5.0 build-207095",
 # and ESXi 9's "VMware ESXi 9.1.0.0200.25557999" (version, patch level, build).

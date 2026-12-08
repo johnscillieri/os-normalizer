@@ -2,8 +2,9 @@
 
 import pytest
 
-from os_normalizer import clear_overrides, datastore, load_overrides, normalize_os
-from os_normalizer.overrides import ENV_VAR
+from os_normalizer import _datastore as datastore
+from os_normalizer import clear_overrides, load_overrides, normalize_os
+from os_normalizer._overrides import ENV_VAR
 
 
 @pytest.fixture(autouse=True)

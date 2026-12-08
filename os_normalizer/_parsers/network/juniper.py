@@ -2,9 +2,9 @@
 
 import re
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import update_confidence
+from os_normalizer._models import OSData
 
 # Juniper detection: Junos text, the J-Web login page title, and ScreenOS / NetScreen banners.
 JUNOS_RE = re.compile(r"\bjunos\b|juniper web device manager|\bnetscreen\b|\bscreenos\b", re.IGNORECASE)

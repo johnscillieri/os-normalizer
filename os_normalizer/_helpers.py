@@ -4,8 +4,8 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from .constants import ARCH_SYNONYMS, ARCHITECTURE_TOKENS, PrecisionLevel
-from .models import OSData
+from ._constants import ARCH_SYNONYMS, ARCHITECTURE_TOKENS, PrecisionLevel
+from ._models import OSData
 
 
 def norm_arch(s: str | None) -> str | None:

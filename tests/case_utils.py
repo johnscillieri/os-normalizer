@@ -9,7 +9,7 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from os_normalizer.models import OSData
+    from os_normalizer import OSData
 
 
 def safe_id(text: str) -> str:

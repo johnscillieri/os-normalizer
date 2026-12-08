@@ -8,8 +8,7 @@ from enum import Enum
 
 import pytest
 
-from os_normalizer import OSData, merge_os, normalize_os, update_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSData, OSFamily, PrecisionLevel, merge_os, normalize_os, update_os
 from tests.test_case_utils import SNAPSHOT_CASES
 
 JSON_TYPES = (dict, list, str, int, float, bool, type(None))

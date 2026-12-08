@@ -2,9 +2,8 @@
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
 from tests.case_utils import assert_osdata, build_params, safe_id
 
 BSD_OSDATA_CASES = [

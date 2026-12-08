@@ -2,8 +2,6 @@
 
 from enum import StrEnum
 
-from os_normalizer import datastore as _datastore
-
 
 class OSFamily(StrEnum):
     """Canonical OS family identifiers used throughout the project."""
@@ -156,19 +154,6 @@ ARCH_SYNONYMS = {
     "parisc": "parisc",
     "m68k": "m68k",
 }
-
-# Release lookup tables. The data lives in os_normalizer/data/*.toml (see os_normalizer.datastore);
-# these names are kept for backward compatibility and reflect the packaged data at import time.
-# Parsers read os_normalizer.datastore.tables() so runtime overrides apply.
-_T = _datastore.tables()
-WINDOWS_BUILD_MAP = _T.windows_client_builds
-WINDOWS_SERVER_BUILD_MAP = _T.windows_server_builds
-WINDOWS_NT_CLIENT_MAP = _T.windows_nt_client
-WINDOWS_NT_SERVER_MAP = _T.windows_nt_server
-WINDOWS_PRODUCT_PATTERNS: list[tuple[str, tuple[str, ...]]] = _T.windows_product_patterns
-MACOS_ALIASES = _T.macos_aliases
-MACOS_DARWIN_MAP = _T.macos_darwin
-del _T
 
 # Cisco train names (used for codename detection)
 CISCO_TRAIN_NAMES = {"Everest", "Fuji", "Gibraltar", "Amsterdam", "Denali"}

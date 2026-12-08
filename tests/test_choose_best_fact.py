@@ -11,8 +11,7 @@ from typing import cast
 
 import pytest
 
-from os_normalizer import OSData, choose_best_fact
-from os_normalizer.constants import PrecisionLevel
+from os_normalizer import OSData, PrecisionLevel, choose_best_fact
 
 # Lowest to highest, as documented for OSData.precision.
 PRECISION_ASCENDING = [

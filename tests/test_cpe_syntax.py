@@ -9,9 +9,8 @@ splits on ":" to check a result.
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily
-from os_normalizer.cpe import _escape, _vendor_product_from_cpe_name, build_cpe23
+from os_normalizer import OSData, OSFamily, normalize_os
+from os_normalizer._cpe import _escape, _vendor_product_from_cpe_name, build_cpe23
 
 
 @pytest.mark.parametrize(

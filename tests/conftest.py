@@ -2,8 +2,8 @@
 
 import pytest
 
-from os_normalizer import datastore
-from os_normalizer.overrides import ENV_VAR
+from os_normalizer import _datastore as datastore
+from os_normalizer._overrides import ENV_VAR
 
 # A small, fixed slice of release data for tests of the unknown-release policy (issue #90).
 # Those tests need names that are guaranteed to be missing from the data. Against the packaged

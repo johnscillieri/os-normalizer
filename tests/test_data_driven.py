@@ -21,7 +21,8 @@ import re
 
 import pytest
 
-from os_normalizer import datastore, normalize_os
+from os_normalizer import _datastore as datastore
+from os_normalizer import normalize_os
 
 T = datastore.tables()
 
