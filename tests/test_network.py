@@ -4,7 +4,7 @@ import pytest
 
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.parsers.network import parse_netgear, parse_network
+from os_normalizer.parsers.network import parse_network
 from tests.case_utils import assert_osdata, build_params
 
 NETWORK_OSDATA_CASES = [
@@ -1021,23 +1021,26 @@ def test_netgear_precision(text: str, version: tuple[int | None, ...], precision
     assert r.precision == precision
 
 
-# parse_netgear is importable from os_normalizer.parsers.network, so a caller may hand it an OSData
-# built with a plain-string family. normalize_os never does: it always passes an OSFamily (#166).
+# Called directly with no family, every vendor branch of parse_network fills in OSFamily.NETWORK.
+# normalize_os always sets the family before dispatch, so only direct callers rely on this (#170).
 @pytest.mark.parametrize(
-    ("family", "expected"),
+    ("text", "vendor"),
     [
-        ("network-os", OSFamily.NETWORK),
-        ("linux", OSFamily.LINUX),
-        ("not-a-family", OSFamily.NETWORK),
-        (None, OSFamily.NETWORK),
+        ("MikroTik RouterOS 7.12", "MikroTik"),
+        ("sw-version: 10.2.4\nmodel: PA-3220\nfamily: 3200", "Palo Alto Networks"),
+        ("Cisco IOS XE Software, Version 17.9.4a", "Cisco"),
+        ("JUNOS 20.4R3-S3", "Juniper"),
+        ("FortiGate-60F v7.2.5,build1517", "Fortinet"),
+        ("Huawei Versatile Routing Platform Software VRP (R) software, Version 8.180", "Huawei"),
+        ("DD-WRT v3.0-r44715 std (11/03/20)", "DD-WRT"),
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", "Netgear"),
+        ("some unknown switch banner", "Unknown-Network"),
     ],
 )
-def test_parse_netgear_coerces_string_family(family: str | None, expected: OSFamily) -> None:
-    p = OSData(family=family)  # ty: ignore[invalid-argument-type] - a plain string is the case under test
-    r = parse_netgear("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", p)
-    assert r.family is expected
-    assert r.vendor == "Netgear"
-    assert r.hw_model == "R7000"
+def test_parse_network_defaults_missing_family(text: str, vendor: str) -> None:
+    r = parse_network(text, None, OSData())
+    assert r.vendor == vendor
+    assert r.family is OSFamily.NETWORK
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be

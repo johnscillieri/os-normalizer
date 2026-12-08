@@ -16,8 +16,6 @@ def parse_ddwrt(text: str, p: OSData) -> OSData:
     """Parse a DD-WRT banner into p. The board is the hardware, not the firmware's vendor."""
     p.vendor = "DD-WRT"
     p.product = "DD-WRT"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
     p.precision = PrecisionLevel.PRODUCT
 
