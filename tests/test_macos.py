@@ -4,7 +4,7 @@ import pytest
 
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 MACOS_OSDATA_CASES = [
     (
@@ -426,6 +426,7 @@ MACOS_OSDATA_CASES = [
             precision=PrecisionLevel.MAJOR,
             confidence=0.7,
             evidence={"hit": "macos"},
+            os_key="cpe:2.3:o:apple:macos:15.0:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -443,6 +444,7 @@ MACOS_OSDATA_CASES = [
             precision=PrecisionLevel.MAJOR,
             confidence=0.7,
             evidence={"hit": "macos"},
+            os_key="cpe:2.3:o:apple:macos:15.0:*:*:*:*:*:arm64:*",
         ),
     ),
     (
@@ -460,6 +462,7 @@ MACOS_OSDATA_CASES = [
             precision=PrecisionLevel.MAJOR,
             confidence=0.7,
             evidence={"hit": "macos"},
+            os_key="cpe:2.3:o:apple:macos:13.0:*:*:*:*:*:x64:*",
         ),
     ),
     # Legacy generator coverage (macOS)
@@ -590,7 +593,4 @@ MACOS_OSDATA_CASES = [
 def test_macos_normalize_os(text: str, data: dict | None, expected: OSData) -> None:
     """Ensure macos inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)

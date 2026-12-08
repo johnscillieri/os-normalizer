@@ -5,7 +5,7 @@ import pytest
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
-from tests.case_utils import build_params, safe_id
+from tests.case_utils import assert_osdata, build_params, safe_id
 
 BSD_OSDATA_CASES = [
     (
@@ -54,6 +54,7 @@ BSD_OSDATA_CASES = [
             precision=PrecisionLevel.MINOR,
             confidence=0.75,
             evidence={"hit": "bsd"},
+            os_key="cpe:2.3:o:netbsd:netbsd:9.3:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -87,6 +88,7 @@ BSD_OSDATA_CASES = [
             precision=PrecisionLevel.MINOR,
             confidence=0.75,
             evidence={"hit": "bsd"},
+            os_key="cpe:2.3:o:freebsd:freebsd:13.3:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -103,6 +105,7 @@ BSD_OSDATA_CASES = [
             precision=PrecisionLevel.MINOR,
             confidence=0.75,
             evidence={"hit": "bsd"},
+            os_key="cpe:2.3:o:openbsd:openbsd:7.6:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -119,6 +122,7 @@ BSD_OSDATA_CASES = [
             precision=PrecisionLevel.MINOR,
             confidence=0.75,
             evidence={"hit": "bsd"},
+            os_key="cpe:2.3:o:netbsd:netbsd:10.0:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -192,10 +196,7 @@ BSD_OSDATA_CASES = [
 def test_bsd_normalize_os(text: str, data: dict | None, expected: OSData) -> None:
     """Ensure bsd inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # Real-world formats across FreeBSD 9.x-15.x, OpenBSD 5.x-7.x and NetBSD 6.x-10.x (#47).

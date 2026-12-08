@@ -1,0 +1,10 @@
+# VMware ESXi builds (test baseline, issue #86).
+# new builds are appended by the script, existing rows are never changed.
+esxi_builds = [
+  { build = 3620759, version = "6.0", name = "ESXi 6.0 Update 2", release = "Update 2", level = "Update 2", date = "2016-03-15" },
+  { build = 20036589, version = "7.0", name = "ESXi 7.0 Update 3f", release = "Update 3f", level = "Update 3", date = "2022-07-12" },
+]
+
+[meta]
+generated_at = "2000-01-01"
+sources = ["https://example.invalid/esxi"]
