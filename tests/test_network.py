@@ -125,7 +125,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:r7000_firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
         ),
     ),
     # Legacy generator coverage (network vendors). Each vendor once crossed every version with every
