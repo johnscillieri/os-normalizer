@@ -26,24 +26,7 @@ def test_cpe_macos_15_sequoia():
     assert p.os_key == "cpe:2.3:o:apple:macos:15.0:*:*:*:*:*:arm64:*"
 
 
-def test_cpe_cisco_ios_xe():
-    text = (
-        "Cisco IOS XE Software, Version 17.9.1a (Amsterdam) C9300-24T, universalk9, c9300-universalk9.17.9.1a.SPA.bin"
-    )
-    p = normalize_os(text)
-    assert p.os_key == "cpe:2.3:o:cisco:ios_xe:17.9.1a:*:universalk9:*:*:*:*:*"
-
-
-def test_cpe_juniper_junos():
-    text = "Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz EX4300-48T"
-    p = normalize_os(text)
-    assert p.os_key == "cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*"
-
-
-def test_cpe_fortinet_fortios():
-    text = "FortiGate-100F v7.2.7 build1600 (GA) FGT_7.2.7-build1600"
-    p = normalize_os(text)
-    assert p.os_key == "cpe:2.3:o:fortinet:fortios:7.2.7:*:*:*:*:*:*:*"
+# Network CPEs (IOS XE, Junos, FortiOS, ...) are checked in test_network.py's complete snapshots.
 
 
 @pytest.mark.parametrize(

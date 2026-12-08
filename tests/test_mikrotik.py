@@ -412,8 +412,7 @@ def test_prerelease_goes_in_cpe_update(text, version, os_key):
 
 
 def test_issue_examples():
-    r = normalize_os("RouterOS RB4011iGS+")
-    assert (r.family, r.vendor, r.product, r.hw_model) == (OSFamily.NETWORK, "MikroTik", "RouterOS", "RB4011iGS+")
+    # "RouterOS RB4011iGS+" is in LIVE_CASES.
     r = normalize_os("MikroTik FTP server (MikroTik 6.48.6) ready")
     assert r.os_key == "cpe:2.3:o:mikrotik:routeros:6.48.6:*:*:*:*:*:*:*"
     r = normalize_os("MikroTik RouterOS 7.13")

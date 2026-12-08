@@ -518,7 +518,7 @@ def test_pretty_name_free_text(pretty_name, distro, os_key):
         # "Linux Mint" isn't `uname -a` with a host called "Mint"; "Linux mint 5.15.0-91-generic" is.
         ("Linux Mint 21.3 Virginia", "linuxmint", "cpe:2.3:o:linuxmint:linux_mint:21.3:*:*:*:*:*:*:*"),
         ("Linux mint 5.15.0-91-generic x86_64", None, "cpe:2.3:o:linux:linux:*:*:*:*:*:*:x64:*"),
-        ("SUSE Linux Enterprise Server 15 SP6", "sles", "cpe:2.3:o:suse:linux_enterprise_server:15:sp6:*:*:*:*:*:*"),
+        # "... 15 SP6" is in PRETTY_NAME_CASES
         ("SUSE Linux Enterprise Server 15", "sles", "cpe:2.3:o:suse:linux_enterprise_server:15:*:*:*:*:*:*:*"),
         ("Fedora CoreOS 41.20241215.3.0", "fedora", "cpe:2.3:o:fedoraproject:fedora:41:*:*:*:*:*:*:*"),
         ("Ubuntu Core 22", "ubuntu-core", "cpe:2.3:o:canonical:ubuntu_core:22:*:*:*:*:*:*:*"),
