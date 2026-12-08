@@ -126,6 +126,11 @@ tell an agent's comment from the owner's reply.
 
 - Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`
   (3.11–3.15 plus free-threaded 3.14t and 3.15t; each session checks it got the intended build).
+- `.python-version` pins `3.11`, the lowest supported version, on purpose. Ruff's `py311` target
+  catches too-new syntax but not too-new stdlib APIs (such as `itertools.batched`, 3.12+), so the
+  everyday `uv run pytest -q` runs on 3.11 to catch those. The shared rule above about pinning
+  `3.15+gil` doesn't apply here; still run the explicit `--python 3.15+gil` and `--python 3.15t`
+  commands before a PR.
 - **Ruff must be clean.** After every change and before every commit, both of these must pass with
   no findings. Use `uv run` so the locked Ruff version is used:
 
