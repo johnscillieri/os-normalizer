@@ -428,20 +428,113 @@ def _token(value: str) -> str:
     return "_".join(re.split(r"[^a-z0-9._-]+", value.lower())).strip("_") or "unknown"
 
 
-def _vendor_product_from_cpe_name(cpe_name: str | None) -> tuple[str, str] | None:
-    """Vendor/product from an os-release CPE_NAME in CPE 2.2 URI ('cpe:/o:v:p:…') or 2.3 form."""
-    if not cpe_name:
+# CPE_NAME parsing follows NISTIR 7695 (CPE Naming 2.3): section 6.1 (URI binding, "cpe:/") and
+# section 6.2 (formatted string binding, "cpe:2.3:"). https://doi.org/10.6028/NIST.IR.7695
+_FS_COMPONENTS = 11  # part through other
+_URI_COMPONENTS = 7  # part through language
+_FS_PUNC = frozenset("!\"#$%&'()+,/:;<=>@[]^`{|}~")
+# A quoted character: punctuation, the escape and wildcard characters, and the "." "-" "_" that
+# unbind_fs (section 6.2.3) also accepts quoted.
+_FS_QUOTABLE = _FS_PUNC | frozenset("\\*?.-_")
+# The percent forms decode() accepts (section 6.1.3.2): punctuation plus "*" "?" "\"; %01/%02 are wildcards.
+_URI_PCT = frozenset(f"%{ord(c):02x}" for c in _FS_PUNC | frozenset("\\*?"))
+_PLAIN = re.compile(r"[a-z0-9._-]")
+
+
+def _split_fs(body: str) -> list[str] | None:
+    """Split formatted-string components on unquoted colons; None for a dangling backslash."""
+    parts, cur, i = [], [], 0
+    while i < len(body):
+        ch = body[i]
+        if ch == "\\":
+            if i + 1 == len(body):
+                return None
+            cur.append(body[i : i + 2])
+            i += 2
+            continue
+        if ch == ":":
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    parts.append("".join(cur))
+    return parts
+
+
+def _unquote_fs(value: str) -> str | None:
+    """Literal value of a formatted-string vendor/product; None if not one concrete value.
+
+    ANY ("*"), NA ("-"), unquoted wildcards and characters the grammar requires to be quoted are
+    rejected rather than guessed at.
+    """
+    if value in ("", "*", "-"):
         return None
-    text = cpe_name.strip().lower()
+    out, i = [], 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\\":
+            nxt = value[i + 1]  # _split_fs guarantees a following character
+            if nxt not in _FS_QUOTABLE:
+                return None
+            out.append(nxt)
+            i += 2
+        elif _PLAIN.fullmatch(ch):
+            out.append(ch)
+            i += 1
+        else:  # unquoted "*" / "?" wildcard, punctuation, whitespace or non-ASCII
+            return None
+    return "".join(out)
+
+
+def _decode_uri(value: str) -> str | None:
+    """Literal value of a URI vendor/product; None for ANY (""), NA ("-"), wildcards or bad encoding."""
+    if value in ("", "-"):
+        return None
+    out, i = [], 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "%":
+            form = value[i : i + 3]
+            if form not in _URI_PCT:  # includes the %01/%02 wildcards and truncated forms
+                return None
+            out.append(chr(int(form[1:], 16)))
+            i += 3
+        elif _PLAIN.fullmatch(ch) or ch == "~":
+            out.append(ch)
+            i += 1
+        else:
+            return None
+    return "".join(out)
+
+
+def _vendor_product_from_cpe_name(cpe_name: str | None) -> tuple[str, str] | None:
+    r"""Literal (unquoted) vendor/product of an os-release CPE_NAME, for an OS ("o") part.
+
+    Accepts the CPE 2.2 URI binding ('cpe:/o:v:p:…', percent-encoded) and the 2.3 formatted string
+    ('cpe:2.3:o:v:p:…', backslash-quoted). Delimiters inside a value stay in it: 'acme\:labs' and
+    'acme%3alabs' both give 'acme:labs', which build_cpe23 quotes again exactly once.
+
+    Only vendor and product are read. Components after the product may be missing (Amazon Linux
+    2023 ships 'cpe:2.3:o:amazon:amazon_linux:2023'), but a name with too many components, a
+    malformed escape, or a vendor/product that is empty, ANY, NA, a wildcard pattern or not valid
+    for its binding gives None, so a shifted or ambiguous token is never taken for a product.
+    """
+    text = (cpe_name or "").strip().lower()
     if text.startswith("cpe:2.3:"):
-        parts = text.split(":")[2:]
+        parts, limit, unquote = _split_fs(text[len("cpe:2.3:") :]), _FS_COMPONENTS, _unquote_fs
     elif text.startswith("cpe:/"):
-        parts = text[len("cpe:/") :].split(":")
+        parts, limit, unquote = text[len("cpe:/") :].split(":"), _URI_COMPONENTS, _decode_uri
     else:
         return None
-    if len(parts) >= 3 and parts[0] == "o" and parts[1] and parts[2]:  # noqa: PLR2004
-        return parts[1], parts[2]
-    return None
+    # At least part, vendor and product; never more components than the binding has.
+    if parts is None or not 3 <= len(parts) <= limit or parts[0] != "o":  # noqa: PLR2004
+        return None
+    vendor, product = unquote(parts[1]), unquote(parts[2])
+    # A lone quoted "*" or "-" ('\*', '%2a') is a literal, but _escape writes it back as ANY / NA.
+    if vendor is None or product is None or {vendor, product} & {"*", "-"}:
+        return None
+    return vendor, product
 
 
 _WINDOWS_SP_SUFFIX_RE = re.compile(r"\s+sp\d+$")

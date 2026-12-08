@@ -27,10 +27,15 @@ def test_distro_tokens_from_data(osrel, expected):
     assert _vp("Linux host 6.1.0", osrel) == expected
 
 
-def test_os_release_cpe_name_wins():
+def test_listed_distro_table_tokens_beat_cpe_name():
+    # CPE_NAME is kept as evidence, but a listed distro's NVD-checked table tokens are used.
     osrel = 'NAME="Rocky Linux"\nID=rocky\nVERSION_ID="9.4"\nCPE_NAME="cpe:/o:rocky:rocky:9::baseos"'
     r = normalize_os("Linux host 5.14.0", {"os_release": osrel})
     assert r.evidence["cpe_name"] == "cpe:/o:rocky:rocky:9::baseos"
+    assert r.os_key == "cpe:2.3:o:resf:rocky_linux:9.4:*:*:*:*:*:*:*"
+
+
+def test_unlisted_distro_uses_cpe_name_tokens():
     osrel_new = (
         'NAME="NewDistro"\nID=newdistro\nVERSION_ID="1.2"\nCPE_NAME="cpe:2.3:o:newvendor:newdistro:1.2:*:*:*:*:*:*:*"'
     )
