@@ -66,6 +66,28 @@ jobs:
       - name: Run tests
         run: uv run --locked --python "$INTERPRETER" pytest -q
 
+  # Downstream packagers run the suite from the sdist, so it must carry everything the tests need
+  # and pass with nothing but pytest installed. tests/test_sdist.py checks the member list.
+  sdist:
+    name: pytest from the sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      - name: Build the sdist
+        run: uv build --sdist --out-dir "$RUNNER_TEMP/dist"
+
+      - name: Run tests from the unpacked sdist
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar xzf "$RUNNER_TEMP"/dist/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP"/unpacked/*/
+          uv run --no-project --isolated --with pytest pytest -q -p no:cacheprovider
+
   ruff:
     name: Ruff
     runs-on: ubuntu-latest
