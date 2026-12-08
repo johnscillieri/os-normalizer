@@ -93,7 +93,7 @@ the `os_key` shown under it.
 
 | Platform | Recognized inputs | Example and its `os_key` |
 | --- | --- | --- |
-| Windows | Product names with edition (`Windows 11 Pro`, `Windows Server 2022 Datacenter`), NT versions and builds (`Windows NT 10.0 build 22631`, `10.0.22631`), browser user agents (`Windows NT 10.0; Win64`), SNMP sysDescr (`Software: Windows Version 6.3 (Build 9600 …)`) | `Windows NT 10.0 build 22631 Enterprise x64`<br>→ `cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:x64:*` |
+| Windows | Product names with edition (`Windows 11 Pro`, `Windows Server 2022 Datacenter`), NT versions and builds (`Windows NT 10.0 build 22631`), browser user agents (`Windows NT 10.0; Win64`), SNMP sysDescr (`Software: Windows Version 6.3 (Build 9600 …)`) | `Windows NT 10.0 build 22631 Enterprise x64`<br>→ `cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:x64:*` |
 | macOS | `macOS 14.7.2`, `Mac OS X 10.6.8`, `OS X 10.9.5`, Python's `macOS-14.1-arm64`, Darwin versions from `uname -a`, CFNetwork (`Darwin/23.2.0`) and target triples (`apple-darwin19.6.0`), codenames | `macOS 14.7.2`<br>→ `cpe:2.3:o:apple:macos:14.7.2:*:*:*:*:*:*:*` |
 | iOS / iPadOS | `iOS 17.5.1`, `iPadOS 16.7.6`, Safari user agents (`CPU iPhone OS 17_5`) | `Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15`<br>→ `cpe:2.3:o:apple:iphone_os:17.5:*:*:*:*:*:*:*` |
 | Android | `Android 14`, user agents (`Linux; Android 14; Pixel 8`) | `Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36`<br>→ `cpe:2.3:o:google:android:14:*:*:*:*:*:*:*` |
