@@ -1,8 +1,12 @@
 """Tests for merging and updating OSData objects."""
 
+import copy
+
 import pytest
 
-from os_normalizer import merge_os, normalize_os, update_os
+from os_normalizer import OSData, datastore, merge_os, normalize_os, update_os
+from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
 
 
 def test_merge_linux_uname_then_os_release() -> None:
@@ -187,3 +191,115 @@ def test_update_os_rejects_policy_and_positional_inplace() -> None:
     with pytest.raises(TypeError):
         update_os(existing, "Ubuntu 22.04.4 LTS", None, "auto", True)  # noqa: FBT003  # ty: ignore[too-many-positional-arguments] - the old positional call must fail
     assert existing.product == product_before
+
+
+# Issue #73: inference evidence and its confidence cap survive merge_os/update_os. The build is
+# derived from the packaged data's newest row so it stays beyond the data however current it is.
+_INFERRED_BUILD = datastore.tables().windows_client_builds[-1][1] + 1000
+
+
+def _inferred_windows() -> OSData:
+    p = normalize_os(f"Windows NT 10.0 build {_INFERRED_BUILD} x64")
+    assert "product" in p.evidence["inferred"]
+    assert p.confidence == INFERRED_CONFIDENCE_CAP
+    return p
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_with_empty_keeps_inference_cap(reverse) -> None:
+    p = _inferred_windows()
+    before = copy.deepcopy(p)
+    merged = merge_os(OSData(), p) if reverse else merge_os(p, OSData())
+    assert merged.confidence == INFERRED_CONFIDENCE_CAP
+    assert merged.evidence["inferred"] == p.evidence["inferred"]
+    assert merged.product == "Windows 11"
+    assert p == before  # the inputs are not mutated
+
+
+@pytest.mark.parametrize("inplace", [False, True])
+def test_update_without_new_information_keeps_inference_cap(inplace) -> None:
+    p = _inferred_windows()
+    before = copy.deepcopy(p)
+    updated = update_os(p, inplace=inplace)
+    assert updated.confidence == INFERRED_CONFIDENCE_CAP
+    assert updated.evidence["inferred"] == before.evidence["inferred"]
+    if inplace:
+        assert updated is p
+    else:
+        assert updated is not p
+        assert p == before
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_with_explicit_matching_value_confirms_inference(reverse) -> None:
+    # A known product name that agrees with the inferred one resolves the inference.
+    p = _inferred_windows()
+    named = normalize_os("Microsoft Windows 11 Pro")
+    assert named.product == "Windows 11"
+    assert "inferred" not in named.evidence
+    merged = merge_os(named, p) if reverse else merge_os(p, named)
+    assert "inferred" not in merged.evidence
+    assert merged.precision == "build"
+    assert merged.confidence == 0.85
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_with_conflicting_value_keeps_inference(reverse) -> None:
+    # The inferred result wins on precision; a disagreeing name doesn't confirm it.
+    p = _inferred_windows()
+    other = normalize_os("Microsoft Windows 10 Pro")
+    merged = merge_os(other, p) if reverse else merge_os(p, other)
+    assert merged.product == "Windows 11"
+    assert "product" in merged.evidence["inferred"]
+    assert merged.confidence == INFERRED_CONFIDENCE_CAP
+    assert merged.evidence["conflicts"]["product"] == ["Windows 11", "Windows 10"]
+
+
+def test_merge_keeps_inferences_from_both_inputs() -> None:
+    a = OSData(
+        family=OSFamily.LINUX,
+        product="Foo",
+        precision=PrecisionLevel.PRODUCT,
+        confidence=0.6,
+        evidence={"inferred": {"product": "a"}},
+    )
+    b = OSData(
+        family=OSFamily.LINUX,
+        distro="foo",
+        precision=PrecisionLevel.FAMILY,
+        confidence=0.6,
+        evidence={"inferred": {"distro": "b"}},
+    )
+    merged = merge_os(a, b)
+    assert merged.evidence["inferred"] == {"product": "a", "distro": "b"}
+
+
+def test_merge_drops_inference_for_a_value_that_lost() -> None:
+    # The kept product came from the non-inferring input, so the other input's inference doesn't apply.
+    known = OSData(
+        family=OSFamily.WINDOWS,
+        product="Windows 10",
+        version_major=10,
+        version_build="19045",
+        precision=PrecisionLevel.BUILD,
+        confidence=0.85,
+    )
+    guess = OSData(
+        family=OSFamily.WINDOWS,
+        product="Windows 11",
+        precision=PrecisionLevel.PRODUCT,
+        confidence=0.6,
+        evidence={"inferred": {"product": "guess"}},
+    )
+    merged = merge_os(guess, known)
+    assert merged.product == "Windows 10"
+    assert "inferred" not in merged.evidence
+    assert merged.confidence == 0.85
+
+
+def test_merge_known_results_keep_confidence() -> None:
+    p1 = normalize_os("Windows NT 10.0 build 22631 Enterprise x64")
+    assert "inferred" not in p1.evidence
+    merged = merge_os(p1, OSData())
+    assert merged.confidence == p1.confidence == 0.85
+    assert "inferred" not in merged.evidence
