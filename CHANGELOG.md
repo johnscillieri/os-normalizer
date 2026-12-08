@@ -28,6 +28,10 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 - **Netgear `os_key` uses NVD's per-model product** (#147). **Every Netgear `os_key` with a model changes.** NVD has no `netgear:firmware` product; it names firmware per model. `NETGEAR Firmware V1.0.9.88_10.2.88 R7000` now gives `cpe:2.3:o:netgear:r7000_firmware:1.0.9.88_10.2.88` (was `netgear:firmware:…`). Banners without a model keep `netgear:firmware`. A Netgear banner without a version now has `precision="product"`.
 - **Junos `os_key` matches NVD** (#133). **Every Junos `os_key` changes.** NVD writes the release level in the CPE `update` field, so `20.4R3-S3` now gives `cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*` (was `junos:20.4r3-s3:*:…`, which matched no NVD entry). X-train releases, which gave no version at all, now parse: `15.1X49-D170.4` gives version 15.1 and `junos:15.1x49:d170`. `version_build` keeps the full release as written, build number included (`21.4R3-S3.4`, was `21.4R3-S3`), and the release level is in `evidence["release"]` (plus `evidence["train"]` for X trains). Precision is `patch` for a release level and `build` when a build number or package is present (was `minor`).
 
+### Removed
+
+- **`os_normalizer.helpers.canonical_key()`** (#165). It was never called and was not exported from `os_normalizer`; `OSData.os_key` replaced it. Code that imported it from `os_normalizer.helpers` should use `os_key` instead.
+
 ### Fixed
 
 - **`merge_os` records a longer `kernel_version` conflict the right way round** (#103). When the other input's longer `kernel_version` won (`5.15.0-122-generic` over the base's `5.15`), `evidence["conflicts"]["kernel_version"]` was `["5.15", "5.15.0-122-generic"]`, with the kept value second, and `evidence["alt"]["kernel_version"]` held the kept value. It is now `["5.15.0-122-generic", "5.15"]` and `alt` holds `"5.15"`, as documented.
