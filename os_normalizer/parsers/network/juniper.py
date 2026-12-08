@@ -9,7 +9,10 @@ from os_normalizer.models import OSData
 JUNOS_RE = re.compile(r"\bjunos\b", re.IGNORECASE)
 JUNOS_VER_RE = re.compile(r"\b(\d{1,2}\.\d{1,2}R\d+(?:-\w+\d+)?)\b", re.IGNORECASE)
 JUNOS_PKG_RE = re.compile(r"\b(jinstall-[a-z0-9_.-]+\.tgz)\b", re.IGNORECASE)
-JUNOS_MODEL_RE = re.compile(r"\b(EX\d{3,4}-\d{2}[A-Z]?|QFX\d{3,4}\w*|SRX\d{3,4}\w*|MX\d{2,3}\w*)\b", re.IGNORECASE)
+# hw_model keeps the full model token as written, not just the series (#82): a family,
+# its number with an optional letter (SRX550M), then up to three hyphenated suffixes
+# (QFX5120-48Y-8C, EX2300-C-12P, EX4300-48T-AFI). Bare models (MX960, EX9208) match too.
+JUNOS_MODEL_RE = re.compile(r"\b((?:EX|QFX|SRX|MX)\d{2,5}[A-Z]?(?:-[A-Z0-9]{1,4}){0,3})\b", re.IGNORECASE)
 
 
 def parse_juniper(text: str, p: OSData) -> OSData:
