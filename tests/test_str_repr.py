@@ -4,7 +4,11 @@ These tests instantiate OSData directly to validate formatting behavior,
 independent of parsing logic.
 """
 
-from os_normalizer import OSData
+import itertools
+
+import pytest
+
+from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
 
 
@@ -109,3 +113,133 @@ def test_repr_delegates_to_str():
     # __repr__ is prefixed with OSData(...)
     assert repr(p).startswith("OSData(")
     assert "Acme WidgetOS" in repr(p)
+
+
+# --- Windows results with missing version fields (#105) ---
+
+
+def _windows(
+    product: str,
+    *,
+    major: int | None = None,
+    minor: int | None = None,
+    build: str | None = None,
+    kernel: str | None = None,
+) -> OSData:
+    return OSData(
+        family=OSFamily.WINDOWS,
+        vendor="Microsoft",
+        product=product,
+        version_major=major,
+        version_minor=minor,
+        version_build=build,
+        kernel_version=kernel,
+    )
+
+
+def test_str_windows_family_only():
+    assert str(_windows("Windows")) == "Microsoft Windows"
+
+
+def test_str_windows_product_only():
+    assert str(_windows("Windows Server 2019")) == "Microsoft Windows Server 2019"
+
+
+def test_str_windows_nt_version_without_build():
+    p = _windows("Windows 10", major=10, minor=0)
+    assert str(p) == "Microsoft Windows 10 10.0"
+
+
+def test_str_windows_nt_version_matching_kernel_version_is_not_repeated():
+    p = _windows("Windows 10/11", major=10, minor=0, kernel="10.0")
+    assert str(p) == "Microsoft Windows 10/11 10.0"
+
+
+def test_str_windows_major_only():
+    assert str(_windows("Windows 10", major=10)) == "Microsoft Windows 10 10"
+
+
+def test_str_windows_major_and_build_without_minor():
+    p = _windows("Windows 10", major=10, build="19045")
+    assert str(p) == "Microsoft Windows 10 10 build 19045"
+
+
+def test_str_windows_build_only():
+    assert str(_windows("Windows 10", build="19045")) == "Microsoft Windows 10 build 19045"
+
+
+def test_str_windows_kernel_version_without_nt_version():
+    p = _windows("Windows 10", kernel="22H2")
+    assert str(p) == "Microsoft Windows 10 (22H2)"
+
+
+def test_str_windows_full_build_from_parser_unchanged():
+    assert str(normalize_os("Microsoft Windows [Version 10.0.19045.3803]")) == (
+        "Microsoft Windows 10 (22H2) 10.0.19045"
+    )
+
+
+@pytest.mark.parametrize(
+    ("major", "minor", "build", "kernel"),
+    list(itertools.product((None, 10), (None, 0), (None, "19045"), (None, "10.0", "22H2"))),
+)
+def test_str_windows_never_prints_none(major, minor, build, kernel):
+    p = _windows(
+        product="Windows 10",
+        major=major,
+        minor=minor,
+        build=build,
+        kernel=kernel,
+    )
+    text = str(p)
+    assert "None" not in text
+    assert text.startswith("Microsoft Windows 10")
+    for known in (major, build):
+        if known is not None:
+            assert str(known) in text
+    if kernel == "22H2":
+        assert "(22H2)" in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Windows", "Windows 10", "Windows Server 2019", "Windows NT 10.0", "Windows NT 6.1", "Microsoft Windows"],
+)
+def test_str_windows_parser_results_never_print_none(text):
+    assert "None" not in str(normalize_os(text))
+
+
+# --- Generic formatting fallbacks and full() ---
+
+
+def test_str_falls_back_to_pretty_name_then_family_then_unknown():
+    assert str(OSData(pretty_name="Some OS")) == "Some OS"
+    assert str(OSData(family=OSFamily.LINUX)) == "linux"
+    assert str(OSData()) == "Unknown OS"
+
+
+def test_str_confidence_without_precision():
+    assert str(OSData(vendor="Acme", confidence=0.5)) == "Acme {0.50}"
+
+
+def test_full_lists_every_field_aligned():
+    p = OSData(
+        family=OSFamily.LINUX,
+        vendor="Canonical",
+        like_distros=["debian"],
+        precision=PrecisionLevel.MAJOR,
+        confidence=0.7,
+        evidence={"b": 1, "a": "x"},
+    )
+    lines = p.full(none_str="-").splitlines()
+    assert len({line.index(" : ") for line in lines}) == 1  # values are aligned
+    rows = {name.rstrip(): value for name, value in (line.split(" : ", 1) for line in lines)}
+    assert next(iter(rows)) == "family"
+    assert rows["family"] == "linux"
+    assert rows["vendor"] == "Canonical"
+    assert rows["product"] == "-"
+    assert rows["like_distros"] == "debian"
+    assert rows["precision"] == "major"
+    assert rows["confidence"] == "0.70"
+    assert rows["evidence"] == "{a='x', b=1}"
+    assert "<None>" in OSData().full()

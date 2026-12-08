@@ -48,7 +48,7 @@ class OSData:
     # Canonical key for deduplication / indexing
     os_key: str | None = field(default=None, compare=False)
 
-    def __str__(self) -> str:  # noqa: C901, PLR0912  # pragma: no cover - formatting helper
+    def __str__(self) -> str:  # noqa: C901, PLR0912
         """Return a one-line human-readable summary."""
         parts: list[str] = []
 
@@ -115,11 +115,11 @@ class OSData:
 
         return " ".join(parts)
 
-    def __repr__(self) -> str:  # pragma: no cover - formatting helper
+    def __repr__(self) -> str:
         """Return the concise __str__ summary wrapped in OSData(...)."""
         return f"OSData({self!s})"
 
-    def full(self, none_str: str = "<None>") -> str:  # pragma: no cover - formatting helper
+    def full(self, none_str: str = "<None>") -> str:
         """Return all fields in a neat two-column, aligned layout.
 
         Example:
@@ -156,16 +156,29 @@ class OSData:
 
 
 def _format_windows(p: OSData) -> str:
+    """Format a Windows result, printing only the version parts that are known."""
+    nt_version = f"{p.version_major}.{p.version_minor}"
+    show_kernel = p.kernel_version and p.kernel_version != nt_version
     parts = [
         p.vendor,
         p.product,
         p.edition,
         p.codename,
-        f"({p.kernel_version})" if p.kernel_version != f"{p.version_major}.{p.version_minor}" else "",
-        f"{p.version_major}.{p.version_minor}.{p.version_build}",
+        f"({p.kernel_version})" if show_kernel else None,
+        _windows_version(p),
         p.arch,
     ]
     return " ".join(part for part in parts if part)
+
+
+def _windows_version(p: OSData) -> str | None:
+    """Return the known part of major.minor.build, e.g. "10.0.22631", "10.0", "10 build 22631"."""
+    if p.version_major is None:
+        return f"build {p.version_build}" if p.version_build else None
+    if p.version_minor is None:
+        return f"{p.version_major} build {p.version_build}" if p.version_build else str(p.version_major)
+    version = f"{p.version_major}.{p.version_minor}"
+    return f"{version}.{p.version_build}" if p.version_build else version
 
 
 if __name__ == "__main__":
