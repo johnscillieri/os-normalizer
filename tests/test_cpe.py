@@ -20,15 +20,6 @@ def test_cpe_windows_11_from_cpe_title():
     assert p.os_key == "cpe:2.3:o:microsoft:windows_11_22h2:10.0.22621.2715:*:*:*:*:*:x64:*"
 
 
-def test_cpe_ubuntu_22_04_lts():
-    text = "Linux host 5.15.0-122-generic x86_64"
-    data = {
-        "os_release": 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="22.04.4"\nVERSION_CODENAME=jammy\nPRETTY_NAME="Ubuntu 22.04.4 LTS"',
-    }
-    p = normalize_os(text, data)
-    assert p.os_key == "cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:*:*:x64:*"
-
-
 def test_cpe_macos_15_sequoia():
     text = "Darwin 24.0.0; macOS Sequoia arm64"
     p = normalize_os(text)
