@@ -55,13 +55,28 @@ def uv_request(version: str, build: str) -> str:
     return f"{version}t" if build == FREE_THREADED else f"{version}+gil"
 
 
+def session_python(entry: dict, session_name: str = "tests") -> str | None:
+    """Return the interpreter a ``nox -l --json`` entry tests, or None if it isn't a tests session.
+
+    Handles both noxfile styles: one parametrized ``tests`` session with ``python`` set, and one
+    session per interpreter named ``tests-<python>``, tagged ``tests``, with ``python`` null.
+    """
+    name = entry.get("name", "")
+    if name != session_name and session_name not in (entry.get("tags") or []):
+        return None
+    if entry.get("python"):
+        return entry["python"]
+    prefix = f"{session_name}-"
+    return name.removeprefix(prefix) if name.startswith(prefix) else None
+
+
 def build_matrix(sessions: list[dict], session_name: str = "tests") -> dict[str, list[dict[str, str]]]:
     """Turn ``nox -l --json`` output into a GitHub Actions ``strategy.matrix`` value."""
     include = []
     for entry in sessions:
-        if entry.get("name") != session_name:
+        python = session_python(entry, session_name)
+        if python is None:
             continue
-        python = entry["python"]
         version, build = parse_spec(python)
         include.append(
             {
@@ -72,7 +87,7 @@ def build_matrix(sessions: list[dict], session_name: str = "tests") -> dict[str,
             }
         )
     if not include:
-        msg = f"no nox sessions named {session_name!r} with a python version"
+        msg = f"no nox {session_name!r} sessions with a python version"
         raise ValueError(msg)
     return {"include": include}
 
