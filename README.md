@@ -4,12 +4,14 @@ A Python library for identifying and parsing operating system information from v
 
 ## Overview
 
-The OS Normalizer library parses raw operating system strings and supplimental data to identify the OS family, version, architecture, and other details. It supports parsing of:
+The OS Normalizer library parses raw operating system strings and supplemental data to identify the OS family, version, architecture, and other details. It supports parsing of:
 
 - Windows (NT builds, versions)
 - macOS (Darwin versions, codenames)
 - Linux distributions (Ubuntu, Debian, Red Hat, etc.)
-- iOS and Android mobile OS
+- iOS, Android and HarmonyOS mobile OS
+- Solaris (SunOS 5.x)
+- VMware ESXi
 - BSD variants (FreeBSD, OpenBSD, NetBSD) and derivatives (DragonFly BSD, pfSense, OPNsense, TrueNAS CORE, FreeNAS, GhostBSD, MidnightBSD, HardenedBSD)
 - Network operating systems (Cisco IOS, Junos, FortiOS, Huawei VRP, MikroTik RouterOS, Palo Alto PAN-OS, etc.)
 
@@ -32,7 +34,7 @@ from os_normalizer import normalize_os
 result = normalize_os("Windows NT 10.0 build 22631 Enterprise x64")
 print(result.family)  # windows
 print(result.product)  # Windows 11
-print(result.version_major)  # 11
+print(result.version_major)  # 10
 ```
 
 ### Using OS Release Data
@@ -85,7 +87,7 @@ print(result.os_key)  # cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3:*:*:*:*:*:*
 
 Represents structured operating system information:
 
-- `family`: OS family (windows, linux, macos, ios, android, bsd, network-os)
+- `family`: OS family (windows, linux, macos, ios, android, harmonyos, bsd, solaris, esxi, network-os)
 - `vendor`: Vendor name (Microsoft, Apple, Cisco, etc.)
 - `product`: Product name (Windows 11, Ubuntu, macOS, etc.)
 - `edition`: Edition information (Pro, Enterprise, etc.)
@@ -108,9 +110,10 @@ Represents structured operating system information:
 ## Release data and new OS versions
 
 Version knowledge (Windows builds and products, macOS Darwin versions and codenames, Linux
-distribution names, codenames and CPE tokens, Huawei model series and the NVD firmware CPE products
-they map to, VMware ESXi build numbers and their release levels) lives in TOML files shipped with the
-package: `os_normalizer/data/windows.toml`, `apple.toml`, `linux.toml`, `huawei.toml`, and `vmware.toml`.
+distribution names, codenames and CPE tokens, BSD derivatives and their CPE tokens, Huawei model
+series and the NVD firmware CPE products they map to, VMware ESXi build numbers and their release
+levels) lives in TOML files shipped with the package: `os_normalizer/data/windows.toml`,
+`apple.toml`, `linux.toml`, `bsd.toml`, `huawei.toml`, and `vmware.toml`.
 
 Releases newer than the data are still recognized where a rule allows it: unknown Windows 11 builds,
 `Windows Server <year>` / `Windows 1N` names, and Darwin versions map to the expected product/version
@@ -137,21 +140,23 @@ vendor = "NewCo"
 ```python
 from os_normalizer import load_overrides, clear_overrides, normalize_os
 
-load_overrides("my-os-data.toml")   # or a dict with the same structure
+# load_overrides also accepts a dict with the same structure
+load_overrides("my-os-data.toml")
 normalize_os("Windows NT 10.0 build 26300").kernel_version  # '26H2'
 clear_overrides()
 ```
 
 Or set `OS_NORMALIZER_DATA=/path/to/my-os-data.toml` (several files separated by `:` on
 macOS/Linux, `;` on Windows). Rows merge by key (`start` for builds, `name` for products,
-`darwin` for macOS, `id` for distros). The library never fetches data from the network.
+`darwin` for macOS, `id` for distros and BSD derivatives). The library never fetches data from the
+network.
 
 ## Architecture
 
 The library follows a modular architecture:
 
 - **os_normalizer.py**: Main orchestration logic that delegates to appropriate parsers
-- **parsers/**: OS-specific parsers (macOS, Linux, Windows, Network, Mobile, BSD)
+- **parsers/**: OS-specific parsers (macOS, Linux, Windows, Network, Mobile, BSD, Solaris, ESXi)
 - **models.py**: Data models for parsed results
 - **data/*.toml**: Release data (build maps, products, codenames, distros, CPE tokens)
 - **datastore.py** / **overrides.py**: Load the release data and apply user override layers
@@ -160,15 +165,17 @@ The library follows a modular architecture:
 
 ## Testing
 
-You can run tests with uv in a few ways:
+Development uses [uv](https://docs.astral.sh/uv/). `uv run` installs the project and its dev
+dependencies into `.venv` on first use.
 
-- Ephemeral runner (downloads pytest if needed):
-  - `uvx pytest`
-- Use the project environment and dev dependencies declared in `pyproject.toml`:
-  - `uv run --group dev pytest`
-- Optional editable install for import paths:
-  - `uv pip install -e .`
-  - `uv run pytest`
+- Run the tests: `uv run pytest -q` (on Python 3.11, pinned in `.python-version`, the lowest
+  supported version)
+- Check formatting and lint with Ruff; both must pass with no findings:
+  - `uv run ruff format --check .`
+  - `uv run ruff check .`
+
+`tests/test_readme.py` runs the Python examples in this README and checks each `# value` comment
+against the real output, so update those comments when the output changes.
 
 ### Using Nox
 
