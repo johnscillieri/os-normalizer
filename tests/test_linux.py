@@ -202,7 +202,7 @@ LINUX_OSDATA_CASES = [
             family="linux",
             vendor="Fedora Project",
             product="Fedora Linux",
-            codename="Workstation Edition",
+            codename=None,  # an edition label, not a release codename (#79)
             version_major=33,
             kernel_name="linux",
             kernel_version="5.14.0-70.fc33.x86_64",
@@ -345,3 +345,57 @@ def test_linux_normalize_os(text: str, data: dict | None, expected: OSData) -> N
     # os_key is compare=False on OSData, so == alone never checks it (#13).
     if expected.os_key is not None:
         assert result.os_key == expected.os_key
+
+
+# Codename precedence in os-release (#79): a nonempty VERSION_CODENAME wins; a present-but-empty one means
+# "no codename"; otherwise the PRETTY_NAME parenthetical, unless it names a variant or edition.
+CODENAME_CASES = [
+    (
+        "variant parenthetical, no codename keys",
+        'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=33\nVARIANT="Server Edition"\n'
+        'PRETTY_NAME="Fedora Linux 33 (Server Edition)"',
+        None,
+    ),
+    (
+        "parenthetical matching VARIANT that isn't edition-shaped",
+        'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=40\nVARIANT="Silverblue"\n'
+        'PRETTY_NAME="Fedora Linux 40 (Silverblue)"',
+        None,
+    ),
+    (
+        "empty VERSION_CODENAME suppresses the parenthetical",
+        'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=40\nVERSION_CODENAME=""\n'
+        'PRETTY_NAME="Fedora Linux 40 (KDE Plasma)"',
+        None,
+    ),
+    (
+        "nonempty VERSION_CODENAME wins over the parenthetical",
+        'NAME="Debian GNU/Linux"\nID=debian\nVERSION_ID=12\nVERSION_CODENAME=bookworm\n'
+        'PRETTY_NAME="Debian GNU/Linux 12 (something else)"',
+        "Bookworm",
+    ),
+    (
+        "nonempty VERSION_CODENAME wins over a VARIANT",
+        'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\nVERSION_CODENAME=noble\nVARIANT="Server"\n'
+        'PRETTY_NAME="Ubuntu 24.04.1 LTS"',
+        "Noble",
+    ),
+    (
+        "release-codename parenthetical without VERSION_CODENAME",
+        'NAME="Debian GNU/Linux"\nID=debian\nVERSION_ID=10\nPRETTY_NAME="Debian GNU/Linux 10 (buster)"',
+        "Buster",
+    ),
+    (
+        "RHEL codename parenthetical",
+        'NAME="Red Hat Enterprise Linux"\nID=rhel\nVERSION_ID="9.4"\nPRETTY_NAME="Red Hat Enterprise Linux 9.4 (Plow)"',
+        "Plow",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("os_release", "expected"),
+    [pytest.param(osrel, exp, id=name) for name, osrel, exp in CODENAME_CASES],
+)
+def test_os_release_codename_precedence(os_release: str, expected: str | None) -> None:
+    assert normalize_os("Linux", {"os_release": os_release}).codename == expected
