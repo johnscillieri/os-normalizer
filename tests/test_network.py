@@ -774,7 +774,7 @@ def test_netgear_model_alone_is_not_netgear(text: str) -> None:
     r = normalize_os(text)
     assert r.vendor is None
     assert r.hw_model is None
-    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+    assert r.os_key is None  # unrecognized text has no os_key (#102)
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
