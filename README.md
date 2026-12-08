@@ -164,7 +164,7 @@ each and combine them:
     fields that is `None` is filled from the other.
   - When both have a different value, the base's value is kept. `evidence["conflicts"][field]`
     records `[kept, other]`, and for descriptive fields (not the `version_*` fields)
-    `evidence["alt"][field]` records the other value.
+    `evidence["alt"][field]` records the other value (see [Evidence](#evidence)).
   - Exceptions: the longer `kernel_version` wins (`5.15.0-122-generic` over `5.15.0`), and
     `like_distros` is the union of both lists, in order, without duplicates.
   - The other evidence keys are combined key by key. When both inputs have the same key, the other
@@ -218,10 +218,8 @@ Represents structured operating system information:
 - `precision`: How much of the version is known (unknown, family, product, major, minor, patch, build;
   see [Precision and confidence](#precision-and-confidence))
 - `confidence`: Heuristic score from 0.0 to 1.0, for ranking results
-- `evidence`: Evidence used for parsing decisions. `evidence["inferred"]` maps a field to the reason
-  it was inferred by rule rather than found in the release data (e.g. a Windows build newer than
-  the data); confidence is capped at 0.65 for such results. `merge_os` records conflicts in
-  `evidence["conflicts"]` and `evidence["alt"]` (see [Combining results](#combining-results)).
+- `evidence`: Details behind the result. `inferred`, `conflicts` and `alt` are stable; the other keys
+  are diagnostic and may change in any release (see [Evidence](#evidence)).
 - `os_key`: Canonical key for deduplication (CPE 2.3), or `None` when the input isn't recognized
   (no family and no known vendor and product, e.g. `normalize_os("aaaa")`). A recognized family
   with no product still gets its family key: `normalize_os("Linux").os_key` is
@@ -257,6 +255,48 @@ print(result.version_major, result.version_minor, result.version_build, result.v
 
 result = normalize_os("Windows NT 6.1 build 7601")
 print(result.product, result.kernel_version)  # Windows 7 6.1
+```
+
+### Evidence
+
+`evidence` is a dict. Three of its keys are stable: from 1.0, their names and shapes change only in a
+major release. Each one is present only when it has an entry.
+
+| Key | Shape | Written by |
+| --- | --- | --- |
+| `inferred` | `dict[str, str]`: field name to the reason it was inferred | parsers; kept or dropped by `merge_os` |
+| `conflicts` | `dict[str, list]`: field name to `[kept, other]` | `merge_os`, `update_os` |
+| `alt` | `dict[str, value]`: field name to the value that wasn't kept | `merge_os`, `update_os` |
+
+- `inferred`: the keys are `OSData` field names, plus `version` for the `version_major`,
+  `version_minor` and `version_patch` fields together. Today they are `product` (a Windows build or
+  BSD derivative newer than the data), `distro` (a Linux distribution guessed from a kernel release
+  tag such as `.el9`) and `version` (macOS from a Darwin version newer than the data). New keys may
+  appear. The reason is text for people to read; don't parse it, it may change in any release. A
+  result with `inferred` has `confidence` capped at 0.65.
+- `conflicts`: the keys are the `OSData` fields both inputs set to different values, the
+  `version_*` fields included. Each value is a two-item list: the value `merge_os` kept, then the
+  value it set aside. Entries the base input already had from an earlier merge are kept.
+- `alt`: the same keys as `conflicts`, except the `version_*` fields. Each value is the one set
+  aside (the second item of the `conflicts` entry).
+- The values in `conflicts` and `alt` have the field's own type: `str`, `int`, or `OSFamily` for
+  `family`. `OSFamily` is a `StrEnum`, so it equals its string (`'linux'`) and serializes as one.
+
+Every other key (`hit`, `nt_version`, `version_raw`, `release`, MikroTik's firmware fields, ...) is
+diagnostic: which parser writes it, its name and its value may change in any release, so don't
+depend on them. All evidence values are plain `str`, `int`, `float`, `bool`, `list` and `dict` (and
+`OSFamily`), so `json.dumps(result.evidence)` always works.
+
+```python
+from os_normalizer import merge_os, normalize_os
+
+guess = normalize_os("Windows NT 10.0 build 99999")
+guess.product, guess.confidence  # ('Windows 11', 0.65)
+sorted(guess.evidence["inferred"])  # ['product']
+
+merged = merge_os(normalize_os("Linux 5.15.0-122-generic"), normalize_os("Linux 5.15"))
+merged.evidence["conflicts"]["kernel_version"]  # ['5.15.0-122-generic', '5.15']
+merged.evidence["alt"]["kernel_version"]  # '5.15'
 ```
 
 ### Precision and confidence
@@ -341,8 +381,8 @@ to break any of these:
   and the exceptions they raise. Other modules are internal.
 - **The `OSData` fields**: their names, types and meanings, and the existing values of `family` and
   `precision`. A new `family` value (a newly supported OS family) is not a breaking change.
-- **The `evidence` keys documented as stable**, and their shapes ([#103](https://github.com/johnscillieri/os-normalizer/issues/103)). Other evidence
-  keys are diagnostic and may change in any release.
+- **The stable `evidence` keys** (`inferred`, `conflicts`, `alt`) and their shapes (see
+  [Evidence](#evidence)). Other evidence keys are diagnostic and may change in any release.
 - **The override file format**: the table names and row keys `load_overrides` and
   `OS_NORMALIZER_DATA` accept.
 
