@@ -10,6 +10,7 @@ from typing import Any
 from os_normalizer.constants import PRECISION_ORDER, OSFamily, PrecisionLevel
 from os_normalizer.cpe import build_cpe23
 from os_normalizer.helpers import (
+    INFERRED_CONFIDENCE_CAP,
     OS_RELEASE_KEYS,
     extract_arch_from_text,
     os_release_from_data,
@@ -264,6 +265,37 @@ def _union_unique(values: Iterable[str]) -> list[str]:
     return out
 
 
+def _inferred_value(p: OSData, field: str) -> object:
+    """Return the value an ``evidence["inferred"]`` entry refers to (``version`` covers all its parts)."""
+    if field == "version":
+        return (p.version_major, p.version_minor, p.version_patch)
+    return getattr(p, field, None)
+
+
+def _inferred(p: OSData) -> dict[str, str]:
+    return dict((p.evidence or {}).get("inferred") or {})
+
+
+def _merge_inferred(r: OSData, a: OSData, b: OSData) -> dict[str, str]:
+    """Return the inferences from ``a`` and ``b`` that still apply to the merged result ``r``.
+
+    An inferred field stays inferred unless the merged value didn't come from the inference (the
+    other input's value won), or the other input gave the same value without inferring it.
+    """
+    kept: dict[str, str] = {}
+    for src, other in ((a, b), (b, a)):
+        other_inferred = _inferred(other)
+        for field, reason in _inferred(src).items():
+            value = _inferred_value(r, field)
+            if value != _inferred_value(src, field):
+                continue
+            confirmed = _inferred_value(other, field)
+            if field not in other_inferred and confirmed not in (None, (None, None, None)) and confirmed == value:
+                continue
+            kept.setdefault(field, reason)
+    return kept
+
+
 def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict step per field group
     """Merge two OSData objects into a new one.
 
@@ -345,6 +377,14 @@ def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict 
     r.precision = new_prec
     r.confidence = max(a.confidence, b.confidence)
     update_confidence(r, r.precision)
+
+    # Inference survives the merge unless the other input confirmed the value (issue #73)
+    inferred = _merge_inferred(r, a, b)
+    if inferred:
+        r.evidence["inferred"] = inferred
+        r.confidence = min(r.confidence, INFERRED_CONFIDENCE_CAP)
+    else:
+        r.evidence.pop("inferred", None)
 
     # Attach conflicts/alternates
     if conflicts:

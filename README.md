@@ -281,8 +281,8 @@ same host, not as a threshold with a fixed meaning. It's set like this:
 - The parser raises it to a floor for the precision it reached: 0.60 `product`, 0.70 `major`,
   0.75 `minor`, 0.80 `patch`, 0.85 `build`.
 - When a field was inferred by rule rather than found in the release data, it's listed in
-  `evidence["inferred"]` and confidence is capped at 0.65. (`merge_os` doesn't keep this cap yet:
-  [#73](https://github.com/johnscillieri/os-normalizer/issues/73).)
+  `evidence["inferred"]` and confidence is capped at 0.65. `merge_os` and `update_os` keep the flag
+  and the cap, unless the other input gives the same value without inferring it.
 
 The exact numbers can change between releases (see
 [Versioning and stability](#versioning-and-stability)); the order of `precision` levels won't.
