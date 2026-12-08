@@ -13,7 +13,14 @@ DARWIN_RE = re.compile(
     r"\bdarwin\b[^\d\n]*?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b",
     re.IGNORECASE,
 )
-MACOS_VER_FALLBACK_RE = re.compile(r"\bmacos\s?(\d+)(?:\.(\d+))?", re.IGNORECASE)
+# "macOS 14.7.2", "Mac OS X 10.6.8", "MacOSX 10.15", "OS X 10.9", "macOS-14.1-arm64" (the spellings
+# MACOS_RE in os_normalizer.py detects). The "x" must end a word so "macos x86_64" isn't version 86.
+# Underscore versions ("Mac OS X 10_15_7") are rejected on purpose: browsers freeze that user-agent
+# token at 10_15_7 whatever macOS actually runs, so it isn't a real version.
+MACOS_VER_FALLBACK_RE = re.compile(
+    r"\b(?:mac\s?os(?:\s?x\b)?|os\s?x\b)[\s/-]?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?![\d_])",
+    re.IGNORECASE,
+)
 
 # Darwin majors that map onto each macOS numbering scheme.
 _FIRST_DARWIN = 5  # Mac OS X 10.1
@@ -102,17 +109,29 @@ def _apply_darwin_mapping(t: str, p: OSData) -> None:
 
 
 def _apply_version_fallback(t: str, p: OSData) -> None:
-    if p.version_major:
-        return
+    """Read an explicit "macOS <ver>" from the text.
+
+    With no earlier hint it sets the version. After a Darwin or codename hint it only adds the
+    components that hint lacked (e.g. the patch in "Mac OS X 10.15.7 Darwin 19.6.0"), and only when
+    the components both give agree; on a conflict the hint is kept.
+    """
     mm = MACOS_VER_FALLBACK_RE.search(t)
     if not mm:
         return
-    p.version_major = int(mm.group(1))
-    if mm.group(2):
-        p.version_minor = int(mm.group(2))
-        p.precision = _max_precision(p.precision, PrecisionLevel.MINOR)
-    else:
-        p.precision = _max_precision(p.precision, PrecisionLevel.MAJOR)
+    major, minor, patch = (int(g) if g is not None else None for g in mm.groups())
+    if p.version_major is not None and p.version_major != major:
+        return
+    if minor is not None and p.version_minor is not None and p.version_minor != minor:
+        return
+    p.version_major = major
+    p.precision = _max_precision(p.precision, PrecisionLevel.MAJOR)
+    if minor is None:
+        return
+    p.version_minor = minor
+    p.precision = _max_precision(p.precision, PrecisionLevel.MINOR)
+    if patch is not None:
+        p.version_patch = patch
+        p.precision = _max_precision(p.precision, PrecisionLevel.PATCH)
 
 
 def _apply_codename_fallback(tl: str, p: OSData) -> None:
