@@ -115,3 +115,60 @@ def test_values_of_the_wrong_type_are_ignored(data: dict[str, Any]) -> None:
 
 def test_os_windows_is_case_and_space_insensitive() -> None:
     assert normalize_os("", {"os": " Windows "}).family == OSFamily.WINDOWS
+
+
+ROCKY_TEXT = 'ID=rocky\nNAME="Rocky Linux"\nVERSION_ID="9.3"\nID_LIKE="rhel fedora"'
+ROCKY_FIELDS = {"ID": "rocky", "NAME": "Rocky Linux", "VERSION_ID": "9.3"}
+FREEBSD_TEXT = 'NAME=FreeBSD\nID=freebsd\nVERSION_ID=14.1\nID_LIKE="freebsd bsd"'
+FREEBSD_FIELDS = {"NAME": "FreeBSD", "ID": "freebsd", "VERSION_ID": "14.1"}
+
+
+def _id_like_forms(fields: dict[str, str], ids: list[str]) -> list[dict[str, Any]]:
+    """Equivalent os_release mappings: ID_LIKE as the file's string, a list, messy lists, lower-case keys."""
+    forms: list[dict[str, Any]] = [
+        {**fields, "ID_LIKE": " ".join(ids)},
+        {**fields, "ID_LIKE": ids},
+        {**fields, "ID_LIKE": tuple(ids)},
+        {**fields, "ID_LIKE": [" ".join(ids)]},
+        {**fields, "ID_LIKE": ["", *(f" {i.upper()} " for i in ids), "  "]},
+        {**fields, "ID_LIKE": f"  {', '.join(ids)}\t"},
+    ]
+    return [*forms, *({k.lower(): v for k, v in form.items()} for form in forms)]
+
+
+@pytest.mark.parametrize(
+    ("text", "osrel_text", "fields", "ids"),
+    [
+        ("Linux", ROCKY_TEXT, ROCKY_FIELDS, ["rhel", "fedora"]),
+        ("FreeBSD", FREEBSD_TEXT, FREEBSD_FIELDS, ["freebsd", "bsd"]),
+    ],
+)
+def test_id_like_is_the_same_for_text_string_and_list_forms(
+    text: str, osrel_text: str, fields: dict[str, str], ids: list[str]
+) -> None:
+    """Issue #78: a mapping's ID_LIKE list was not trimmed, split or emptied of blanks like the file's string."""
+    from_file = normalize_os(text, {"os_release": osrel_text})
+    assert from_file.like_distros == ids
+    for osrel in _id_like_forms(fields, ids):
+        before = copy.deepcopy(osrel)
+        p = normalize_os(text, {"os_release": osrel})
+        assert osrel == before, osrel  # neither the mapping nor its ID_LIKE list is mutated
+        assert p.like_distros == ids, osrel
+        # Identity, version and CPE don't depend on the representation.
+        assert p == from_file, osrel
+        assert p.os_key == from_file.os_key, osrel
+
+
+@pytest.mark.parametrize("text", ["Linux", "FreeBSD"])
+@pytest.mark.parametrize("empty", ["", "  ", [], [""], [" ", ","], ()])
+def test_empty_id_like_in_a_mapping_gives_no_like_distros(text: str, empty: object) -> None:
+    fields = ROCKY_FIELDS if text == "Linux" else FREEBSD_FIELDS
+    assert normalize_os(text, {"os_release": {**fields, "ID_LIKE": empty}}).like_distros == []
+
+
+@pytest.mark.parametrize("text", ["Linux", "FreeBSD"])
+@pytest.mark.parametrize("empty", ["", '""', "' '", '" , "'])
+def test_empty_id_like_in_the_file_gives_no_like_distros(text: str, empty: str) -> None:
+    osrel_text = ROCKY_TEXT if text == "Linux" else FREEBSD_TEXT
+    osrel_text = osrel_text.rsplit("\n", 1)[0] + f"\nID_LIKE={empty}"
+    assert normalize_os(text, {"os_release": osrel_text}).like_distros == []

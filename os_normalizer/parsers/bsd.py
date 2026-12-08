@@ -252,10 +252,7 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData, variant: str | None) -> 
 
     like = osrel.get("ID_LIKE")
     if like:
-        if isinstance(like, list):
-            p.like_distros = [str(item).lower() for item in like]
-        else:
-            p.like_distros = [str(like).lower()]
+        p.like_distros = list(like) if isinstance(like, list) else [str(like).lower()]
 
     pretty = osrel.get("PRETTY_NAME") or osrel.get("NAME")
     if pretty:
