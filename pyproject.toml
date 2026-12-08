@@ -90,8 +90,8 @@ source = ["os_normalizer"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-# Set just below the measured baseline; raise it as coverage improves (see #114).
-fail_under = 95
+# Set just below the measured baseline; raise it as coverage improves (see #114, #167).
+fail_under = 96
 # Module demo blocks (`python -m os_normalizer.models`) are manual examples, not library behavior.
 exclude_also = [
     "if __name__ == .__main__.:",
