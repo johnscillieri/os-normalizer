@@ -233,10 +233,30 @@ def test_sph_part_recorded():
     assert r.os_key == "cpe:2.3:o:huawei:ne40e_firmware:v800r007sph017:*:*:*:*:*:*:*"
 
 
-def test_patch_version_line_is_not_the_product_version():
-    r = normalize_os(CE6850_DISPLAY_VERSION)
-    assert r.version_build == "V200R005C10SPC800"
+# The CE6850 banner above lists the product version first and has a series/version pair, so it cannot
+# tell whether the patch line is excluded. These inputs can (issue #84).
+def test_patch_only_line_is_not_the_product_version():
+    r = normalize_os("Huawei VRP\nPatch Version: V200R005SPH005")
     assert r.evidence["patch"] == "V200R005SPH005"
+    assert "vrp_version" not in r.evidence
+    assert r.version_major is None
+    assert r.version_minor is None
+    assert r.version_patch is None
+    assert r.version_build is None
+    assert r.precision == "product"
+    assert r.os_key == "cpe:2.3:o:huawei:vrp:*:*:*:*:*:*:*:*"
+
+
+def test_patch_line_before_product_version_does_not_override_it():
+    r = normalize_os("Huawei VRP\nPatch Version: V200R005SPH005\nV200R005C10SPC800")
+    assert r.evidence["patch"] == "V200R005SPH005"
+    assert r.evidence["vrp_version"] == {"v": 200, "r": 5, "c": 10, "spc": "SPC800"}
+    assert r.version_major == 200
+    assert r.version_minor == 5
+    assert r.version_patch == 10
+    assert r.version_build == "V200R005C10SPC800"
+    assert r.precision == "build"
+    assert r.os_key == "cpe:2.3:o:huawei:vrp:v200r005c10spc800:*:*:*:*:*:*:*"
 
 
 def test_detected_without_the_word_huawei():
