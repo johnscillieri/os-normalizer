@@ -630,14 +630,10 @@ def test_network_normalize_os(text: str, data: dict | None, expected: OSData) ->
 
 
 # A version ending in ")" keeps it (#65); a ")" closing surrounding text and a trailing "," or "." do not.
+# The C2960 "Version 12.4(25d)," form is checked by the complete snapshot in NETWORK_OSDATA_CASES.
 @pytest.mark.parametrize(
     ("text", "version_build", "os_key"),
     [
-        (
-            "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 12.4(25d), RELEASE SOFTWARE (fc1)",
-            "12.4(25d)",
-            "cpe:2.3:o:cisco:ios:12.4\\(25d\\):*:*:*:*:*:*:*",
-        ),
         (
             "Cisco IOS Software, C3750 Software, Version 15.0(2)",
             "15.0(2)",

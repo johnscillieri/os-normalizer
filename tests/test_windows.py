@@ -147,6 +147,7 @@ WINDOWS_OSDATA_CASES = [
             os_key="cpe:2.3:o:microsoft:windows_server_2003:5.2.3790:*:*:*:*:*:x86:*",
         ),
     ),
+    # A service-pack suffix on the product name doesn't hide the CPE product (#19)
     (
         "Windows NT 6.1 Build 7601 SP1 x86",
         None,
@@ -204,6 +205,7 @@ WINDOWS_OSDATA_CASES = [
             os_key="cpe:2.3:o:microsoft:windows_11:10.0:*:*:*:*:*:x64:*",
         ),
     ),
+    # #19: service-pack suffix keeps the windows_7 CPE product
     (
         "Win7 SP1 x86",
         None,
@@ -534,6 +536,7 @@ WINDOWS_OSDATA_CASES = [
             os_key="cpe:2.3:o:microsoft:windows:4.0.1381:*:*:*:*:*:x86:*",
         ),
     ),
+    # Legacy 9x products have explicit CPE tokens and the full version, not just the build (#20)
     (
         "Windows ME Build 3000 Home x86",
         None,
@@ -554,6 +557,7 @@ WINDOWS_OSDATA_CASES = [
             os_key="cpe:2.3:o:microsoft:windows_me:4.90.3000:*:*:*:*:*:x86:*",
         ),
     ),
+    # #20: explicit windows_98 token and full 4.10.1998 version
     (
         "Windows 98 Build 1998 Pro x86",
         None,
@@ -1122,6 +1126,7 @@ WINDOWS_OSDATA_CASES = [
             os_key="cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:*:*",
         ),
     ),
+    # #19: service-pack suffix plus edition keeps the windows_7 CPE product
     (
         "Windows 7 SP1 Professional x86",
         None,

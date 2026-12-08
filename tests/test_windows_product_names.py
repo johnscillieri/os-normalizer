@@ -28,6 +28,7 @@ def test_server_2025_detected_by_name(text, edition):
 @pytest.mark.parametrize(
     ("text", "product"),
     [
+        # Build 30100 alone would be inferred as the newest known server; the explicit name wins.
         ("Windows Server 2031 Standard 10.0.30100", "Windows Server 2031"),
         ("windows server 2033 r2", "Windows Server 2033 R2"),
         ("Windows 12 Pro", "Windows 12"),
@@ -38,12 +39,6 @@ def test_unknown_product_names_are_taken_from_text_and_marked_inferred(text, pro
     r = normalize_os(text)
     assert r.product == product
     assert "not in the Windows data file" in r.evidence["inferred"]["product"]
-
-
-@pytest.mark.usefixtures("minimal_release_data")
-def test_unknown_server_name_beats_build_guess():
-    # Build 30100 alone would be inferred as the newest known server; the explicit name wins.
-    assert normalize_os("Windows Server 2031 Standard 10.0.30100").product == "Windows Server 2031"
 
 
 @pytest.mark.parametrize(

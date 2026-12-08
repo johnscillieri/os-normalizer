@@ -89,7 +89,7 @@ def test_live_asa(text, version, parts, precision, os_key):
     assert r.os_key == os_key
 
 
-# The issue's examples and the interim/engineering spellings from Cisco release notes (not in the live set).
+# The issue's examples (9.16(4) keeps its closing parenthesis) and the interim/engineering spellings from Cisco release notes (not in the live set).
 @pytest.mark.parametrize(
     ("text", "version", "cpe_version"),
     [
@@ -106,13 +106,6 @@ def test_asa_version_spellings(text, version, cpe_version):
     assert r.version_build == version
     assert r.evidence["version_raw"] == version
     assert r.os_key == ASA_CPE.format(cpe_version)
-
-
-def test_issue_repro_closing_parenthesis_kept():
-    r = normalize_os("Cisco Adaptive Security Appliance Software Version 9.16(4)")
-    assert r.product == "ASA"
-    assert r.version_build == "9.16(4)"
-    assert r.os_key == "cpe:2.3:o:cisco:adaptive_security_appliance_software:9.16.4:*:*:*:*:*:*:*"
 
 
 def test_ftd_is_not_asa():
