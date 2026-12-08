@@ -248,6 +248,8 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
 
     if strategy == "macos":
         ver = f"{maj}.{minr if minr is not None else 0}" if maj is not None else "*"
+        if maj is not None and minr is not None and pat is not None:
+            ver = f"{ver}.{pat}"
         return ver, "*", "*"
 
     if strategy in ("ios_xe", "nx_os", "junos"):
