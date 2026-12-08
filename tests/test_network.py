@@ -541,7 +541,7 @@ NETWORK_OSDATA_CASES = [
             os_key="cpe:2.3:o:huawei:ar1220_firmware:v500r021c00spc200:*:*:*:*:*:*:*",
         ),
     ),
-    # Netgear: three version shapes; RAX50 is not read as a model (hw_model stays None).
+    # Netgear: three version shapes; RAX50 keeps its full model (#83).
     (
         "NETGEAR Firmware V1.0.11.110_10.2.100 R7000",
         None,
@@ -592,6 +592,7 @@ NETWORK_OSDATA_CASES = [
             version_patch=9,
             version_build="1.0.9.88_10.2.88",
             kernel_name="firmware",
+            hw_model="RAX50",
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
@@ -711,6 +712,71 @@ def test_firmware_mention_keeps_vendor_signal(text: str, vendor: str) -> None:
     r = normalize_os(text)
     assert r.family == "network-os"
     assert r.vendor == vendor
+
+
+# Netgear hw_model is the full model token as written (#83), for the families in NETGEAR_MODEL_RE.
+# RAX50 used to give None: only R or N followed by three or four digits was read.
+@pytest.mark.parametrize(
+    ("text", "hw_model"),
+    [
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", "R7000"),
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 RAX50", "RAX50"),
+        ("NETGEAR RAX120 V1.2.3.28", "RAX120"),
+        ("NETGEAR RAXE500 Firmware V1.2.9.22", "RAXE500"),
+        ("NETGEAR RS700S", "RS700S"),
+        ("NETGEAR R7000P", "R7000P"),
+        ("NETGEAR R6400v2 Firmware V1.0.4.122_10.0.95", "R6400v2"),
+        ("NETGEAR Orbi RBR50", "RBR50"),
+        ("NETGEAR Orbi RBK752", "RBK752"),
+        ("NETGEAR CBR40", "CBR40"),
+        ("NETGEAR CAX80", "CAX80"),
+        ("NETGEAR C7000v2", "C7000v2"),
+        ("NETGEAR D7000", "D7000"),
+        ("NETGEAR XR500", "XR500"),
+        ("NETGEAR MR60", "MR60"),
+        ("NETGEAR MK62", "MK62"),
+        ("NETGEAR EX7000", "EX7000"),
+        ("NETGEAR EAX80", "EAX80"),
+        ("NETGEAR LAX20", "LAX20"),
+        ("NETGEAR LBR20", "LBR20"),
+        ("NETGEAR WNR2000v5", "WNR2000v5"),
+        ("NETGEAR WNDR4300", "WNDR4300"),
+        ("NETGEAR WAX610", "WAX610"),
+        ("NETGEAR WAC104", "WAC104"),
+        ("NETGEAR N300", "N300"),
+        ("netgear r7000", "r7000"),  # case kept
+        # Surrounding punctuation is not part of the model.
+        ("NETGEAR (RAX50), Firmware V1.0.9.88_10.2.88", "RAX50"),
+        ("NETGEAR model=RAX50; fw=V1.0.9.88_10.2.88", "RAX50"),
+        ("NETGEAR RAX50-V1.0.9.88_10.2.88.chk", "RAX50"),
+        ("NETGEAR R7000.", "R7000"),
+        # An N speed class gives way to the real model.
+        ("NETGEAR N300 WiFi Router WNR2000", "WNR2000"),
+        # Not models: no model, too few or too many digits, joined to other text, serial ports.
+        ("NETGEAR Firmware V1.0.9.88_10.2.88", None),
+        ("NETGEAR R70", None),
+        ("NETGEAR R12345", None),
+        ("NETGEAR RAX5", None),
+        ("NETGEAR XRAX50", None),
+        ("NETGEAR RAX50X1", None),
+        ("NETGEAR ABCR7000", None),
+        ("NETGEAR console RS232", None),
+        ("NETGEAR RS485", None),
+    ],
+)
+def test_netgear_hw_model(text: str, hw_model: str | None) -> None:
+    r = normalize_os(text)
+    assert r.vendor == "Netgear"
+    assert r.hw_model == hw_model
+
+
+# A model token alone names no vendor: without "netgear" the text stays unknown (#77, #83).
+@pytest.mark.parametrize("text", ["RAX50", "Firmware V1.0.9.88_10.2.88 RAX50", "Router R7000 firmware v1.0.4"])
+def test_netgear_model_alone_is_not_netgear(text: str) -> None:
+    r = normalize_os(text)
+    assert r.vendor is None
+    assert r.hw_model is None
+    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
