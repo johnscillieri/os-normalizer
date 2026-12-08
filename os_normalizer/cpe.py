@@ -90,8 +90,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         from_os_release = _vendor_product_from_cpe_name((p.evidence or {}).get("cpe_name"))
         if from_os_release:
             return (*from_os_release, strategy)
-        # Generic Linux fallback
-        return _token(vendor or "linux"), _token(product or "linux"), "linux"
+        # Generic Linux fallback: the family is known, so an unusable vendor/product gives linux:linux.
+        return _token(vendor or "") or "linux", _token(product) or "linux", "linux"
 
     # BSDs: derivatives (data/bsd.toml) by distro id, then the three base systems
     if family == OSFamily.BSD:
@@ -151,7 +151,8 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         return "huawei", "harmonyos", OSFamily.HARMONYOS.value
 
     # Fallback: every OSFamily returned above, so the family is empty or a string OSFamily doesn't know.
-    family_value = str(raw_family).lower() if raw_family else "unknown"
+    # With no family, a missing vendor or product gives an empty token and build_cpe23 returns None.
+    family_value = str(raw_family).lower() if raw_family else ""
     return (
         _token(vendor or family_value),
         _token(product or family_value),
@@ -424,8 +425,11 @@ def _cpe_part(p: OSData) -> str:
 
 
 def _token(value: str) -> str:
-    """CPE vendor/product token: lowercase, runs of spaces and punctuation as one underscore."""
-    return "_".join(re.split(r"[^a-z0-9._-]+", value.lower())).strip("_") or "unknown"
+    """CPE vendor/product token: lowercase, runs of spaces and punctuation as one underscore.
+
+    Empty when nothing usable is left; build_cpe23 then returns None rather than a placeholder.
+    """
+    return "_".join(re.split(r"[^a-z0-9._-]+", value.lower())).strip("_")
 
 
 # CPE_NAME parsing follows NISTIR 7695 (CPE Naming 2.3): section 6.1 (URI binding, "cpe:/") and
@@ -641,10 +645,17 @@ def _cpe_target_hw(arch: str | None) -> str:
     return a
 
 
-def build_cpe23(p: OSData) -> str:
-    """Build a cpe:2.3 string from an OSData instance."""
+def build_cpe23(p: OSData) -> str | None:
+    """Build a cpe:2.3 string from an OSData instance.
+
+    Returns None when the vendor or product is unknown: a placeholder such as
+    ``cpe:2.3:o:unknown:unknown`` would look like a real CPE and group every unrecognized host
+    under one key. A known family with no product still gets its family key (``linux:linux``).
+    """
     part = _cpe_part(p)
     vendor, product, strategy = _map_vendor_product(p)
+    if not vendor or not product:
+        return None
     version, update, edition = _fmt_version(p, strategy)
 
     # Always lower-case vendor/product tokens; keep version/update as-is case except we lowered some above

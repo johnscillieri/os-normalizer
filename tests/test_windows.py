@@ -1238,7 +1238,7 @@ def test_words_ending_in_nt_are_not_windows(text: str) -> None:
     """A word ending in "nt" followed by a space must not trigger Windows detection."""
     result = normalize_os(text)
     assert result.family is None
-    assert result.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+    assert result.os_key is None
 
 
 @pytest.mark.parametrize(
