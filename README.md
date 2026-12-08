@@ -113,7 +113,7 @@ the `os_key` shown under it.
 | Huawei VRP / YunShan OS | SNMP sysDescr and `display version`; the model maps to NVD's firmware product (`data/huawei.toml`) | `Huawei VRP V800R012C00SPC500 S5720-28X-SI-AC`<br>→ `cpe:2.3:o:huawei:s5700_firmware:v800r012c00spc500:*:*:*:*:*:*:*` |
 | MikroTik RouterOS / SwOS | SNMP sysDescr, FTP, Telnet, SSH, WebFig and Winbox banners, `/system resource print` and related CLI/API output, REST data | `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`<br>→ `cpe:2.3:o:mikrotik:routeros:7.23.8:*:*:*:*:*:*:*` |
 | Palo Alto PAN-OS | SNMP sysDescr, SSH banners, the GlobalProtect portal, `PAN-OS 10.2.7-h3`, `show system info` / XML API output | `PAN-OS 10.2.7-h3`<br>→ `cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3:*:*:*:*:*:*` |
-| Netgear | Firmware banners with a model | `NETGEAR Firmware V1.0.9.88_10.2.88 R7000`<br>→ `cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*` |
+| Netgear | Banners that name NETGEAR, with a firmware version (`V1.0.9.88_10.2.88`) and a model; `hw_model` is the full model as written (`R7000`, `R6400v2`, `RAX50`, `RAXE500`, Orbi `RBK752`, `CAX80`, `WNR2000v5`, …) | `NETGEAR Firmware V1.0.9.88_10.2.88 R7000`<br>→ `cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*` |
 
 ### Input types
 
