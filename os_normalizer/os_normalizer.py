@@ -357,7 +357,7 @@ def update_os(
 
 if __name__ == "__main__":
     now = datetime.now(tz=UTC)
-    samples = [
+    samples: list[dict[str, Any]] = [
         {
             "text": "Windows NT 10.0 build 22631 Enterprise x64",
         },
@@ -403,7 +403,7 @@ if __name__ == "__main__":
     ]
 
     for s in samples:
-        parsed = normalize_os(text=s.get("text"), data=s.get("data"))
+        parsed = normalize_os(text=s["text"], data=s.get("data"))
         print("----", s.get("text"))
         print(parsed)
         print()

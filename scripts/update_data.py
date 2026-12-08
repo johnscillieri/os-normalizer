@@ -203,7 +203,7 @@ def esxi_build_row(rel: dict[str, Any]) -> dict[str, Any] | None:
     bulletin: the 5.x/6.x patch bulletin (``ESXi600-201803001``), which NVD uses as the update field.
     """
     try:
-        build = int(rel.get("build"))
+        build = int(rel.get("build", ""))
     except (TypeError, ValueError):
         return None
     version = str(rel.get("minorRelease", "")).removesuffix("ARM")
@@ -284,6 +284,9 @@ def set_codenames(text: str, distro_id: str, codenames: dict[str, str]) -> str:
     """Rewrite the `codenames = { … }` line of one [[distros]] block."""
     block = text.index(f'[[distros]]\nid = "{distro_id}"\n')
     m = re.compile(r"^codenames = \{.*\}$", re.MULTILINE).search(text, block)
+    if m is None:
+        msg = f"no codenames line in the {distro_id!r} [[distros]] block"
+        raise ValueError(msg)
     line = "codenames = { " + ", ".join(f"{json.dumps(k)} = {json.dumps(v)}" for k, v in codenames.items()) + " }"
     return text[: m.start()] + line + text[m.end() :]
 

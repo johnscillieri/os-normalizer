@@ -1,4 +1,4 @@
-"""Nox sessions: run the test suite on every supported Python version."""
+"""Nox sessions: run the test suite on every supported Python version, and type-check with ty."""
 
 from pathlib import Path
 
@@ -61,3 +61,9 @@ def make_tests_session(python: str) -> None:
 
 for _python in PYTHON_VERSIONS:
     make_tests_session(_python)
+
+
+@nox.session(name="typecheck", venv_backend="none")
+def typecheck(session: nox.Session) -> None:
+    """Type-check the package, tests and scripts with ty (settings in pyproject.toml)."""
+    session.run("uv", "run", "--locked", "ty", "check", *session.posargs)

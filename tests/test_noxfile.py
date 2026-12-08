@@ -82,3 +82,9 @@ def test_interpreter_check_rejects_other_version():
     result = run_check("2.7", CURRENT_BUILD)
     assert result.returncode != 0
     assert "Expected Python 2.7" in result.stderr
+
+
+def test_typecheck_session_is_not_a_tests_session():
+    # CI builds its pytest matrix from sessions tagged "tests"; the ty session must stay out of it.
+    session = noxfile.nox.registry.get()["typecheck"]
+    assert "tests" not in session.tags

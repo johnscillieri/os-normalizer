@@ -125,7 +125,8 @@ tell an agent's comment from the owner's reply.
 ## Project notes
 
 - Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`
-  (3.11–3.15 plus free-threaded 3.14t and 3.15t; each session checks it got the intended build).
+  (3.11–3.15 plus free-threaded 3.14t and 3.15t; each session checks it got the intended build),
+  plus a `typecheck` session that runs ty.
 - `.python-version` pins `3.11`, the lowest supported version, on purpose. Ruff's `py311` target
   catches too-new syntax but not too-new stdlib APIs (such as `itertools.batched`, 3.12+), so the
   everyday `uv run pytest -q` runs on 3.11 to catch those. The shared rule above about pinning
@@ -143,6 +144,13 @@ tell an agent's comment from the owner's reply.
   `# noqa: <code>` with a short reason on that line, or a commented `per-file-ignores` entry in
   `pyproject.toml`. Never add a rule to the global `ignore` list or add a blanket `# noqa` without
   checking with the owner. `uv run ruff format .` and `uv run ruff check --fix .` fix most findings.
+- **ty must be clean.** Run `uv run ty check` (Astral's type checker, locked in `uv.lock`) after
+  every change and before every commit; CI runs it too. It checks the whole repo (package, tests,
+  scripts, noxfile) as Python 3.11, and warnings fail it. Fix findings rather than suppressing them:
+  narrow the type, add an `assert x is not None`, or fix the annotation. When a suppression is
+  genuinely right, use `# ty: ignore[<rule>]` with a short reason on that line, or a commented
+  `[[tool.ty.overrides]]` entry in `pyproject.toml` (tests already ignore `missing-union-attribute`,
+  see the comment there). Don't turn a rule off globally without checking with the owner.
 - This is a library, so it also supports older Python versions (see `requires-python` in
   `pyproject.toml`). Don't use 3.15-only syntax or APIs without checking with the owner.
 - Version/release lookup data lives in `os_normalizer/data/*.toml`. Regenerate it with

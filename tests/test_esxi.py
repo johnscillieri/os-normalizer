@@ -3,6 +3,7 @@
 import pytest
 
 from os_normalizer import OSData, normalize_os
+from os_normalizer.constants import OSFamily, PrecisionLevel
 from tests.case_utils import build_params
 
 ESXI_CASES = [
@@ -10,7 +11,7 @@ ESXI_CASES = [
         "VMkernel esx-prod03 7.0.3 #20842708 SMP Release build-20842708 Oct 24 2023 03:17:39 x86_64 x86_64 x86_64",
         {},
         OSData(
-            family="esxi",
+            family=OSFamily.ESXI,
             vendor="VMware",
             product="VMware ESXi",
             version_major=7,
@@ -20,7 +21,7 @@ ESXI_CASES = [
             kernel_name="vmkernel",
             kernel_version="7.0.3",
             arch="x86_64",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             channel="Update 3i",
             evidence={"hit": "esxi", "release": "Update 3i", "release_name": "ESXi 7.0 Update 3i"},
@@ -31,7 +32,7 @@ ESXI_CASES = [
         "VMware ESXi 8.0.1 build-22088125",
         {},
         OSData(
-            family="esxi",
+            family=OSFamily.ESXI,
             vendor="VMware",
             product="VMware ESXi",
             version_major=8,
@@ -40,7 +41,7 @@ ESXI_CASES = [
             version_build="22088125",
             kernel_name="vmkernel",
             kernel_version="8.0.1",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             channel="Update 1c",
             evidence={"hit": "esxi", "release": "Update 1c", "release_name": "ESXi 8.0 Update 1c"},
@@ -51,7 +52,7 @@ ESXI_CASES = [
         "Product: VMware ESXi\nVersion: 7.0.3\nBuild: 20842708\nUpdate: 3",
         {},
         OSData(
-            family="esxi",
+            family=OSFamily.ESXI,
             vendor="VMware",
             product="VMware ESXi",
             version_major=7,
@@ -61,7 +62,7 @@ ESXI_CASES = [
             kernel_name="vmkernel",
             kernel_version="7.0.3",
             channel="Update 3i",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             # "Update: 3" alone can't tell Update 3 from 3i; the build can (data/vmware.toml).
             evidence={"hit": "esxi", "release": "Update 3i", "release_name": "ESXi 7.0 Update 3i"},

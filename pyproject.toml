@@ -34,6 +34,7 @@ dev = [
     "nox>=2025.5.1",
     "pytest>=8.4.2",
     "ruff>=0.12.10",
+    "ty>=1.3.0",
 ]
 
 [tool.ruff]
@@ -61,6 +62,19 @@ ignore = [
 # Standalone scripts run directly (`uv run scripts/update_data.py`), not imported as a package.
 "scripts/**" = ["INP001"]
 "tests/**" = ["D103", "ANN001", "ANN201", "ANN202", "PLR2004", "PLR0913", "E501"]
+
+[tool.ty.environment]
+# Check against the lowest supported version so newer-only stdlib APIs are reported.
+python-version = "3.11"
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[[tool.ty.overrides]]
+# Tests dereference optional OSData fields directly (`r.os_key.split(":")`): a None there already
+# fails the test with an AttributeError, so narrowing every one first would only add noise.
+include = ["tests/**"]
+rules = { missing-union-attribute = "ignore" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

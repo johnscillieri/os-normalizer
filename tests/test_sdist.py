@@ -39,6 +39,7 @@ REPO_ONLY = {
 def sdist_members(tmp_path_factory) -> set[str]:
     out_dir = tmp_path_factory.mktemp("dist")
     uv = shutil.which("uv")
+    assert uv is not None
     subprocess.run(  # noqa: S603 - fixed argv, builds our own sdist
         [uv, "build", "--sdist", "--out-dir", str(out_dir)],
         cwd=ROOT,
@@ -54,8 +55,10 @@ def sdist_members(tmp_path_factory) -> set[str]:
 
 
 def git_files(*paths: str) -> set[str]:
+    git = shutil.which("git")
+    assert git is not None
     listing = subprocess.run(  # noqa: S603 - fixed argv, lists tracked files
-        [shutil.which("git"), "ls-files", "--", *paths],
+        [git, "ls-files", "--", *paths],
         cwd=ROOT,
         capture_output=True,
         text=True,

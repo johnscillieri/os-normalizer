@@ -3,6 +3,7 @@
 import pytest
 
 from os_normalizer import OSData, normalize_os
+from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.cpe import _huawei_candidates
 from os_normalizer.datastore import tables
 from tests.case_utils import build_params
@@ -47,7 +48,7 @@ HUAWEI_CASES = [
         S5720_DISPLAY_VERSION,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=200,
@@ -58,7 +59,7 @@ HUAWEI_CASES = [
             kernel_version="5.170",
             hw_model="S5720-28X-SI-AC",
             build_id="V200R011C10SPC500",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
@@ -72,7 +73,7 @@ HUAWEI_CASES = [
         CE6850_DISPLAY_VERSION,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=200,
@@ -83,7 +84,7 @@ HUAWEI_CASES = [
             kernel_version="8.180",
             hw_model="CE6850-48S6Q-HI",
             build_id="V200R005C10SPC800",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
@@ -98,7 +99,7 @@ HUAWEI_CASES = [
         AR2200_DISPLAY_VERSION,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=200,
@@ -109,7 +110,7 @@ HUAWEI_CASES = [
             kernel_version="5.160",
             hw_model="AR2220E",
             build_id="V200R009C00SPC500",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
@@ -123,7 +124,7 @@ HUAWEI_CASES = [
         NE40E_DISPLAY_VERSION,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=800,
@@ -134,7 +135,7 @@ HUAWEI_CASES = [
             kernel_version="8.191",
             hw_model="NE40E-X8A",
             build_id="V800R011C10SPC100",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
@@ -148,7 +149,7 @@ HUAWEI_CASES = [
         USG_DISPLAY_VERSION,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=500,
@@ -159,7 +160,7 @@ HUAWEI_CASES = [
             kernel_version="5.170",
             hw_model="USG6000V1",
             build_id="V500R001C20SPC300",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
@@ -173,7 +174,7 @@ HUAWEI_CASES = [
         S5735_SYSDESCR,
         None,
         OSData(
-            family="network-os",
+            family=OSFamily.NETWORK,
             vendor="Huawei",
             product="VRP",
             version_major=200,
@@ -184,7 +185,7 @@ HUAWEI_CASES = [
             kernel_version="5.170",
             hw_model="S5735",
             build_id="V200R021C00SPC100",
-            precision="build",
+            precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={
                 "hit": "network-os",
