@@ -303,3 +303,96 @@ def test_merge_known_results_keep_confidence() -> None:
     merged = merge_os(p1, OSData())
     assert merged.confidence == p1.confidence == 0.85
     assert "inferred" not in merged.evidence
+
+
+# Issue #167: merge paths the suite didn't reach.
+
+
+def _inferred_macos() -> OSData:
+    darwin = max(datastore.tables().macos_darwin) + 5  # beyond the data, however current it is
+    p = normalize_os(f"Darwin {darwin}.0.0 arm64")
+    assert "version" in p.evidence["inferred"]
+    assert (p.version_major, p.version_minor, p.version_patch) == (darwin + 1, None, None)
+    return p
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_keeps_inferred_version(reverse) -> None:
+    p = _inferred_macos()
+    merged = merge_os(OSData(), p) if reverse else merge_os(p, OSData())
+    assert merged.evidence["inferred"] == p.evidence["inferred"]
+    assert merged.version_major == p.version_major
+    assert merged.confidence == INFERRED_CONFIDENCE_CAP
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_with_matching_known_version_confirms_inferred_version(reverse) -> None:
+    p = _inferred_macos()
+    known = OSData(
+        family=OSFamily.MACOS,
+        vendor="Apple",
+        product="macOS",
+        version_major=p.version_major,
+        precision=PrecisionLevel.MAJOR,
+        confidence=0.7,
+    )
+    merged = merge_os(known, p) if reverse else merge_os(p, known)
+    assert merged.version_major == p.version_major
+    assert "inferred" not in merged.evidence
+
+
+def test_merge_with_more_precise_version_drops_inferred_version() -> None:
+    # The merged version (N.0) is the explicit one, not the inferred N, so it isn't inferred.
+    p = _inferred_macos()
+    explicit = normalize_os(f"macOS {p.version_major}.0")
+    merged = merge_os(p, explicit)
+    assert (merged.version_major, merged.version_minor) == (p.version_major, 0)
+    assert "inferred" not in merged.evidence
+    assert merged.confidence == explicit.confidence
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_merge_unions_like_distros_in_order(reverse) -> None:
+    a = OSData(family=OSFamily.LINUX, precision=PrecisionLevel.MAJOR, confidence=0.7, like_distros=["ubuntu", "debian"])
+    b = OSData(family=OSFamily.LINUX, precision=PrecisionLevel.FAMILY, confidence=0.6, like_distros=["debian", "rhel"])
+    merged = merge_os(b, a) if reverse else merge_os(a, b)
+    # The base (higher precision) input's order comes first; duplicates are dropped.
+    assert merged.like_distros == ["ubuntu", "debian", "rhel"]
+    assert a.like_distros == ["ubuntu", "debian"]  # the inputs are not mutated
+    assert b.like_distros == ["debian", "rhel"]
+
+
+def test_merge_keeps_like_distros_when_other_has_none() -> None:
+    a = OSData(family=OSFamily.LINUX, precision=PrecisionLevel.MAJOR, confidence=0.7, like_distros=["debian"])
+    merged = merge_os(a, OSData(family=OSFamily.LINUX))
+    assert merged.like_distros == ["debian"]
+
+
+def _raise(_p: OSData) -> str:
+    msg = "boom"
+    raise RuntimeError(msg)
+
+
+def test_normalize_os_survives_cpe_failure(monkeypatch) -> None:
+    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    p = normalize_os("Windows NT 10.0 build 22631 Enterprise x64")
+    assert p.os_key is None
+    assert p.product == "Windows 11"
+
+
+def test_merge_os_survives_cpe_failure(monkeypatch) -> None:
+    a = normalize_os("Linux host 5.15.0-122-generic x86_64")
+    b = normalize_os("Ubuntu 22.04")
+    assert a.os_key is not None
+    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    merged = merge_os(a, b)
+    assert merged.os_key is None
+    assert merged.product == "Ubuntu"
+
+
+def test_update_os_survives_cpe_failure(monkeypatch) -> None:
+    existing = normalize_os("Linux host 5.15.0-122-generic x86_64")
+    monkeypatch.setattr("os_normalizer.os_normalizer.build_cpe23", _raise)
+    updated = update_os(existing, text="Ubuntu 22.04")
+    assert updated.os_key is None
+    assert updated.product == "Ubuntu"
