@@ -47,11 +47,14 @@ SWITCH_VER_RE = re.compile(r",\s*(\d+\.\d+\.\d+\.\d+)\s*,\s*B(\d+(?:\.\d+)+)\b")
 UPNP_MODEL_NUMBER_RE = re.compile(r"^\s*Model Number:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 READYNAS_RE = re.compile(r"\breadynas\b", re.IGNORECASE)
 READYNAS_VER_RE = re.compile(r"\breadynas(?:\s+os)?\s+v?(\d+\.\d+(?:\.\d+)?)\b", re.IGNORECASE)
+# The ReadyNAS SNMP sysDescr is the bare "ReadyNAS OS" (#171), with no "NETGEAR". The product name is a
+# Netgear signal; "ReadyNAS" alone is not, since it is also a host name ("ReadyNas - Synology DiskStation").
+READYNAS_OS_RE = re.compile(r"\breadynas\s+os\b", re.IGNORECASE)
 
 
 def is_netgear_text(text: str) -> bool:
-    """Return True when the text names Netgear or is a ProSAFE switch sysDescr."""
-    if NETGEAR_RE.search(text):
+    """Return True when the text names Netgear or ReadyNAS OS, or is a ProSAFE switch sysDescr."""
+    if NETGEAR_RE.search(text) or READYNAS_OS_RE.search(text):
         return True
     if PROSAFE_RE.search(text) and _SWITCH_MODEL_RE.search(text):
         return True
@@ -59,22 +62,16 @@ def is_netgear_text(text: str) -> bool:
 
 
 def _set_version(p: OSData, version: str) -> None:
+    # Every version pattern above needs at least major.minor, so precision is MINOR or PATCH (#166).
     apply_version_parts(p, re.findall(r"\d+", version))
     p.version_build = version
-    if p.version_patch is not None:
-        p.precision = PrecisionLevel.PATCH
-    elif p.version_minor is not None:
-        p.precision = PrecisionLevel.MINOR
-    else:
-        p.precision = PrecisionLevel.MAJOR
+    p.precision = PrecisionLevel.PATCH if p.version_patch is not None else PrecisionLevel.MINOR
 
 
 def parse_netgear(text: str, p: OSData) -> OSData:
     """Parse a Netgear banner (router, Orbi, ProSAFE switch or ReadyNAS) into p."""
     p.vendor = "Netgear"
     p.product = "Firmware"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
     p.kernel_name = "firmware"
     p.precision = PrecisionLevel.PRODUCT
@@ -106,5 +103,5 @@ def parse_netgear(text: str, p: OSData) -> OSData:
     elif models:
         p.hw_model = next((m for m in models if m[0] not in "Nn"), models[0])
 
-    update_confidence(p, PrecisionLevel.MINOR if p.precision == PrecisionLevel.MAJOR else p.precision)
+    update_confidence(p, p.precision)
     return p

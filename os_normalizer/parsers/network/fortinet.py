@@ -18,8 +18,6 @@ def parse_fortinet(text: str, p: OSData) -> OSData:
     """Parse a FortiGate/FortiOS banner into p."""
     p.vendor = "Fortinet"
     p.product = "FortiOS"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
     p.kernel_name = "fortios"
 

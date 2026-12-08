@@ -894,6 +894,7 @@ def test_netgear_prosafe_sysdescr_full() -> None:
         precision=PrecisionLevel.PATCH,
         confidence=0.8,
         evidence={"hit": "network-os", "boot_version": "1.0.0.4"},
+        os_key="cpe:2.3:o:netgear:gs724tv4_firmware:6.3.1.19:*:*:*:*:*:*:*",
     )
 
 
@@ -912,6 +913,9 @@ def test_netgear_prosafe_sysdescr_full() -> None:
         "220 TP-LINK FTP version 1.0 ready at Tue Dec  8 14:46:20 2026\r\n530 Login failed.\r\n",
         "\r\nPassword: ",
         "GS110TP switch in rack 4",
+        # "ReadyNAS" without "OS" may be a host name on another vendor's NAS (#171).
+        "ReadyNas - Synology DiskStation",
+        "ReadyNAS",
     ],
 )
 def test_not_netgear_banners(text: str) -> None:
@@ -939,8 +943,8 @@ def test_ddwrt_on_netgear_board() -> None:
         precision=PrecisionLevel.BUILD,
         confidence=0.85,
         evidence={"hit": "network-os", "revision": "44715", "board": "Netgear R7000"},
+        os_key="cpe:2.3:o:dd-wrt:dd-wrt:44715:*:*:*:*:*:*:*",
     )
-    assert r.os_key == "cpe:2.3:o:dd-wrt:dd-wrt:44715:*:*:*:*:*:*:*"
 
 
 @pytest.mark.parametrize(
@@ -987,6 +991,10 @@ def test_ddwrt_banners(text: str, hw_model: str | None, os_key: str) -> None:
         ),
         ("NETGEAR ReadyNAS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
         ("NETGEAR ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
+        ("NETGEAR ReadyNAS OS 6.10", "6.10", "cpe:2.3:o:netgear:readynas_os:6.10:*:*:*:*:*:*:*"),
+        # The live SNMP sysDescr never says "NETGEAR" (#171).
+        ("ReadyNAS OS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
+        ("ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
     ],
 )
 def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> None:
@@ -996,6 +1004,50 @@ def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> 
     assert r.hw_model is None
     assert r.version_build == version_build
     assert r.os_key == os_key
+
+
+# Netgear precision follows the version's parts (#166). Only ReadyNAS takes a two-part version; the
+# router and switch patterns need three or four parts, and no pattern takes a one-part version.
+@pytest.mark.parametrize(
+    ("text", "version", "precision"),
+    [
+        ("NETGEAR ReadyNAS", (None, None, None), PrecisionLevel.PRODUCT),
+        ("ReadyNAS OS", (None, None, None), PrecisionLevel.PRODUCT),
+        ("NETGEAR ReadyNAS OS 6.10", (6, 10, None), PrecisionLevel.MINOR),
+        ("NETGEAR ReadyNAS OS 6.10.8", (6, 10, 8), PrecisionLevel.PATCH),
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", (1, 0, 9), PrecisionLevel.PATCH),
+        ("GS724Tv4 ProSafe 24-port Gigabit Ethernet Smart Switch, 6.3.1.19, B1.0.0.4", (6, 3, 1), PrecisionLevel.PATCH),
+        # A two-part "V1.2" is not a firmware version to the router pattern, so precision stays PRODUCT.
+        ("NETGEAR R7000 V1.2", (None, None, None), PrecisionLevel.PRODUCT),
+    ],
+)
+def test_netgear_precision(text: str, version: tuple[int | None, ...], precision: PrecisionLevel) -> None:
+    r = normalize_os(text)
+    assert r.vendor == "Netgear"
+    assert (r.version_major, r.version_minor, r.version_patch) == version
+    assert r.precision == precision
+
+
+# Called directly with no family, every vendor branch of parse_network fills in OSFamily.NETWORK.
+# normalize_os always sets the family before dispatch, so only direct callers rely on this (#170).
+@pytest.mark.parametrize(
+    ("text", "vendor"),
+    [
+        ("MikroTik RouterOS 7.12", "MikroTik"),
+        ("sw-version: 10.2.4\nmodel: PA-3220\nfamily: 3200", "Palo Alto Networks"),
+        ("Cisco IOS XE Software, Version 17.9.4a", "Cisco"),
+        ("JUNOS 20.4R3-S3", "Juniper"),
+        ("FortiGate-60F v7.2.5,build1517", "Fortinet"),
+        ("Huawei Versatile Routing Platform Software VRP (R) software, Version 8.180", "Huawei"),
+        ("DD-WRT v3.0-r44715 std (11/03/20)", "DD-WRT"),
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", "Netgear"),
+        ("some unknown switch banner", "Unknown-Network"),
+    ],
+)
+def test_parse_network_defaults_missing_family(text: str, vendor: str) -> None:
+    r = parse_network(text, None, OSData())
+    assert r.vendor == vendor
+    assert r.family is OSFamily.NETWORK
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
@@ -1040,3 +1092,12 @@ def test_juniper_package_name_is_not_a_model() -> None:
     # `ex-4300` in the jinstall package names the image family, not the device model.
     r = normalize_os("Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz")
     assert r.hw_model is None
+
+
+def test_readynas_bare_sysdescr_family() -> None:
+    # The whole SNMP sysDescr of a ReadyNAS on Shodan is "ReadyNAS OS" (#171).
+    r = normalize_os("ReadyNAS OS")
+    assert r.family == OSFamily.NETWORK
+    assert r.vendor == "Netgear"
+    assert r.product == "ReadyNAS OS"
+    assert r.precision == PrecisionLevel.PRODUCT

@@ -59,13 +59,13 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     t = text.lower()
     ev = {}
     if OSFamily.HARMONYOS.value in t:
-        ev["hit"] = OSFamily.HARMONYOS
+        ev["hit"] = OSFamily.HARMONYOS.value
         return OSFamily.HARMONYOS, 0.6, ev
     if IOS_UA_RE.search(t):
-        ev["hit"] = OSFamily.IOS
+        ev["hit"] = OSFamily.IOS.value
         return OSFamily.IOS, 0.6, ev
     if ANDROID_RE.search(t):
-        ev["hit"] = OSFamily.ANDROID
+        ev["hit"] = OSFamily.ANDROID.value
         return OSFamily.ANDROID, 0.6, ev
     # Obvious network signals first. MikroTik: banners, print output ("routerboard: yes") or a REST dict.
     # PAN-OS: sysDescr, SSH, GlobalProtect or "show system info", never the vendor name alone.
@@ -78,7 +78,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         or is_cisco_asa(text)
         or is_netgear_text(text)
     ):
-        ev["hit"] = OSFamily.NETWORK
+        ev["hit"] = OSFamily.NETWORK.value
         return OSFamily.NETWORK, 0.7, ev
     if any(
         x in t
@@ -106,33 +106,33 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     ):
         # Special handling for 'ios' - if it's just 'ios' without 'cisco', treat as mobile, not network
         if IOS_WORD_RE.search(t) and "cisco" not in t and not CISCO_IOS_XR_RE.search(t):
-            ev["hit"] = OSFamily.IOS
+            ev["hit"] = OSFamily.IOS.value
             return OSFamily.IOS, 0.6, ev
 
-        ev["hit"] = OSFamily.NETWORK
+        ev["hit"] = OSFamily.NETWORK.value
         return OSFamily.NETWORK, 0.7, ev
     # VMware ESXi
     if "vmkernel" in t or "vmware esx" in t or " esxi" in t or t.startswith("esxi"):
-        ev["hit"] = OSFamily.ESXI
+        ev["hit"] = OSFamily.ESXI.value
         return OSFamily.ESXI, 0.65, ev
     # Solaris / SunOS
     if "sunos" in t or "solaris" in t:
-        ev["hit"] = OSFamily.SOLARIS
+        ev["hit"] = OSFamily.SOLARIS.value
         return OSFamily.SOLARIS, 0.65, ev
     # Linux, including a distro named without the word "Linux" ("openSUSE Leap 15.6", "Pop!_OS 22.04")
     if OSFamily.LINUX.value in t or any(k in data for k in OS_RELEASE_KEYS) or distro_alias_in_text(t):
-        ev["hit"] = OSFamily.LINUX
+        ev["hit"] = OSFamily.LINUX.value
         return OSFamily.LINUX, 0.6, ev
     # BSD, including derivatives such as pfSense, TrueNAS CORE or DragonFly (data/bsd.toml).
     if "freebsd" in t or "openbsd" in t or "netbsd" in t or match_derivative(t):
-        ev["hit"] = OSFamily.BSD
+        ev["hit"] = OSFamily.BSD.value
         return OSFamily.BSD, 0.6, ev
     # An os-release file with no other hint in the text. BSDs ship one too.
     osrel = os_release_from_data(data)
     if osrel:
         values = " ".join(str(v) for v in osrel.values()).lower()
         family = OSFamily.BSD if any(b in values for b in ("freebsd", "openbsd", "netbsd")) else OSFamily.LINUX
-        ev["hit"] = family
+        ev["hit"] = family.value
         return family, 0.6, ev
     # Windows
     if (
@@ -141,18 +141,18 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
         or t.startswith("win")
         or str(data.get("os") or "").strip().lower() == OSFamily.WINDOWS.value
     ):
-        ev["hit"] = OSFamily.WINDOWS
+        ev["hit"] = OSFamily.WINDOWS.value
         return OSFamily.WINDOWS, 0.6, ev
     # Apple
     if MACOS_RE.search(t):
-        ev["hit"] = OSFamily.MACOS
+        ev["hit"] = OSFamily.MACOS.value
         return OSFamily.MACOS, 0.6, ev
     if IOS_WORD_RE.search(t):
-        ev["hit"] = OSFamily.IOS
+        ev["hit"] = OSFamily.IOS.value
         return OSFamily.IOS, 0.6, ev
     # Android
     if OSFamily.ANDROID.value in t:
-        ev["hit"] = OSFamily.ANDROID
+        ev["hit"] = OSFamily.ANDROID.value
         return OSFamily.ANDROID, 0.6, ev
     return None, 0.0, ev
 
@@ -300,6 +300,20 @@ def _merge_inferred(r: OSData, a: OSData, b: OSData) -> dict[str, str]:
     return kept
 
 
+def _prefer_longer_kernel(
+    r: OSData, base: OSData, other: OSData, conflicts: dict[str, list], alts: dict[str, object]
+) -> None:
+    """Take the other input's kernel_version when it is longer (more specific) than the base's.
+
+    The conflict is then recorded the other way round, so ``conflicts`` stays ``[kept, other]`` and
+    ``alt`` the value not kept (issue #103).
+    """
+    if base.kernel_version and other.kernel_version and len(other.kernel_version) > len(base.kernel_version):
+        r.kernel_version = other.kernel_version
+        conflicts["kernel_version"] = [other.kernel_version, base.kernel_version]
+        alts["kernel_version"] = base.kernel_version
+
+
 def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict step per field group
     """Merge two OSData objects into a new one.
 
@@ -343,9 +357,7 @@ def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict 
     ):
         fill(f)
 
-    # kernel_version: prefer longer/more specific token when both present
-    if base.kernel_version and other.kernel_version and len(other.kernel_version) > len(base.kernel_version):
-        r.kernel_version = other.kernel_version
+    _prefer_longer_kernel(r, base, other, conflicts, alts)
 
     # like_distros union
     if other.like_distros:

@@ -59,8 +59,6 @@ CISCO_EDITION_RE = re.compile(
 def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one branch per Cisco OS and banner field
     """Parse a Cisco IOS, IOS XE, IOS XR, or NX-OS banner into p."""
     p.vendor = "Cisco"
-    if not isinstance(p.family, OSFamily):
-        p.family = OSFamily(p.family) if p.family in OSFamily._value2member_map_ else None
     p.family = p.family or OSFamily.NETWORK
 
     # Detect product line (IOS XR before IOS: "IOS XR" contains "IOS")

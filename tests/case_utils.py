@@ -35,9 +35,9 @@ def build_params(group: str, cases: Sequence[tuple[str, dict | None, object]]) -
 def assert_osdata(result: OSData, expected: OSData) -> None:
     """Assert a complete normalization snapshot, os_key included.
 
-    ``OSData.os_key`` is ``compare=False``, so ``==`` alone never checks it (#13). Every
-    ``*_CASES`` snapshot passed here is complete: ``expected.os_key=None`` means the result
-    must have no key, not that the key is unchecked (#88). Tests that check only some fields
+    ``==`` already compares ``os_key`` (#106); the second assert keeps the key check explicit
+    (#13). Every ``*_CASES`` snapshot passed here is complete: ``expected.os_key=None`` means
+    the result must have no key, not that the key is unchecked (#88). Tests that check only some fields
     assert them directly (as field tuples) instead of going through this helper.
     """
     assert result == expected
