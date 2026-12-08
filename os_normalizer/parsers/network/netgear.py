@@ -6,7 +6,7 @@ from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.helpers import apply_version_parts, update_confidence
 from os_normalizer.models import OSData
 
-NETGEAR_RE = re.compile(r"\bnetgear\b|\bfirmware\b", re.IGNORECASE)
+NETGEAR_RE = re.compile(r"\bnetgear\b", re.IGNORECASE)  # "firmware" alone names no vendor (#77)
 NETGEAR_VER_RE = re.compile(r"\bV(\d+\.\d+\.\d+(?:\.\d+)?(?:_\d+\.\d+\.\d+)?)\b", re.IGNORECASE)
 NETGEAR_MODEL_RE = re.compile(r"\b([RN][0-9]{3,4}[A-Z]?)\b", re.IGNORECASE)
 

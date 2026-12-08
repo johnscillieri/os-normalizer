@@ -82,8 +82,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
             "yunshan",
             "versatile routing platform",
             "versatile security platform",
-            "netgear",
-            "firmware v",
+            "netgear",  # a bare "firmware v..." is no network signal: printers and BIOSes say it too (#77)
         ]
     ):
         # Special handling for 'ios' - if it's just 'ios' without 'cisco', treat as mobile, not network
