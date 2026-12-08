@@ -5,6 +5,10 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- **README: supported inputs, combining results, precision/confidence and a versioning policy** (#117). A table lists the recognized input formats per platform with an example and its `os_key`; `merge_os`, `update_os` and `choose_best_fact` are documented (precedence, `evidence["conflicts"]`/`["alt"]`, `inplace`); `precision` levels and how `confidence` is set are explained; and "Versioning and stability" says what SemVer covers from 1.0 and that output for the same input may change in minor and patch releases. `tests/test_readme.py` checks the table examples too.
+
 ### Fixed
 
 - **A Linux distro's release is no longer reported as the kernel version** (#74). When the text had no `kernel`/`uname` keyword, the first dotted number after "Linux" became `kernel_version`, even when it was the distro's release: `Rocky Linux 9.3 Linux 5.14.0` gave `9.3` (now `5.14.0`), and `Linux Mint 21.3`, `Red Hat Enterprise Linux release 9.4`, `CentOS Linux 7.9.2009`, `Kali Linux 2024.1` and `Amazon Linux 2023.4.20240401` gave their release (now None). 12 of the real os-release `PRETTY_NAME` fixtures were affected. The distro and version fields were already right and `os_key` is unchanged.

@@ -8,6 +8,9 @@ is checked against it:
 
 A ```toml block whose first line is ``# <name>.toml`` is written to that file in the working
 directory first, so examples can load it.
+
+The "Supported inputs" and "Precision and confidence" tables are checked too: each row's example must
+give the `os_key` or `precision` in its row. (issue #117).
 """
 
 import ast
@@ -19,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from os_normalizer import clear_overrides, datastore
+from os_normalizer import clear_overrides, datastore, normalize_os
+from os_normalizer.constants import PrecisionLevel
 from os_normalizer.overrides import ENV_VAR
 
 README = Path(__file__).resolve().parent.parent / "README.md"
@@ -88,3 +92,43 @@ def test_readme_example(start, code):
         assert _actual(stmt, namespace) == expected, f"README.md:{start + line}"
         checked += 1
     assert checked, f"README.md:{start}: block has no checked output"
+
+
+def _table(heading: str) -> list[list[str]]:
+    """Return the body rows of the first table under `heading`, each cell stripped of one code span."""
+    lines = README.read_text(encoding="utf-8").splitlines()
+    start = lines.index(heading)
+    rows = []
+    for line in lines[start + 1 :]:
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            rows.append([c.strip().removeprefix("`").removesuffix("`") for c in line.strip("|").split(" | ")])
+        elif rows:
+            break
+    return rows[2:]  # drop the header and its separator
+
+
+SUPPORTED = _table("## Supported inputs")
+PRECISION = _table("### Precision and confidence")
+
+
+def test_readme_tables_found():
+    assert len(SUPPORTED) >= 20
+    assert [row[0] for row in PRECISION] == [level.value for level in PrecisionLevel]
+
+
+def _example_and_key(cell: str) -> tuple[str, str]:
+    """Split a "`example`<br>→ `os_key`" cell."""
+    example, key = cell.split("<br>→ ")
+    return example.removesuffix("`"), key.removeprefix("`")
+
+
+@pytest.mark.parametrize(("platform", "example", "os_key"), [(r[0], *_example_and_key(r[2])) for r in SUPPORTED])
+def test_supported_inputs_example(platform, example, os_key):
+    assert normalize_os(example).os_key == os_key, platform
+
+
+@pytest.mark.parametrize(("precision", "example"), [(r[0], r[2]) for r in PRECISION])
+def test_precision_example(precision, example):
+    assert normalize_os(example).precision == precision
