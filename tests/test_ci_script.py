@@ -50,8 +50,24 @@ def test_build_matrix_keeps_only_tests_sessions():
     }
 
 
+def test_build_matrix_reads_per_interpreter_tagged_sessions():
+    """The noxfile style from #95: one `tests-<python>` session per interpreter, python null."""
+    sessions = [
+        {"session": "tests-3.15", "name": "tests-3.15", "python": None, "tags": ["tests"]},
+        {"session": "tests-3.15t", "name": "tests-3.15t", "python": None, "tags": ["tests"]},
+        {"session": "tests-extra", "name": "docs", "python": None, "tags": ["tests"]},
+        {"session": "lint", "name": "lint", "python": None, "tags": []},
+    ]
+    assert ci.build_matrix(sessions) == {
+        "include": [
+            {"python": "3.15", "build": "GIL", "uv_install": "3.15", "uv_python": "3.15+gil"},
+            {"python": "3.15t", "build": "free-threaded", "uv_install": "3.15t", "uv_python": "3.15t"},
+        ]
+    }
+
+
 def test_build_matrix_fails_when_no_tests_sessions():
-    with pytest.raises(ValueError, match="no nox sessions named 'tests'"):
+    with pytest.raises(ValueError, match="no nox 'tests' sessions"):
         ci.build_matrix([{"session": "lint", "name": "lint", "python": None}])
 
 
@@ -69,6 +85,7 @@ def test_matrix_from_real_noxfile():
     assert len(pythons) == len(set(pythons))
     builds = {entry["build"] for entry in matrix["include"]}
     assert builds == {"GIL", "free-threaded"}, "the matrix must cover both GIL and free-threaded builds"
+    assert {"3.15", "3.15t"} <= set(pythons), "AGENTS.md requires 3.15 with and without the GIL"
 
 
 @pytest.mark.parametrize(
