@@ -59,14 +59,10 @@ def is_netgear_text(text: str) -> bool:
 
 
 def _set_version(p: OSData, version: str) -> None:
+    # Every version pattern above needs at least major.minor, so precision is MINOR or PATCH (#166).
     apply_version_parts(p, re.findall(r"\d+", version))
     p.version_build = version
-    if p.version_patch is not None:
-        p.precision = PrecisionLevel.PATCH
-    elif p.version_minor is not None:
-        p.precision = PrecisionLevel.MINOR
-    else:
-        p.precision = PrecisionLevel.MAJOR
+    p.precision = PrecisionLevel.PATCH if p.version_patch is not None else PrecisionLevel.MINOR
 
 
 def parse_netgear(text: str, p: OSData) -> OSData:
@@ -106,5 +102,5 @@ def parse_netgear(text: str, p: OSData) -> OSData:
     elif models:
         p.hw_model = next((m for m in models if m[0] not in "Nn"), models[0])
 
-    update_confidence(p, PrecisionLevel.MINOR if p.precision == PrecisionLevel.MAJOR else p.precision)
+    update_confidence(p, p.precision)
     return p

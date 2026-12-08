@@ -4,7 +4,7 @@ import pytest
 
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.parsers.network import parse_network
+from os_normalizer.parsers.network import parse_netgear, parse_network
 from tests.case_utils import assert_osdata, build_params
 
 NETWORK_OSDATA_CASES = [
@@ -988,6 +988,7 @@ def test_ddwrt_banners(text: str, hw_model: str | None, os_key: str) -> None:
         ),
         ("NETGEAR ReadyNAS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
         ("NETGEAR ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
+        ("NETGEAR ReadyNAS OS 6.10", "6.10", "cpe:2.3:o:netgear:readynas_os:6.10:*:*:*:*:*:*:*"),
     ],
 )
 def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> None:
@@ -997,6 +998,46 @@ def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> 
     assert r.hw_model is None
     assert r.version_build == version_build
     assert r.os_key == os_key
+
+
+# Netgear precision follows the version's parts (#166). Only ReadyNAS takes a two-part version; the
+# router and switch patterns need three or four parts, and no pattern takes a one-part version.
+@pytest.mark.parametrize(
+    ("text", "version", "precision"),
+    [
+        ("NETGEAR ReadyNAS", (None, None, None), PrecisionLevel.PRODUCT),
+        ("NETGEAR ReadyNAS OS 6.10", (6, 10, None), PrecisionLevel.MINOR),
+        ("NETGEAR ReadyNAS OS 6.10.8", (6, 10, 8), PrecisionLevel.PATCH),
+        ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", (1, 0, 9), PrecisionLevel.PATCH),
+        ("GS724Tv4 ProSafe 24-port Gigabit Ethernet Smart Switch, 6.3.1.19, B1.0.0.4", (6, 3, 1), PrecisionLevel.PATCH),
+        # A two-part "V1.2" is not a firmware version to the router pattern, so precision stays PRODUCT.
+        ("NETGEAR R7000 V1.2", (None, None, None), PrecisionLevel.PRODUCT),
+    ],
+)
+def test_netgear_precision(text: str, version: tuple[int | None, ...], precision: PrecisionLevel) -> None:
+    r = normalize_os(text)
+    assert r.vendor == "Netgear"
+    assert (r.version_major, r.version_minor, r.version_patch) == version
+    assert r.precision == precision
+
+
+# parse_netgear is importable from os_normalizer.parsers.network, so a caller may hand it an OSData
+# built with a plain-string family. normalize_os never does: it always passes an OSFamily (#166).
+@pytest.mark.parametrize(
+    ("family", "expected"),
+    [
+        ("network-os", OSFamily.NETWORK),
+        ("linux", OSFamily.LINUX),
+        ("not-a-family", OSFamily.NETWORK),
+        (None, OSFamily.NETWORK),
+    ],
+)
+def test_parse_netgear_coerces_string_family(family: str | None, expected: OSFamily) -> None:
+    p = OSData(family=family)  # ty: ignore[invalid-argument-type] - a plain string is the case under test
+    r = parse_netgear("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", p)
+    assert r.family is expected
+    assert r.vendor == "Netgear"
+    assert r.hw_model == "R7000"
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
