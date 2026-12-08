@@ -7,6 +7,7 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Added
 
+- **`py.typed` marker** (#108). The package now ships the PEP 561 marker, so mypy and pyright use its type annotations instead of treating it as untyped. `tests/test_packaging.py` builds the sdist and wheel with `uv build` and checks both contain `py.typed` and every `data/*.toml`.
 - **README: supported inputs, combining results, precision/confidence and a versioning policy** (#117). A table lists the recognized input formats per platform with an example and its `os_key`; `merge_os`, `update_os` and `choose_best_fact` are documented (precedence, `evidence["conflicts"]`/`["alt"]`, `inplace`); `precision` levels and how `confidence` is set are explained; and "Versioning and stability" says what SemVer covers from 1.0 and that output for the same input may change in minor and patch releases. `tests/test_readme.py` checks the table examples too.
 
 ### Fixed
