@@ -134,7 +134,7 @@ def test_merge_netgear_firmware_model() -> None:
     assert merged.product == "Firmware"
     assert merged.hw_model == "R7000"
     assert merged.version_build == "1.0.9.88_10.2.88"
-    assert merged.os_key == "cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*"
+    assert merged.os_key == "cpe:2.3:o:netgear:r7000_firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*"
 
 
 def test_merge_debian_from_uname_and_os_release() -> None:

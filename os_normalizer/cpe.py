@@ -135,7 +135,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
             fallback = "yunshan_os" if product and "yunshan" in product else "vrp"
             return "huawei", _huawei_firmware_product(p) or fallback, "vrp"
         if vendor == "netgear":
-            return "netgear", "firmware", "firmware"
+            return "netgear", _netgear_product(p, product), "firmware"
+        if vendor == "dd-wrt":
+            return "dd-wrt", "dd-wrt", "ddwrt"
         if vendor == "palo alto networks":
             return "paloaltonetworks", "pan-os", "panos"
         if vendor == "mikrotik":
@@ -358,6 +360,10 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
         ver = f"{maj}.{minr}" if pat is None else f"{maj}.{minr}.{pat}"
         return ver, (p.evidence or {}).get("hotfix") or "*", "*"
 
+    if strategy == "ddwrt":
+        # NVD versions DD-WRT by SVN revision alone (cpe:2.3:o:dd-wrt:dd-wrt:48599).
+        return (p.evidence or {}).get("revision") or "*", "*", "*"
+
     if strategy == "firmware":
         if build:
             ver = build
@@ -570,6 +576,18 @@ def _windows_channel_token(p: OSData) -> str | None:
                     return token
 
     return None
+
+
+def _netgear_product(p: OSData, product: str) -> str:
+    """NVD's Netgear product: per model (r7000_firmware, gs110tp_firmware), or readynas_os (#147).
+
+    NVD has no netgear:firmware product; it stays only for banners without a model.
+    """
+    if product == "readynas os":
+        return "readynas_os"
+    if p.hw_model:
+        return f"{p.hw_model.lower()}_firmware"
+    return "firmware"
 
 
 def _huawei_firmware_product(p: OSData) -> str | None:

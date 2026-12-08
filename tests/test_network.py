@@ -125,7 +125,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:r7000_firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
         ),
     ),
     # Legacy generator coverage (network vendors). Each vendor once crossed every version with every
@@ -559,7 +559,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.11.110_10.2.100:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:r7000_firmware:1.0.11.110_10.2.100:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -578,7 +578,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.4.120_2.0.83:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:r8000_firmware:1.0.4.120_2.0.83:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -597,7 +597,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:rax50_firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -616,7 +616,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
-            os_key="cpe:2.3:o:netgear:firmware:1.0.11.110_10.2.100:*:*:*:*:*:*:*",
+            os_key="cpe:2.3:o:netgear:r6400_firmware:1.0.11.110_10.2.100:*:*:*:*:*:*:*",
         ),
     ),
 ]
@@ -775,6 +775,231 @@ def test_netgear_model_alone_is_not_netgear(text: str) -> None:
     assert r.vendor is None
     assert r.hw_model is None
     assert r.os_key is None  # unrecognized text has no os_key (#102)
+
+
+# Netgear banners seen on Shodan (#147): ProSAFE switch sysDescr (which never says "NETGEAR"),
+# switch and router HTTP titles, Basic-auth realms and UPnP descriptions. os_key follows NVD's
+# per-model product (gs724tv4_firmware, r7000_firmware); netgear:firmware is only for no model.
+NETGEAR_UPNP = (
+    "HTTP/1.1 200 OK\r\nCache-Control: max-age=120\r\nST: upnp:rootdevice\r\nServer: proavpnpd/1.0\r\n"
+    "Location: http://192.0.2.10:8080/rootDesc.xml\r\n\r\nUPnP Device:\n"
+    "  Device Type: urn:schemas-upnp-org:device:InternetGatewayDevice:1\n"
+    "  Friendly Name: M4300-8X8F-746200\n"
+    "  Model Name: M4300-8X8F ProSAFE 8-port 10GBASE-T and 8-port 10G SFP+\n"
+    "  Model Number: M4300-8X8F\n"
+    "  Model Description: NETGEAR Switch\n"
+    "  Manufacturer: NETGEAR\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "hw_model", "version_build", "os_key"),
+    [
+        # SNMP sysDescr: model, ProSafe, description, firmware and boot code.
+        (
+            "GS724Tv4 ProSafe 24-port Gigabit Ethernet Smart Switch, 6.3.1.19, B1.0.0.4",
+            "GS724Tv4",
+            "6.3.1.19",
+            "cpe:2.3:o:netgear:gs724tv4_firmware:6.3.1.19:*:*:*:*:*:*:*",
+        ),
+        (
+            "M4100-26G-POE ProSafe 24-port Gigabit L2+ Intelligent Edge PoE Managed Switch, 10.0.1.16, B1.0.0.9",
+            "M4100-26G-POE",
+            "10.0.1.16",
+            "cpe:2.3:o:netgear:m4100-26g-poe_firmware:10.0.1.16:*:*:*:*:*:*:*",
+        ),
+        (
+            "S3300-28X ProSAFE 24-Port Gigabit Stackable Smart Switch with 4 10G uplinks, 6.4.0.19, B1.0.0.10",
+            "S3300-28X",
+            "6.4.0.19",
+            "cpe:2.3:o:netgear:s3300-28x_firmware:6.4.0.19:*:*:*:*:*:*:*",
+        ),
+        (
+            "XS712T ProSafe 12-Port 10 Gigabit Ethernet (10GbE) Smart Switch, 6.1.0.33, B6.1.0.3",
+            "XS712T",
+            "6.1.0.33",
+            "cpe:2.3:o:netgear:xs712t_firmware:6.1.0.33:*:*:*:*:*:*:*",
+        ),
+        (
+            "M5300-28GF3 ProSafe 24-port Gigabit Fiber L3 with 10 Gigabit Stacking, 11.0.0.23, B1.0.0.5",
+            "M5300-28GF3",
+            "11.0.0.23",
+            "cpe:2.3:o:netgear:m5300-28gf3_firmware:11.0.0.23:*:*:*:*:*:*:*",
+        ),
+        ("GSM7248V2 - ProSafe 48G", "GSM7248V2", None, "cpe:2.3:o:netgear:gsm7248v2_firmware:*:*:*:*:*:*:*:*"),
+        ("WC9500 ProSafe Wireless LAN Controller", "WC9500", None, "cpe:2.3:o:netgear:wc9500_firmware:*:*:*:*:*:*:*:*"),
+        # Some smart switches answer with the bare model as the whole sysDescr.
+        ("GS110TP", "GS110TP", None, "cpe:2.3:o:netgear:gs110tp_firmware:*:*:*:*:*:*:*:*"),
+        ("GS108Tv2", "GS108Tv2", None, "cpe:2.3:o:netgear:gs108tv2_firmware:*:*:*:*:*:*:*:*"),
+        # HTTP titles.
+        ("NETGEAR GS748Tv5", "GS748Tv5", None, "cpe:2.3:o:netgear:gs748tv5_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR GS108PEv3", "GS108PEv3", None, "cpe:2.3:o:netgear:gs108pev3_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR GS728TPP", "GS728TPP", None, "cpe:2.3:o:netgear:gs728tpp_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR M4300-8X8F", "M4300-8X8F", None, "cpe:2.3:o:netgear:m4300-8x8f_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR M5300-52G3", "M5300-52G3", None, "cpe:2.3:o:netgear:m5300-52g3_firmware:*:*:*:*:*:*:*:*"),
+        ("Netgear WC7500", "WC7500", None, "cpe:2.3:o:netgear:wc7500_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR WAC510", "WAC510", None, "cpe:2.3:o:netgear:wac510_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR Router R6850", "R6850", None, "cpe:2.3:o:netgear:r6850_firmware:*:*:*:*:*:*:*:*"),
+        ("NETGEAR Router DGND3700v2", "DGND3700v2", None, "cpe:2.3:o:netgear:dgnd3700v2_firmware:*:*:*:*:*:*:*:*"),
+        # Basic-auth realms.
+        (
+            'HTTP/1.0 401 Unauthorized\r\nWWW-Authenticate: Basic realm="NETGEAR R6400v2"\r\n',
+            "R6400v2",
+            None,
+            "cpe:2.3:o:netgear:r6400v2_firmware:*:*:*:*:*:*:*:*",
+        ),
+        (
+            'HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm="NETGEAR C6300v2"\r\nServer: lighttpd\r\n',
+            "C6300v2",
+            None,
+            "cpe:2.3:o:netgear:c6300v2_firmware:*:*:*:*:*:*:*:*",
+        ),
+        # UPnP: the Model Number wins over a Friendly Name with a MAC suffix.
+        (NETGEAR_UPNP, "M4300-8X8F", None, "cpe:2.3:o:netgear:m4300-8x8f_firmware:*:*:*:*:*:*:*:*"),
+        # Netgear named, no model: product precision and the generic key.
+        ("Netgear Prosafe Plus Switch", None, None, "cpe:2.3:o:netgear:firmware:*:*:*:*:*:*:*:*"),
+        (
+            "NETGEAR ProSafe&#8482; - NETGEAR Configuration Manager Login",
+            None,
+            None,
+            "cpe:2.3:o:netgear:firmware:*:*:*:*:*:*:*:*",
+        ),
+        (
+            'HTTP/1.1 401 Unauthorized\r\nServer: uhttpd/1.0.0\r\nWWW-Authenticate: Basic realm="NETGEAR Orbi"\r\n',
+            None,
+            None,
+            "cpe:2.3:o:netgear:firmware:*:*:*:*:*:*:*:*",
+        ),
+    ],
+)
+def test_netgear_shodan_banners(text: str, hw_model: str | None, version_build: str | None, os_key: str) -> None:
+    r = normalize_os(text)
+    assert r.family == OSFamily.NETWORK
+    assert r.vendor == "Netgear"
+    assert r.product == "Firmware"
+    assert r.hw_model == hw_model
+    assert r.version_build == version_build
+    assert r.os_key == os_key
+    assert r.precision == (PrecisionLevel.PRODUCT if version_build is None else PrecisionLevel.PATCH)
+
+
+def test_netgear_prosafe_sysdescr_full() -> None:
+    text = "GS724Tv4 ProSafe 24-port Gigabit Ethernet Smart Switch, 6.3.1.19, B1.0.0.4"
+    assert normalize_os(text) == OSData(
+        family=OSFamily.NETWORK,
+        vendor="Netgear",
+        product="Firmware",
+        version_major=6,
+        version_minor=3,
+        version_patch=1,
+        version_build="6.3.1.19",
+        kernel_name="firmware",
+        hw_model="GS724Tv4",
+        precision=PrecisionLevel.PATCH,
+        confidence=0.8,
+        evidence={"hit": "network-os", "boot_version": "1.0.0.4"},
+    )
+
+
+# Not Netgear: "ProSafe" without a Netgear model is another company's name, a bare M/S-series token
+# may be another vendor's switch (Huawei S5735), and switch descriptions without a vendor stay unknown.
+# Shodan labels the TP-Link FTP banner and the bare telnet prompt "Netgear broadband router", but
+# neither names a vendor.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ProSafe Training School - First Aid & Workplace Safety Training",
+        "ProSafe Mail Sign In",
+        "S5735-L24T4S-A",
+        "M4300-8X8F",
+        "24-Port Gigabit Smart Switch with PoE and 4 SFP uplinks",
+        "220 TP-LINK FTP version 1.0 ready at Tue Dec  8 14:46:20 2026\r\n530 Login failed.\r\n",
+        "\r\nPassword: ",
+        "GS110TP switch in rack 4",
+    ],
+)
+def test_not_netgear_banners(text: str) -> None:
+    assert normalize_os(text).vendor != "Netgear"
+
+
+# DD-WRT on a Netgear board (#147): the firmware is DD-WRT, not Netgear's. NVD versions DD-WRT by
+# SVN revision (cpe:2.3:o:dd-wrt:dd-wrt:48599).
+DDWRT_R7000 = (
+    "\r\r\nDD-WRT v3.0-r44715 std (c) 2020 NewMedia-NET GmbH\r\nRelease: 11/03/20\r\n"
+    "Board: Netgear R7000\r\n\r\nrouter login: "
+)
+
+
+def test_ddwrt_on_netgear_board() -> None:
+    r = normalize_os(DDWRT_R7000)
+    assert r == OSData(
+        family=OSFamily.NETWORK,
+        vendor="DD-WRT",
+        product="DD-WRT",
+        version_major=3,
+        version_minor=0,
+        version_build="r44715",
+        hw_model="R7000",
+        precision=PrecisionLevel.BUILD,
+        confidence=0.85,
+        evidence={"hit": "network-os", "revision": "44715", "board": "Netgear R7000"},
+    )
+    assert r.os_key == "cpe:2.3:o:dd-wrt:dd-wrt:44715:*:*:*:*:*:*:*"
+
+
+@pytest.mark.parametrize(
+    ("text", "hw_model", "os_key"),
+    [
+        (
+            "DD-WRT v3.0-r47608 std (c) 2021 NewMedia-NET GmbH\r\nRelease: 10/28/21\r\nBoard: Netgear R6700 v3\r\n",
+            "R6700 v3",
+            "cpe:2.3:o:dd-wrt:dd-wrt:47608:*:*:*:*:*:*:*",
+        ),
+        (
+            "DD-WRT v3.0-r40270M kongat (c) 2019 NewMedia-NET GmbH\r\nRelease: 07/11/19\r\nBoard: Netgear R7800\r\n",
+            "R7800",
+            "cpe:2.3:o:dd-wrt:dd-wrt:40270:*:*:*:*:*:*:*",
+        ),
+        (
+            "DD-WRT v3.0-r52894 std (c) 2023 NewMedia-NET GmbH\r\nRelease: 06/06/23\r\nBoard: Linksys WRT54G\r\n",
+            "WRT54G",
+            "cpe:2.3:o:dd-wrt:dd-wrt:52894:*:*:*:*:*:*:*",
+        ),
+        ("DD-WRT", None, "cpe:2.3:o:dd-wrt:dd-wrt:*:*:*:*:*:*:*:*"),
+    ],
+)
+def test_ddwrt_banners(text: str, hw_model: str | None, os_key: str) -> None:
+    r = normalize_os(text)
+    assert r.vendor == "DD-WRT"
+    assert r.hw_model == hw_model
+    assert r.os_key == os_key
+
+
+# ReadyNAS is a NAS, not router firmware (#147). FTP banners carry a host name, never a model.
+@pytest.mark.parametrize(
+    ("text", "version_build", "os_key"),
+    [
+        (
+            "220 ProFTPD Server (NETGEAR ReadyNAS) [ReadyNAS-422]\r\n",
+            None,
+            "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*",
+        ),
+        (
+            "220 ProFTPD 1.3.3g Server (NETGEAR ReadyNAS) [nas]\r\n",
+            None,
+            "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*",
+        ),
+        ("NETGEAR ReadyNAS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
+        ("NETGEAR ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
+    ],
+)
+def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> None:
+    r = normalize_os(text)
+    assert r.vendor == "Netgear"
+    assert r.product == "ReadyNAS OS"
+    assert r.hw_model is None
+    assert r.version_build == version_build
+    assert r.os_key == os_key
 
 
 # hw_model keeps the full Junos model token, not just the series (#82). QFX models used to be
