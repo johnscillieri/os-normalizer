@@ -7,7 +7,10 @@ runs the updater over the shipped tables and checks only compatibility, not whic
 """
 
 import importlib.util
+import json
 import shutil
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -188,20 +191,7 @@ def test_esxi_release_from_name(name, level, release):
 
 def test_summary_lists_changes(data_dir):
     _, _, summary = run(data_dir)
-    assert summary == [
-        "- Windows client build 39500: Windows 11 39H2",
-        "- Windows Server build 49000: Windows Server 2028",
-        "- Windows product: Windows Server 2028",
-        "- macOS 40 Future Peak (Darwin 39)",
-        "- Ubuntu 40.04: futurefox",
-        "- Debian 40: futuredeb",
-        "- Huawei CPE product: cloudengine_16800_firmware",
-        "- Huawei CPE product: s9999_firmware",
-        "- ESXi build 1500: ESXi 6.0 Express Patch 99",
-        "- ESXi build 99999001: ESXi Arm Edition v9.0",
-        "- ESXi build 99999002: ESXi 8.0 Update 9z (Security Only)",
-        "- ESXi build 99999003: ESXi 9.9.0.0100",
-    ]
+    assert summary == EXPECTED_SUMMARY
 
 
 def test_second_run_is_a_no_op(data_dir):
@@ -267,3 +257,99 @@ def test_set_codenames_reports_a_missing_codenames_line():
     text = '[[distros]]\nid = "ubuntu"\nname = "Ubuntu"\n'
     with pytest.raises(ValueError, match="no codenames line in the 'ubuntu'"):
         update_data.set_codenames(text, "ubuntu", {"40.04": "futurefox"})
+
+
+# --- main(): the command-line entry point (issue #87) ---
+
+
+def _snapshot(directory: Path) -> dict[str, bytes]:
+    """Every file under directory, by relative path: catches changed bytes, new files and removed files."""
+    return {str(p.relative_to(directory)): p.read_bytes() for p in sorted(directory.rglob("*")) if p.is_file()}
+
+
+def _argv(data_dir: Path, cache: Path = FIXTURES) -> list[str]:
+    return ["--data-dir", str(data_dir), "--cache", str(cache), "--today", "2099-01-02"]
+
+
+EXPECTED_SUMMARY = [
+    "- Windows client build 39500: Windows 11 39H2",
+    "- Windows Server build 49000: Windows Server 2028",
+    "- Windows product: Windows Server 2028",
+    "- macOS 40 Future Peak (Darwin 39)",
+    "- Ubuntu 40.04: futurefox",
+    "- Debian 40: futuredeb",
+    "- Huawei CPE product: cloudengine_16800_firmware",
+    "- Huawei CPE product: s9999_firmware",
+    "- ESXi build 1500: ESXi 6.0 Express Patch 99",
+    "- ESXi build 99999001: ESXi Arm Edition v9.0",
+    "- ESXi build 99999002: ESXi 8.0 Update 9z (Security Only)",
+    "- ESXi build 99999003: ESXi 9.9.0.0100",
+]
+
+
+def test_main_dry_run_reports_changes_and_writes_nothing(data_dir, capsys):
+    before = _snapshot(data_dir)
+    assert update_data.main([*_argv(data_dir), "--dry-run"]) == 0
+    assert _snapshot(data_dir) == before  # same file names, same bytes, nothing added or removed
+    assert capsys.readouterr().out.splitlines() == ["## Release data refresh", "", *EXPECTED_SUMMARY]
+
+
+def test_main_writes_updated_tables(data_dir, capsys):
+    before = _snapshot(data_dir)
+    expected, _ = update_data.update(data_dir, FIXTURES, "2099-01-02")
+    assert update_data.main(_argv(data_dir)) == 0
+    after = _snapshot(data_dir)
+    assert set(after) == set(before) == DATA_FILES  # files rewritten in place, none added
+    for name in DATA_FILES:
+        text = after[name].decode("utf-8")
+        assert text == expected[name]
+        assert text.encode("utf-8") != before[name]  # every table at least gets a new generated_at
+        assert tomllib.loads(text)["meta"]["generated_at"] == "2099-01-02"
+    assert capsys.readouterr().out.splitlines() == ["## Release data refresh", "", *EXPECTED_SUMMARY]
+
+
+def test_main_second_run_reports_no_new_releases(data_dir, capsys):
+    assert update_data.main(_argv(data_dir)) == 0
+    written = _snapshot(data_dir)
+    capsys.readouterr()
+    assert update_data.main(_argv(data_dir)) == 0
+    assert _snapshot(data_dir) == written
+    assert capsys.readouterr().out.splitlines() == [
+        "## Release data refresh",
+        "",
+        "No new releases found; generated_at updated.",
+    ]
+
+
+def test_main_fails_before_writing_when_a_late_input_is_malformed(data_dir, tmp_path, capsys):
+    """ESXi is the last source read, so every other table's new text exists when it fails."""
+    cache = tmp_path / "cache"
+    shutil.copytree(FIXTURES, cache)
+    (cache / "esxiReleases.json").write_text('{"data": {"esxiReleases": [', encoding="utf-8")
+    before = _snapshot(data_dir)
+    with pytest.raises(json.JSONDecodeError):
+        update_data.main(_argv(data_dir, cache))
+    assert _snapshot(data_dir) == before
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(("corrupt", "status"), [(False, 0), (True, 1)])
+def test_script_exit_status(data_dir, tmp_path, corrupt, status):
+    """Run the script as a process: success exits 0; a malformed input exits non-zero and writes nothing."""
+    cache = tmp_path / "cache"
+    shutil.copytree(FIXTURES, cache)
+    if corrupt:
+        (cache / "esxiReleases.json").write_text("not json", encoding="utf-8")
+    before = _snapshot(data_dir)
+    result = subprocess.run(  # noqa: S603 - fixed argv: this interpreter and our own script
+        [sys.executable, str(ROOT / "scripts" / "update_data.py"), *_argv(data_dir, cache), "--dry-run"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == status, result.stderr
+    assert _snapshot(data_dir) == before
+    if corrupt:
+        assert "JSONDecodeError" in result.stderr
+    else:
+        assert result.stdout.startswith("## Release data refresh\n")
