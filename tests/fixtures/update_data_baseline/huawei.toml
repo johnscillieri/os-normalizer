@@ -1,0 +1,19 @@
+# Huawei network device data (test baseline, issue #86).
+#
+# series: model prefix -> CPE product prefix.
+series = [
+  { prefix = "CE", cpe = "cloudengine_" },
+  { prefix = "S", cpe = "s" },
+  { prefix = "AR", cpe = "ar" },
+]
+
+# Network-device firmware products. New products are added by scripts/update_data.py; none are removed.
+firmware = [
+  "ar2200_firmware",
+  "cloudengine_6800_firmware",
+  "s5700_firmware",
+]
+
+[meta]
+generated_at = "2000-01-01"
+sources = ["https://example.invalid/huawei"]
