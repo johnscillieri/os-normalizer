@@ -33,6 +33,7 @@ dev = [
     "ipython>=9.5.0",
     "nox>=2025.5.1",
     "pytest>=8.4.2",
+    "pytest-cov>=7.1.0",
     "ruff>=0.12.10",
     "ty>=1.3.0",
 ]
@@ -79,6 +80,22 @@ rules = { missing-union-attribute = "ignore" }
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Coverage: `uv run pytest --cov` (CI runs it in the `coverage` job). Not in pytest addopts, so the
+# sdist suite still runs with nothing but pytest installed.
+[tool.coverage.run]
+branch = true
+source = ["os_normalizer"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+# Set just below the measured baseline; raise it as coverage improves (see #114).
+fail_under = 95
+# Module demo blocks (`python -m os_normalizer.models`) are manual examples, not library behavior.
+exclude_also = [
+    "if __name__ == .__main__.:",
+]
 
 [build-system]
 requires = ["hatchling>=1.25"]

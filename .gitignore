@@ -8,3 +8,9 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Coverage data and reports (uv run pytest --cov)
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
