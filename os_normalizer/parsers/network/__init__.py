@@ -18,11 +18,12 @@ from .cisco import (
     is_cisco_asa,
     parse_cisco,
 )
+from .ddwrt import DDWRT_RE, parse_ddwrt
 from .fortinet import FORTI_RE, parse_fortinet
 from .huawei import HUAWEI_RE, parse_huawei
 from .juniper import JUNOS_RE, parse_juniper
 from .mikrotik import MIKROTIK_RE, is_mikrotik_data, parse_mikrotik
-from .netgear import NETGEAR_RE, parse_netgear
+from .netgear import NETGEAR_RE, is_netgear_text, parse_netgear
 from .paloalto import PANOS_RE, is_panos_text, parse_paloalto
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "CISCO_IOS_XE_RE",
     "CISCO_IOS_XR_RE",
     "CISCO_NXOS_RE",
+    "DDWRT_RE",
     "FORTI_RE",
     "HUAWEI_RE",
     "JUNOS_RE",
@@ -38,8 +40,10 @@ __all__ = [
     "PANOS_RE",
     "is_cisco_asa",
     "is_mikrotik_data",
+    "is_netgear_text",
     "is_panos_text",
     "parse_cisco",
+    "parse_ddwrt",
     "parse_fortinet",
     "parse_huawei",
     "parse_juniper",
@@ -74,7 +78,10 @@ def parse_network(text: str, data: Mapping[str, Any] | None, p: OSData) -> OSDat
         return parse_fortinet(text, p)
     if HUAWEI_RE.search(text):
         return parse_huawei(text, p)
-    if NETGEAR_RE.search(text):
+    # DD-WRT before Netgear: its banner names the board ("Board: Netgear R7000"), not the firmware.
+    if DDWRT_RE.search(text):
+        return parse_ddwrt(text, p)
+    if is_netgear_text(text):
         return parse_netgear(text, p)
 
     # Unknown network vendor; keep coarse

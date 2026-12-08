@@ -27,6 +27,7 @@ from os_normalizer.parsers.network import (
     MIKROTIK_RE,
     is_cisco_asa,
     is_mikrotik_data,
+    is_netgear_text,
     is_panos_text,
     parse_network,
 )
@@ -68,7 +69,14 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
     # Obvious network signals first. MikroTik: banners, print output ("routerboard: yes") or a REST dict.
     # PAN-OS: sysDescr, SSH, GlobalProtect or "show system info", never the vendor name alone.
     # Cisco ASA's WebVPN portal can be recognised by its cookies alone, with no "cisco" in the text.
-    if MIKROTIK_RE.search(text) or is_mikrotik_data(data) or is_panos_text(text) or is_cisco_asa(text):
+    # A ProSAFE switch sysDescr names no vendor ("GS724Tv4 ProSafe ... Smart Switch, 6.3.1.19, B1.0.0.4").
+    if (
+        MIKROTIK_RE.search(text)
+        or is_mikrotik_data(data)
+        or is_panos_text(text)
+        or is_cisco_asa(text)
+        or is_netgear_text(text)
+    ):
         ev["hit"] = OSFamily.NETWORK
         return OSFamily.NETWORK, 0.7, ev
     if any(
@@ -92,6 +100,7 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
             "versatile routing platform",
             "versatile security platform",
             "netgear",  # a bare "firmware v..." is no network signal: printers and BIOSes say it too (#77)
+            "dd-wrt",
         ]
     ):
         # Special handling for 'ios' - if it's just 'ios' without 'cisco', treat as mobile, not network
