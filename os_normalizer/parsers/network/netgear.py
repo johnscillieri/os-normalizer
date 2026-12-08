@@ -47,11 +47,14 @@ SWITCH_VER_RE = re.compile(r",\s*(\d+\.\d+\.\d+\.\d+)\s*,\s*B(\d+(?:\.\d+)+)\b")
 UPNP_MODEL_NUMBER_RE = re.compile(r"^\s*Model Number:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 READYNAS_RE = re.compile(r"\breadynas\b", re.IGNORECASE)
 READYNAS_VER_RE = re.compile(r"\breadynas(?:\s+os)?\s+v?(\d+\.\d+(?:\.\d+)?)\b", re.IGNORECASE)
+# The ReadyNAS SNMP sysDescr is the bare "ReadyNAS OS" (#171), with no "NETGEAR". The product name is a
+# Netgear signal; "ReadyNAS" alone is not, since it is also a host name ("ReadyNas - Synology DiskStation").
+READYNAS_OS_RE = re.compile(r"\breadynas\s+os\b", re.IGNORECASE)
 
 
 def is_netgear_text(text: str) -> bool:
-    """Return True when the text names Netgear or is a ProSAFE switch sysDescr."""
-    if NETGEAR_RE.search(text):
+    """Return True when the text names Netgear or ReadyNAS OS, or is a ProSAFE switch sysDescr."""
+    if NETGEAR_RE.search(text) or READYNAS_OS_RE.search(text):
         return True
     if PROSAFE_RE.search(text) and _SWITCH_MODEL_RE.search(text):
         return True

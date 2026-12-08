@@ -913,6 +913,9 @@ def test_netgear_prosafe_sysdescr_full() -> None:
         "220 TP-LINK FTP version 1.0 ready at Tue Dec  8 14:46:20 2026\r\n530 Login failed.\r\n",
         "\r\nPassword: ",
         "GS110TP switch in rack 4",
+        # "ReadyNAS" without "OS" may be a host name on another vendor's NAS (#171).
+        "ReadyNas - Synology DiskStation",
+        "ReadyNAS",
     ],
 )
 def test_not_netgear_banners(text: str) -> None:
@@ -989,6 +992,9 @@ def test_ddwrt_banners(text: str, hw_model: str | None, os_key: str) -> None:
         ("NETGEAR ReadyNAS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
         ("NETGEAR ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
         ("NETGEAR ReadyNAS OS 6.10", "6.10", "cpe:2.3:o:netgear:readynas_os:6.10:*:*:*:*:*:*:*"),
+        # The live SNMP sysDescr never says "NETGEAR" (#171).
+        ("ReadyNAS OS", None, "cpe:2.3:o:netgear:readynas_os:*:*:*:*:*:*:*:*"),
+        ("ReadyNAS OS 6.10.8", "6.10.8", "cpe:2.3:o:netgear:readynas_os:6.10.8:*:*:*:*:*:*:*"),
     ],
 )
 def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> None:
@@ -1006,6 +1012,7 @@ def test_netgear_readynas(text: str, version_build: str | None, os_key: str) -> 
     ("text", "version", "precision"),
     [
         ("NETGEAR ReadyNAS", (None, None, None), PrecisionLevel.PRODUCT),
+        ("ReadyNAS OS", (None, None, None), PrecisionLevel.PRODUCT),
         ("NETGEAR ReadyNAS OS 6.10", (6, 10, None), PrecisionLevel.MINOR),
         ("NETGEAR ReadyNAS OS 6.10.8", (6, 10, 8), PrecisionLevel.PATCH),
         ("NETGEAR Firmware V1.0.9.88_10.2.88 R7000", (1, 0, 9), PrecisionLevel.PATCH),
@@ -1082,3 +1089,12 @@ def test_juniper_package_name_is_not_a_model() -> None:
     # `ex-4300` in the jinstall package names the image family, not the device model.
     r = normalize_os("Junos: 20.4R3-S3 jinstall-ex-4300-20.4R3-S3.tgz")
     assert r.hw_model is None
+
+
+def test_readynas_bare_sysdescr_family() -> None:
+    # The whole SNMP sysDescr of a ReadyNAS on Shodan is "ReadyNAS OS" (#171).
+    r = normalize_os("ReadyNAS OS")
+    assert r.family == OSFamily.NETWORK
+    assert r.vendor == "Netgear"
+    assert r.product == "ReadyNAS OS"
+    assert r.precision == PrecisionLevel.PRODUCT
