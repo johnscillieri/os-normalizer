@@ -4,7 +4,7 @@ import pytest
 
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 ESXI_CASES = [
     (
@@ -75,10 +75,7 @@ ESXI_CASES = [
 @pytest.mark.parametrize(("text", "data", "expected"), build_params("esxi", ESXI_CASES))
 def test_esxi_normalization(text: str, data: dict | None, expected: OSData) -> None:
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # One real string per format. Network formats are from Shodan (2026-12-06), text only: the /sdk

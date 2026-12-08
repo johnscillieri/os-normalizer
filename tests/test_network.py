@@ -5,7 +5,7 @@ import pytest
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.parsers.network import parse_network
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 NETWORK_OSDATA_CASES = [
     (
@@ -125,6 +125,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
+            os_key="cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
         ),
     ),
     # Legacy generator coverage (network vendors). Each vendor once crossed every version with every
@@ -624,10 +625,7 @@ NETWORK_OSDATA_CASES = [
 def test_network_normalize_os(text: str, data: dict | None, expected: OSData) -> None:
     """Ensure network inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # A version ending in ")" keeps it (#65); a ")" closing surrounding text and a trailing "," or "." do not.
