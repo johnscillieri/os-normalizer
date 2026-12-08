@@ -244,10 +244,13 @@ def _pretty_name_codename(pretty_name: str, variant: object) -> str | None:
 def _apply_version_id(vid: object, p: OSData) -> None:
     if not vid:
         return
-    parts = re.split(r"[.]+", str(vid))
+    # Fill from the left and stop at the first part that isn't a number, so ".0." or "1.x.3" never sets
+    # a minor or patch without the parts before it. isdecimal, not isdigit: int() rejects "²".
+    parts = str(vid).split(".")
     for name, part in zip(("version_major", "version_minor", "version_patch"), parts, strict=False):
-        if part.isdigit():
-            setattr(p, name, int(part))
+        if not part.isdecimal():
+            break
+        setattr(p, name, int(part))
 
 
 def _vendor_for_distro(distro: str | None) -> str | None:

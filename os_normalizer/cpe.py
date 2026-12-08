@@ -16,10 +16,18 @@ from os_normalizer.constants import OSFamily
 if TYPE_CHECKING:
     from .models import OSData
 
-_ESCAPE_CHARS = set("\\: ?*(){}[]!\"#$%&'+,/:;<=>@^`|~")
+# Printable ASCII punctuation other than "-", "." and "_" is quoted with a backslash (NISTIR 7695 6.2).
+_ESCAPE_CHARS = set("\\:?*(){}[]!\"#$%&'+,/;<=>@^`|~")
+_WHITESPACE_RE = re.compile(r"\s+")
 
 
 def _escape(s: str | None) -> str:
+    """Return ``s`` as a CPE 2.3 formatted-string value: None is ANY ("*"), "" is NA ("-").
+
+    A WFN value holds only printable ASCII with no whitespace (NISTIR 7695 5.3.2), so free text from
+    a banner or ``data`` is made to fit: whitespace runs become "_" and other characters (control,
+    non-ASCII) are dropped. A value with nothing left is unknown, so ANY.
+    """
     if s is None:
         return "*"
     if s == "":
@@ -27,13 +35,14 @@ def _escape(s: str | None) -> str:
     if s in ("*", "-"):
         # Wildcard or N/A tokens are used verbatim in CPE
         return s
+    s = _WHITESPACE_RE.sub("_", s.strip())
     out = []
     for ch in s:
         if ch in _ESCAPE_CHARS:
             out.append("\\" + ch)
-        else:
+        elif ch.isascii() and ch.isprintable():
             out.append(ch)
-    return "".join(out)
+    return "".join(out) or "*"
 
 
 def _coerce_family(raw_family: object) -> OSFamily | None:

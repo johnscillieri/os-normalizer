@@ -209,6 +209,10 @@ def normalize_os(text: str, data: Mapping[str, Any] | None = None) -> OSData:
         p = parser(text, data, p)
     else:
         p.precision = PrecisionLevel.UNKNOWN
+    # "unknown" means no family was recognized; a parser that found nothing to version ("Cisco IOS",
+    # "macOS", "FortiGate") still knows the family, and usually the product.
+    if p.family is not None and p.precision == PrecisionLevel.UNKNOWN:
+        p.precision = PrecisionLevel.PRODUCT if p.product else PrecisionLevel.FAMILY
 
     # Fallback arch from text if not already set elsewhere
     if not p.arch:

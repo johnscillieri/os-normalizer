@@ -93,7 +93,9 @@ def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one br
     img = CISCO_IMAGE_RE.search(text)
     if img:
         p.build_id = img.group(1)
-        p.precision = PrecisionLevel.BUILD
+        # An image name is a build beyond the version, so only "build" precision when there's a version.
+        if p.version_major is not None:
+            p.precision = PrecisionLevel.BUILD
 
     # If NX-OS and only got version via filename, parse nxos.A.B.C.bin
     if not p.version_major and p.build_id:

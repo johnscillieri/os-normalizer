@@ -31,6 +31,12 @@ from os_normalizer.cpe import _escape, _vendor_product_from_cpe_name, build_cpe2
         ("a\\b", r"a\\b"),
         ("15.2(7)e8", r"15.2\(7\)e8"),
         ("a~b!c", r"a\~b\!c"),
+        # A WFN value has no whitespace and only printable ASCII (NISTIR 7695 5.3.2; issue #115).
+        ("x86 64", "x86_64"),
+        (" Windows \t Windows ", "Windows_Windows"),
+        ("a\x08b", "ab"),
+        ("ärm", "rm"),
+        ("\u00e9", "*"),
     ],
 )
 def test_escape_formatted_string_value(value, expected):
