@@ -64,8 +64,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-20.4R3-S3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "20.4R3-S3"},
-            os_key="cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "20.4R3-S3", "release": "R3-S3"},
+            os_key="cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -552,8 +552,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-20.4R3-S3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "20.4R3-S3"},
-            os_key="cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "20.4R3-S3", "release": "R3-S3"},
+            os_key="cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -571,8 +571,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-20.4R3-S3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "20.4R3-S3"},
-            os_key="cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "20.4R3-S3", "release": "R3-S3"},
+            os_key="cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -590,8 +590,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-20.4R3-S3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "20.4R3-S3"},
-            os_key="cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "20.4R3-S3", "release": "R3-S3"},
+            os_key="cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -609,8 +609,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-18.4R2-S4.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "18.4R2-S4"},
-            os_key="cpe:2.3:o:juniper:junos:18.4r2-s4:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "18.4R2-S4", "release": "R2-S4"},
+            os_key="cpe:2.3:o:juniper:junos:18.4:r2-s4:*:*:*:*:*:*",
         ),
     ),
     (
@@ -628,8 +628,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-18.4R2-S4.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "18.4R2-S4"},
-            os_key="cpe:2.3:o:juniper:junos:18.4r2-s4:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "18.4R2-S4", "release": "R2-S4"},
+            os_key="cpe:2.3:o:juniper:junos:18.4:r2-s4:*:*:*:*:*:*",
         ),
     ),
     (
@@ -647,8 +647,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-18.4R2-S4.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "18.4R2-S4"},
-            os_key="cpe:2.3:o:juniper:junos:18.4r2-s4:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "18.4R2-S4", "release": "R2-S4"},
+            os_key="cpe:2.3:o:juniper:junos:18.4:r2-s4:*:*:*:*:*:*",
         ),
     ),
     (
@@ -666,8 +666,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-18.4R2-S4.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "18.4R2-S4"},
-            os_key="cpe:2.3:o:juniper:junos:18.4r2-s4:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "18.4R2-S4", "release": "R2-S4"},
+            os_key="cpe:2.3:o:juniper:junos:18.4:r2-s4:*:*:*:*:*:*",
         ),
     ),
     (
@@ -685,8 +685,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-21.1R1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "21.1R1"},
-            os_key="cpe:2.3:o:juniper:junos:21.1r1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "21.1R1", "release": "R1"},
+            os_key="cpe:2.3:o:juniper:junos:21.1:r1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -704,8 +704,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-21.1R1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "21.1R1"},
-            os_key="cpe:2.3:o:juniper:junos:21.1r1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "21.1R1", "release": "R1"},
+            os_key="cpe:2.3:o:juniper:junos:21.1:r1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -723,8 +723,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-21.1R1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "21.1R1"},
-            os_key="cpe:2.3:o:juniper:junos:21.1r1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "21.1R1", "release": "R1"},
+            os_key="cpe:2.3:o:juniper:junos:21.1:r1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -742,8 +742,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-21.1R1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "21.1R1"},
-            os_key="cpe:2.3:o:juniper:junos:21.1r1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "21.1R1", "release": "R1"},
+            os_key="cpe:2.3:o:juniper:junos:21.1:r1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -761,8 +761,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-19.4R3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "19.4R3"},
-            os_key="cpe:2.3:o:juniper:junos:19.4r3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "19.4R3", "release": "R3"},
+            os_key="cpe:2.3:o:juniper:junos:19.4:r3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -780,8 +780,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-19.4R3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "19.4R3"},
-            os_key="cpe:2.3:o:juniper:junos:19.4r3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "19.4R3", "release": "R3"},
+            os_key="cpe:2.3:o:juniper:junos:19.4:r3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -799,8 +799,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-19.4R3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "19.4R3"},
-            os_key="cpe:2.3:o:juniper:junos:19.4r3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "19.4R3", "release": "R3"},
+            os_key="cpe:2.3:o:juniper:junos:19.4:r3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -818,8 +818,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-19.4R3.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "19.4R3"},
-            os_key="cpe:2.3:o:juniper:junos:19.4r3:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "19.4R3", "release": "R3"},
+            os_key="cpe:2.3:o:juniper:junos:19.4:r3:*:*:*:*:*:*",
         ),
     ),
     (
@@ -837,8 +837,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-22.3R1-S1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "22.3R1-S1"},
-            os_key="cpe:2.3:o:juniper:junos:22.3r1-s1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "22.3R1-S1", "release": "R1-S1"},
+            os_key="cpe:2.3:o:juniper:junos:22.3:r1-s1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -856,8 +856,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-22.3R1-S1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "22.3R1-S1"},
-            os_key="cpe:2.3:o:juniper:junos:22.3r1-s1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "22.3R1-S1", "release": "R1-S1"},
+            os_key="cpe:2.3:o:juniper:junos:22.3:r1-s1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -875,8 +875,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-22.3R1-S1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "22.3R1-S1"},
-            os_key="cpe:2.3:o:juniper:junos:22.3r1-s1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "22.3R1-S1", "release": "R1-S1"},
+            os_key="cpe:2.3:o:juniper:junos:22.3:r1-s1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -894,8 +894,8 @@ NETWORK_OSDATA_CASES = [
             build_id="jinstall-ex-4300-22.3R1-S1.tgz",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            evidence={"hit": "network-os", "version_raw": "22.3R1-S1"},
-            os_key="cpe:2.3:o:juniper:junos:22.3r1-s1:*:*:*:*:*:*:*",
+            evidence={"hit": "network-os", "version_raw": "22.3R1-S1", "release": "R1-S1"},
+            os_key="cpe:2.3:o:juniper:junos:22.3:r1-s1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -1854,7 +1854,7 @@ def test_juniper_hw_model_keeps_full_model(model_text: str, hw_model: str) -> No
     assert r.version_build == "20.4R3-S3"
     assert r.build_id == "jinstall-qfx-5e-20.4R3-S3.tgz"
     assert r.precision == "build"
-    assert r.os_key == "cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*"
+    assert r.os_key == "cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*"
 
 
 def test_juniper_package_name_is_not_a_model() -> None:

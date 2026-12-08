@@ -126,7 +126,9 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
                 # NVD moved ASA from part "a" to "o" in 2023: o:cisco:adaptive_security_appliance_software
                 return "cisco", "adaptive_security_appliance_software", "asa"
         if vendor == "juniper":
-            return "juniper", "junos", "junos"
+            if product == "screenos":
+                return "juniper", "screenos", "screenos"
+            return "juniper", "junos_os_evolved" if product == "junos os evolved" else "junos", "junos"
         if vendor == "fortinet":
             return "fortinet", "fortios", "fortios"
         if vendor == "huawei":
@@ -262,7 +264,20 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             ver = f"{ver}.{pat}"
         return ver, "*", "*"
 
-    if strategy in ("ios_xe", "nx_os", "junos"):
+    if strategy == "junos":
+        # NVD: junos:21.4:r3-s3, X trains junos:15.1x49:d170; never the ".4" build number.
+        if maj is None or minr is None:
+            return "*", "*", "*"
+        ev = p.evidence or {}
+        return f"{maj}.{minr}{ev.get('train', '').lower()}", ev.get("release", "").lower() or "*", "*"
+
+    if strategy == "screenos":
+        # NVD: screenos:6.3.0:r12
+        if maj is None or minr is None or pat is None:
+            return "*", "*", "*"
+        return f"{maj}.{minr}.{pat}", (p.evidence or {}).get("release") or "*", "*"
+
+    if strategy in ("ios_xe", "nx_os"):
         # Prefer build if present; else compose from parts
         if build:
             ver = build.lower()

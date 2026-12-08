@@ -104,7 +104,7 @@ def test_merge_juniper_version_then_pkg() -> None:
     assert merged.version_build.lower() == "20.4r3-s3"
     assert merged.hw_model == "EX4300-48T"
     assert merged.build_id == "jinstall-ex-4300-20.4R3-S3.tgz"
-    assert merged.os_key == "cpe:2.3:o:juniper:junos:20.4r3-s3:*:*:*:*:*:*:*"
+    assert merged.os_key == "cpe:2.3:o:juniper:junos:20.4:r3-s3:*:*:*:*:*:*"
 
 
 def test_merge_fortinet_two_sources() -> None:

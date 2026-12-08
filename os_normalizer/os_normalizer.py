@@ -75,6 +75,9 @@ def detect_family(  # noqa: C901, PLR0911, PLR0912 - ordered first-match rules; 
             "ios xr",
             "ios-xr",
             "junos",
+            "juniper web device manager",  # J-Web login page title
+            "netscreen",  # ScreenOS: "SSH-2.0-NetScreen"
+            "screenos",
             "fortios",
             "fortigate",
             "huawei",
