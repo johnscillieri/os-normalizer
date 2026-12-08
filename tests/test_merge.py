@@ -1,5 +1,7 @@
 """Tests for merging and updating OSData objects."""
 
+import pytest
+
 from os_normalizer import merge_os, normalize_os, update_os
 
 
@@ -163,3 +165,25 @@ def test_merge_freebsd_arch_and_channel() -> None:
     assert merged.version_minor == 2
     assert merged.channel == "RELEASE"
     assert merged.arch == "x86_64"
+
+
+def test_merge_os_rejects_removed_policy_argument() -> None:
+    a = normalize_os("Linux host 5.15.0 x86_64")
+    b = normalize_os("Ubuntu 22.04.4 LTS")
+    with pytest.raises(TypeError):
+        merge_os(a, b, policy="auto")  # ty: ignore[unknown-argument] - checking the removed parameter
+    with pytest.raises(TypeError):
+        merge_os(a, b, "auto")  # ty: ignore[too-many-positional-arguments] - checking the removed parameter
+
+
+def test_update_os_rejects_policy_and_positional_inplace() -> None:
+    existing = normalize_os("Linux host 5.15.0 x86_64")
+    product_before = existing.product
+    with pytest.raises(TypeError):
+        update_os(existing, "Ubuntu 22.04.4 LTS", None, policy="auto")  # ty: ignore[unknown-argument] - removed parameter
+    # The old 4th positional slot (policy) must not become `inplace`.
+    with pytest.raises(TypeError):
+        update_os(existing, "Ubuntu 22.04.4 LTS", None, "auto")  # ty: ignore[too-many-positional-arguments] - inplace is keyword-only
+    with pytest.raises(TypeError):
+        update_os(existing, "Ubuntu 22.04.4 LTS", None, "auto", True)  # noqa: FBT003  # ty: ignore[too-many-positional-arguments] - the old positional call must fail
+    assert existing.product == product_before
