@@ -221,7 +221,10 @@ Represents structured operating system information:
   it was inferred by rule rather than found in the release data (e.g. a Windows build newer than
   the data); confidence is capped at 0.65 for such results. `merge_os` records conflicts in
   `evidence["conflicts"]` and `evidence["alt"]` (see [Combining results](#combining-results)).
-- `os_key`: Canonical key for deduplication (CPE 2.3)
+- `os_key`: Canonical key for deduplication (CPE 2.3), or `None` when the input isn't recognized
+  (no family and no known vendor and product, e.g. `normalize_os("aaaa")`). A recognized family
+  with no product still gets its family key: `normalize_os("Linux").os_key` is
+  `cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*`.
 
 ### Precision and confidence
 

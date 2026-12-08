@@ -682,12 +682,12 @@ GENERIC_FIRMWARE_TEXTS = [
 @pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)
 def test_generic_firmware_is_unknown_not_netgear(text: str) -> None:
     r = normalize_os(text)
-    # Fallback: no family, vendor or product; the generic unknown key, as for any unrecognized text.
+    # Fallback: no family, vendor or product; no os_key, as for any unrecognized text (#102).
     assert r.family is None
     assert r.vendor is None
     assert r.product is None
     assert r.precision == "unknown"
-    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+    assert r.os_key is None
 
 
 @pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)

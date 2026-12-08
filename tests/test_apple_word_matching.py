@@ -4,8 +4,6 @@ import pytest
 
 from os_normalizer import normalize_os
 
-UNKNOWN_KEY = "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
-
 
 @pytest.mark.parametrize(
     "text",
@@ -22,7 +20,7 @@ def test_words_containing_ios_are_not_ios(text: str) -> None:
     """A word that merely contains "ios" is not Apple iOS."""
     result = normalize_os(text)
     assert result.family is None
-    assert result.os_key == UNKNOWN_KEY
+    assert result.os_key is None
 
 
 @pytest.mark.parametrize(
@@ -37,7 +35,7 @@ def test_darwin_without_kernel_version_is_not_macos(text: str) -> None:
     """A Darwin mention with no kernel version or "Kernel" after it is not macOS."""
     result = normalize_os(text)
     assert result.family is None
-    assert result.os_key == UNKNOWN_KEY
+    assert result.os_key is None
 
 
 @pytest.mark.parametrize("text", ["FortiOS 7.2.4", "FortiOS v7.0.12 build0523", "fortigate fortios 6.4"])
