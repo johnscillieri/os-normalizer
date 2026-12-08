@@ -151,6 +151,10 @@ class Tables:
     bsd_derivatives: tuple[BsdDerivative, ...] = ()
     # derivative id -> its bsd.toml row
     bsd_derivative_ids: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Windows product -> {lowercased channel: channel} from both build tables (e.g. "24h2" -> "24H2")
+    windows_product_channels: dict[str, dict[str, str]] = field(default_factory=dict)
+    # (Windows product, "LTSB"/"LTSC", year) -> feature update it is based on (e.g. "21H2")
+    windows_ltsc: dict[tuple[str, str, int], str] = field(default_factory=dict)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
@@ -178,6 +182,10 @@ def tables() -> Tables:
             defaults[prod["name"]] = (major, minor, prod.get("build"), prod.get("kernel"))
 
     channels = frozenset(ch.lower() for _s, _e, prod, ch in client if ch and prod in ("Windows 10", "Windows 11"))
+    product_channels: dict[str, dict[str, str]] = {}
+    for _s, _e, prod, ch in [*client, *_builds(win.get("server_builds", []))]:
+        if ch:
+            product_channels.setdefault(prod, {})[ch.lower()] = ch
 
     darwin: dict[int, tuple[str, str, str]] = {}
     aliases: dict[str, str] = {}
@@ -201,6 +209,10 @@ def tables() -> Tables:
         windows_cpe_products={p["name"].lower(): p["cpe"] for p in products if p.get("cpe")},
         windows_channels=channels,
         windows11_min_build=int(win.get("windows11_min_build", 22000)),
+        windows_product_channels=product_channels,
+        windows_ltsc={
+            (r["product"], r["channel"].upper(), int(r["year"])): r["feature_update"] for r in win.get("ltsc", [])
+        },
         macos_darwin=darwin,
         macos_aliases=aliases,
         distros=distros,

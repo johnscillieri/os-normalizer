@@ -20,6 +20,10 @@ NT_PATTERN = re.compile(r"\bnt\s*(\d+)(?:\.(\d+))?", re.IGNORECASE)
 BUILD_PATTERN = re.compile(r"\bbuild\s*(?:number\s*)?[:=\s-]*?(\d{3,5})\b", re.IGNORECASE)
 KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d+)(?:\.(\d+))?", re.IGNORECASE)
 SP_PATTERN = re.compile(r"\bsp(\d)\b", re.IGNORECASE)
+# Feature update named in the text ("24H2", "1809"); only accepted if it's a known channel of the product.
+FEATURE_UPDATE_PATTERN = re.compile(r"\b(\d{2}h[12]|\d{4})\b", re.IGNORECASE)
+# Long-Term Servicing release: "LTSC 2021", "LTSB", "2019 LTSC".
+LTS_PATTERN = re.compile(r"\b(?:(20\d{2})\s+)?lts([bc])\b(?:\s+(20\d{2})\b)?", re.IGNORECASE)
 # Generic product names for releases not (yet) in the data file.
 SERVER_YEAR_PATTERN = re.compile(r"\bwindows\s+server\s+(20\d{2})(\s+r2)?\b", re.IGNORECASE)
 CLIENT_MAJOR_PATTERN = re.compile(r"\bwindows\s+(1[2-9])\b(?![.\d])", re.IGNORECASE)
@@ -71,6 +75,8 @@ class VersionState:
     build: str | None = None
     patch: int | None = None
     channel: str | None = None
+    # Feature update named in the text or implied by an LTSC release, when no build gives one.
+    text_channel: str | None = None
     explicit: bool = False
     # Why the product was inferred from rules rather than matched in the data, if it was.
     inferred: str | None = None
@@ -93,6 +99,9 @@ def parse_windows(text: str, data: Mapping[str, Any], p: OSData) -> OSData:  # n
         state.inferred, state.inferred_product = name_inferred, product
     product, server_hint = _apply_build_context(state, product, server_hint=server_hint)
     p.product = _finalize_product_label(tl, product, state, server_hint=server_hint) or "Windows"
+    p.channel, ltsc_update = _detect_lts(tl, p.product)
+    if state.channel is None:
+        state.text_channel = _feature_update_from_text(tl, p.product) or ltsc_update
 
     defaults = product_defaults(p.product or "")
     _apply_version_numbers(p, defaults, state)
@@ -230,6 +239,13 @@ def _set_kernel_version(p: OSData, defaults: ProductDefaults | None, state: Vers
             kernel_version = f"{state.nt_major}.{state.nt_minor}"
         elif state.nt_major >= NT_10 and state.channel:
             kernel_version = state.channel
+    if (
+        state.channel is None
+        and state.text_channel
+        and (state.nt_major is None or state.nt_major >= NT_10)
+        and (defaults is None or defaults.kernel_version is None)
+    ):
+        kernel_version = state.text_channel
     if kernel_version is None and defaults and defaults.kernel_version:
         kernel_version = defaults.kernel_version
     if kernel_version:
@@ -255,6 +271,32 @@ def _finalize_precision_and_confidence(p: OSData, state: VersionState) -> None:
         p.evidence["nt_version"] = f"{norm_major}.{norm_minor}"
 
     update_confidence(p, p.precision)
+
+
+def _feature_update_from_text(tl: str, product: str) -> str | None:
+    """Return the feature update ("24H2", "1809") named in the text, if it's a known channel of the product."""
+    known = datastore.tables().windows_product_channels.get(product, {})
+    for m in FEATURE_UPDATE_PATTERN.finditer(tl):
+        channel = known.get(m.group(1).lower())
+        if channel:
+            return channel
+    return None
+
+
+def _detect_lts(tl: str, product: str) -> tuple[str | None, str | None]:
+    """Return (channel label, feature update) for an LTSB/LTSC release named in the text.
+
+    The label keeps the year when given ("LTSC 2021"); the feature update comes from the curated
+    ltsc table in windows.toml and is None when the release isn't listed.
+    """
+    m = LTS_PATTERN.search(tl)
+    if not m:
+        return None, None
+    kind = f"LTS{m.group(2).upper()}"
+    year = m.group(1) or m.group(3)
+    if year is None:
+        return kind, None
+    return f"{kind} {year}", datastore.tables().windows_ltsc.get((product, kind, int(year)))
 
 
 def _detect_edition(tl: str) -> str | None:

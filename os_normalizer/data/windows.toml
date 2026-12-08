@@ -56,6 +56,17 @@ server_builds = [
   { start = 26100, end = 26199, product = "Windows Server 2025", channel = "24H2" },
 ]
 
+# Long-Term Servicing releases (curated): product + LTSB/LTSC + year -> the feature update it is
+# based on. Used for kernel_version and the CPE product when the input names the LTSC release
+# but gives no build number.
+ltsc = [
+  { product = "Windows 10", channel = "LTSB", year = 2015, feature_update = "1507" },
+  { product = "Windows 10", channel = "LTSB", year = 2016, feature_update = "1607" },
+  { product = "Windows 10", channel = "LTSC", year = 2019, feature_update = "1809" },
+  { product = "Windows 10", channel = "LTSC", year = 2021, feature_update = "21H2" },
+  { product = "Windows 11", channel = "LTSC", year = 2024, feature_update = "24H2" },
+]
+
 # NT version ("major.minor") -> product, when no product name or build says otherwise.
 [nt_client]
 "4.0" = "Windows NT 4.0"
