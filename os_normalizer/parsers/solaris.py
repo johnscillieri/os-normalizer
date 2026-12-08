@@ -9,6 +9,8 @@ from os_normalizer.constants import PrecisionLevel
 from os_normalizer.helpers import precision_from_parts, update_confidence
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from os_normalizer.models import OSData
 
 # SunOS 5.x is Solaris x (SunOS 5.11 = Solaris 11).
@@ -27,7 +29,7 @@ GENERIC_BUILD_RE = re.compile(r"\bGeneric_(\S+)", re.IGNORECASE)
 
 def parse_solaris(  # noqa: C901 - one step per banner field
     text: str,
-    data: dict[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
+    data: Mapping[str, Any],  # noqa: ARG001 - shared parser signature (text, data, p)
     p: OSData,
 ) -> OSData:
     """Populate an OSData instance with Solaris-specific details."""

@@ -28,6 +28,7 @@ MikroTik SwOS (the switch OS, ``MikroTik SwOS`` / ``SwOS Lite``) is a different 
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
@@ -88,7 +89,7 @@ _WORD_KV_RE = re.compile(
 )
 
 
-def is_mikrotik_data(data: dict[str, Any] | None) -> bool:
+def is_mikrotik_data(data: Mapping[str, Any] | None) -> bool:
     """Return True for a REST/API ``/system/resource`` or ``/system/routerboard`` dict."""
     if not data:
         return False
@@ -97,7 +98,7 @@ def is_mikrotik_data(data: dict[str, Any] | None) -> bool:
     return "routerboard" in data and ("current-firmware" in data or "model" in data)
 
 
-def parse_mikrotik(text: str, data: dict[str, Any] | None, p: OSData) -> OSData:
+def parse_mikrotik(text: str, data: Mapping[str, Any] | None, p: OSData) -> OSData:
     """Fill ``p`` from a MikroTik RouterOS banner, sysDescr or ``/system`` print output."""
     p.vendor = "MikroTik"
     if not isinstance(p.family, OSFamily):
@@ -149,9 +150,9 @@ def _apply_device_fields(text: str, fields: dict[str, str], p: OSData) -> None:
             p.evidence[key.replace("-", "_")] = fields[key]
 
 
-def _key_values(text: str, data: dict[str, Any] | None) -> dict[str, str]:
+def _key_values(text: str, data: Mapping[str, Any] | None) -> dict[str, str]:
     """Known keys from print output in ``text`` and from a REST/API dict in ``data``; the first value wins."""
-    sources: list[dict[str, Any]] = []
+    sources: list[Mapping[str, Any]] = []
     if text.lstrip().startswith("{"):  # REST JSON passed as text
         try:
             loaded = json.loads(text)

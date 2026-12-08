@@ -23,7 +23,7 @@ pip install os-normalizer
 
 ## Usage
 
-The main entry point is the `normalize_os` function, which takes a string and an optional data dictionary and returns a structured `OSData` result.
+The main entry point is the `normalize_os` function, which takes a string and an optional data mapping and returns a structured `OSData` result.
 
 ### Basic Usage
 
@@ -84,16 +84,9 @@ print(result.os_key)  # cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3:*:*:*:*:*:*
 ## Supported inputs
 
 `normalize_os(text, data=None)` takes free text (a banner, command output, user agent or product
-name) and, optionally, a dict of structured data. These are the formats recognized today; the
+name) and, optionally, a mapping of structured data. These are the formats recognized today; the
 [CHANGELOG](CHANGELOG.md) has the details and the real banners each was checked against. Text that
 matches nothing gives `family=None` and `precision="unknown"`.
-
-The `data` dict is read for these keys:
-
-- `os_release`: the contents of `/etc/os-release` as a string, or a dict of its keys (Linux and BSD).
-- `os`: `"windows"` marks the input as Windows when the text doesn't say so.
-- MikroTik REST/API fields (`version`, `board-name`, `platform`, `architecture-name`,
-  `routerboard`, `model`, ...), as returned by `/rest/system/resource` and `/rest/system/routerboard`.
 
 Each example below is checked by `tests/test_readme.py`: `normalize_os(example).os_key` must equal
 the `os_key` shown under it.
@@ -121,6 +114,41 @@ the `os_key` shown under it.
 | MikroTik RouterOS / SwOS | SNMP sysDescr, FTP, Telnet, SSH, WebFig and Winbox banners, `/system resource print` and related CLI/API output, REST data | `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)`<br>→ `cpe:2.3:o:mikrotik:routeros:7.23.8:*:*:*:*:*:*:*` |
 | Palo Alto PAN-OS | SNMP sysDescr, SSH banners, the GlobalProtect portal, `PAN-OS 10.2.7-h3`, `show system info` / XML API output | `PAN-OS 10.2.7-h3`<br>→ `cpe:2.3:o:paloaltonetworks:pan-os:10.2.7:h3:*:*:*:*:*:*` |
 | Netgear | Firmware banners with a model | `NETGEAR Firmware V1.0.9.88_10.2.88 R7000`<br>→ `cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*` |
+
+### Input types
+
+- `text` must be a `str` (a subclass is fine). Anything else, `None` and `bytes` included, raises
+  `TypeError`; decode bytes yourself first, e.g. `banner.decode("utf-8", "replace")`. Use `""`
+  when you only have `data`.
+- `data` may be any `collections.abc.Mapping` (a `dict`, `types.MappingProxyType`, ...) or `None`.
+  Anything else raises `TypeError`. It's only read, never modified, and nested values aren't
+  modified either. Keys it doesn't recognize are ignored.
+- A recognized key whose value has the wrong type (for example `{"os_release": 5}` or
+  `{"os": None}`) is treated as absent: it doesn't raise and isn't converted to a string.
+- `update_os(existing, text=None, data=None)` follows the same rules, except that `text` may also
+  be `None`.
+
+### The data mapping
+
+Every key `data` is read for, by platform:
+
+| Platform | Key | Value | Effect |
+| --- | --- | --- | --- |
+| Linux, BSD | `os_release` | The text of `/etc/os-release`, or a mapping of its keys (any case; `ID_LIKE` may be a list or the file's space-separated string) | Distro, version, codename and `like_distros`. On its own it gives Linux, or BSD when its values name FreeBSD, OpenBSD or NetBSD. |
+| Linux | `ID`, `ID_LIKE`, `PRETTY_NAME`, `VERSION_ID`, `VERSION_CODENAME` at the top level of `data` | As in os-release | Any of them marks the input as Linux. When there's no `os_release`, they're read as os-release. |
+| Windows | `os` | A string; `"windows"` in any case | Marks the input as Windows when nothing earlier matched. |
+| MikroTik RouterOS | `platform` | A string; `"MikroTik"` in any case | Marks the input as RouterOS. |
+| MikroTik RouterOS | `routerboard` with `model` or `current-firmware` | Any value | Marks the input as RouterOS (a `/rest/system/routerboard` response). |
+| MikroTik RouterOS | `version`, `installed-version` | A string, e.g. `"7.16 (stable)"` | Version and release channel. |
+| MikroTik RouterOS | `channel` | A string | Release channel, when the version doesn't give one. |
+| MikroTik RouterOS | `model`, `board-name`, `board` | A string | `hw_model` (the model first); a differing board name goes in `evidence["board_name"]`. |
+| MikroTik RouterOS | `architecture-name` | A string | `arch`. |
+| MikroTik RouterOS | `current-firmware`, `factory-firmware`, `upgrade-firmware`, `firmware-type`, `factory-software` | A string | Copied to `evidence` (RouterBOOT, not RouterOS, versions). |
+
+The MikroTik keys are those of `/rest/system/resource`, `/rest/system/routerboard` and
+`/rest/system/package/update`; they're only read once the input is recognized as RouterOS, and
+non-string values are ignored. Other platforms take no `data` keys: pass their banner or command
+output as `text`.
 
 ## Combining results
 

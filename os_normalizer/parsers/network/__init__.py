@@ -4,6 +4,9 @@ Each module exposes a vendor detection regex (or set) and a `parse_*`
 function that mutates and returns an OSData instance.
 """
 
+from collections.abc import Mapping
+from typing import Any
+
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.models import OSData
 
@@ -47,7 +50,7 @@ __all__ = [
 ]
 
 
-def parse_network(text: str, data: dict | None, p: OSData) -> OSData:  # noqa: PLR0911 - one return per vendor
+def parse_network(text: str, data: Mapping[str, Any] | None, p: OSData) -> OSData:  # noqa: PLR0911 - one return per vendor
     """Detect vendor and delegate to the correct parser."""
     # MikroTik first: its print output has "current-firmware", which the Netgear check would claim.
     if MIKROTIK_RE.search(text) or is_mikrotik_data(data):

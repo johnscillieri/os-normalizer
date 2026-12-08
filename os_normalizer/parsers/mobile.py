@@ -1,6 +1,7 @@
 """Mobile device specific parsing logic."""
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from os_normalizer.constants import OSFamily, PrecisionLevel
@@ -28,7 +29,7 @@ def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, in
     return major, minor, patch
 
 
-def parse_mobile(text: str, data: dict[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
+def parse_mobile(text: str, data: Mapping[str, Any], p: OSData) -> OSData:  # noqa: ARG001 - shared parser signature (text, data, p)
     """Populate an OSData instance with mobile device-specific details."""
     t = text.lower()
 
