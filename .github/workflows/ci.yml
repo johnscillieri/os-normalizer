@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
 
       - name: Read the nox tests sessions
         id: matrix
@@ -46,13 +46,19 @@ jobs:
     env:
       # Never fall back to another installed interpreter: a missing version must fail the job.
       UV_PYTHON_PREFERENCE: only-managed
+      INSTALL: ${{ matrix.uv_install }}
       INTERPRETER: ${{ matrix.uv_python }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      # uv has no download matching "3.14+gil": install the plain (GIL) or "t" build first, then
+      # run with the strict request so a free-threaded interpreter can never stand in for GIL.
+      - name: Install the interpreter
+        run: uv python install "$INSTALL"
 
       - name: Check the interpreter build
         run: uv run --locked --python "$INTERPRETER" python scripts/ci.py check-interpreter "$INTERPRETER"
@@ -68,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8; pin the release
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
 
       - name: Ruff format
         run: uv run --locked ruff format --check .

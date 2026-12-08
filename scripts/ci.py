@@ -6,7 +6,8 @@ Two subcommands:
     Read ``nox -l --json`` from stdin and print the GitHub Actions matrix for the ``tests``
     session, so the noxfile stays the single list of supported interpreters. Each entry has the
     interpreter as the noxfile spells it (``python``), its build (``GIL`` or ``free-threaded``)
-    and an explicit uv request for that build (``uv_python``, e.g. ``3.14+gil``).
+    what to install (``uv_install``, e.g. ``3.14``) and a strict uv request that only matches
+    that build (``uv_python``, e.g. ``3.14+gil``).
 
 ``check-interpreter SPEC``
     Confirm the running interpreter matches the uv/nox request ``SPEC`` (for example ``3.14t``
@@ -38,8 +39,16 @@ def parse_spec(spec: str) -> tuple[str, str]:
     return match["version"], build
 
 
+def uv_install(version: str, build: str) -> str:
+    """Return the ``uv python install`` request for a build, e.g. ``3.14`` or ``3.14t``.
+
+    uv has no download matching ``3.14+gil``, so install the plain version (the GIL build).
+    """
+    return f"{version}t" if build == FREE_THREADED else version
+
+
 def uv_request(version: str, build: str) -> str:
-    """Return an explicit uv interpreter request, e.g. ``3.14+gil`` or ``3.14t``.
+    """Return the strict uv run request for a build, e.g. ``3.14+gil`` or ``3.14t``.
 
     A bare ``3.14`` can resolve to an installed free-threaded build, so GIL builds say ``+gil``.
     """
@@ -54,7 +63,14 @@ def build_matrix(sessions: list[dict], session_name: str = "tests") -> dict[str,
             continue
         python = entry["python"]
         version, build = parse_spec(python)
-        include.append({"python": python, "build": build, "uv_python": uv_request(version, build)})
+        include.append(
+            {
+                "python": python,
+                "build": build,
+                "uv_install": uv_install(version, build),
+                "uv_python": uv_request(version, build),
+            }
+        )
     if not include:
         msg = f"no nox sessions named {session_name!r} with a python version"
         raise ValueError(msg)

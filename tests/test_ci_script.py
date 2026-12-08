@@ -43,9 +43,9 @@ def test_build_matrix_keeps_only_tests_sessions():
     ]
     assert ci.build_matrix(sessions) == {
         "include": [
-            {"python": "3.13", "build": "GIL", "uv_python": "3.13+gil"},
-            {"python": "3.14t", "build": "free-threaded", "uv_python": "3.14t"},
-            {"python": "3.15+gil", "build": "GIL", "uv_python": "3.15+gil"},
+            {"python": "3.13", "build": "GIL", "uv_install": "3.13", "uv_python": "3.13+gil"},
+            {"python": "3.14t", "build": "free-threaded", "uv_install": "3.14t", "uv_python": "3.14t"},
+            {"python": "3.15+gil", "build": "GIL", "uv_install": "3.15", "uv_python": "3.15+gil"},
         ]
     }
 
