@@ -124,7 +124,8 @@ tell an agent's comment from the owner's reply.
 
 ## Project notes
 
-- Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`.
+- Run tests: `uv run pytest -q`. Run them on every supported Python version with `uv run nox`
+  (3.11–3.15 plus free-threaded 3.14t and 3.15t; each session checks it got the intended build).
 - **Ruff must be clean.** After every change and before every commit, both of these must pass with
   no findings. Use `uv run` so the locked Ruff version is used:
 

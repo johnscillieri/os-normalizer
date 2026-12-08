@@ -170,11 +170,16 @@ You can run tests with uv in a few ways:
   - `uv pip install -e .`
   - `uv run pytest`
 
-### Using Nox (with nox-uv)
+### Using Nox
 
-If you prefer repeatable sessions, this project includes Nox configured with the `nox-uv` plugin so virtualenvs are created via `uv`:
+Nox runs the test suite on every supported Python version: 3.11 through 3.15, plus the free-threaded
+(no-GIL) 3.14t and 3.15t builds. Each session runs `uv run --python <request>` in its own
+environment (regular builds are requested as `X.Y+gil`), checks that it got the intended version
+and build, then runs pytest. uv downloads missing interpreters; a session fails if it can't get one.
 
-- Run tests: `uv run nox`
+- Run every session: `uv run nox`
+- Run one version: `uv run nox -s tests-3.15t`
+- List the sessions: `uv run nox -l`
 
 ## Contributing
 
