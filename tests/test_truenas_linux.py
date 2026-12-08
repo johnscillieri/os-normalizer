@@ -76,15 +76,20 @@ def test_truenas_on_linux(text, fields, os_key):
     assert r.os_key == os_key
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "TrueNAS-13.0-U6.1",
+def test_truenas_core_banner_is_bsd_not_linux():
+    """TrueNAS CORE 12/13 is FreeBSD, even in a live sysDescr banner.
+
+    The plain "TrueNAS-13.0-U6.1" form is covered with full identity and CPE in test_bsd.py.
+    """
+    r = normalize_os(
         "TrueNAS-13.0-U6.4 (5021f909d2). Hardware: amd64 QEMU Virtual CPU version 2.5+ running at 3491 MHz."
-        " Software: FreeBSD 13.1-RELEASE-p9 (revision 199506)",
-        "TrueNAS",
-    ],
-)
-def test_truenas_core_and_bare_name_are_not_linux(text):
-    """TrueNAS CORE 12/13 is FreeBSD; a bare "TrueNAS" doesn't say which."""
-    assert normalize_os(text).family != "linux"
+        " Software: FreeBSD 13.1-RELEASE-p9 (revision 199506)"
+    )
+    assert r.family == "bsd"
+    assert (r.product, r.vendor) == ("TrueNAS", "iXsystems")
+    assert (r.version_major, r.version_minor) == (13, 0)
+
+
+def test_bare_truenas_name_has_no_family():
+    """A bare "TrueNAS" could be CORE (FreeBSD) or SCALE (Linux), so neither family is chosen."""
+    assert normalize_os("TrueNAS").family is None
