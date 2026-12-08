@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import precision_from_parts, update_confidence
+from os_normalizer._constants import PrecisionLevel
+from os_normalizer._helpers import precision_from_parts, update_confidence
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from os_normalizer.models import OSData
+    from os_normalizer._models import OSData
 
 # SunOS 5.x is Solaris x (SunOS 5.11 = Solaris 11).
 SUNOS_5 = 5

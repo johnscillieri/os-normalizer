@@ -1,5 +1,5 @@
 # BSD derivatives and appliances built on a BSD. Curated by hand (no generator): add a row to support
-# another one. FreeBSD, OpenBSD and NetBSD themselves are handled in parsers/bsd.py.
+# another one. FreeBSD, OpenBSD and NetBSD themselves are handled in _parsers/bsd.py.
 #
 # A derivative keeps family "bsd". Its own name and release go in product/vendor/version, and the BSD
 # it runs on goes in kernel_name/kernel_version (pfSense 2.7.2 on FreeBSD 14.0-CURRENT), the way a

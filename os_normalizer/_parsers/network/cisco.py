@@ -2,9 +2,9 @@
 
 import re
 
-from os_normalizer.constants import CISCO_TRAIN_NAMES, OSFamily, PrecisionLevel
-from os_normalizer.helpers import apply_version_parts, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import CISCO_TRAIN_NAMES, OSFamily, PrecisionLevel
+from os_normalizer._helpers import apply_version_parts, update_confidence
+from os_normalizer._models import OSData
 
 # Detection and parsing regex
 CISCO_IOS_XE_RE = re.compile(r"(ios[\s-]?xe)", re.IGNORECASE)

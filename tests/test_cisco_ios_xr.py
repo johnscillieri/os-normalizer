@@ -2,8 +2,7 @@
 
 import pytest
 
-from os_normalizer import normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSFamily, PrecisionLevel, normalize_os
 
 # One real SNMP sysDescr per format, from Shodan (`"Cisco IOS XR Software" port:161`, 371 banners,
 # 29 unique, pulled 2026-12-06). Banner text only, verbatim, including the \r\n line breaks.

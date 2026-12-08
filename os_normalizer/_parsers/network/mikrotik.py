@@ -31,9 +31,9 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import norm_arch, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import norm_arch, update_confidence
+from os_normalizer._models import OSData
 
 MIKROTIK_RE = re.compile(
     r"\bmikrotik\b|\brouteros\b|\bROSSSH\b|\broteros\.(?:jg|dll)\b"

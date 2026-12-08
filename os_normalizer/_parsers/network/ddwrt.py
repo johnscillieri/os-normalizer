@@ -2,9 +2,9 @@
 
 import re
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import update_confidence
+from os_normalizer._models import OSData
 
 # Telnet banner: "DD-WRT v3.0-r44715 std (c) 2020 NewMedia-NET GmbH\r\nRelease: 11/03/20\r\nBoard: Netgear R7000".
 DDWRT_RE = re.compile(r"\bDD-WRT\b", re.IGNORECASE)

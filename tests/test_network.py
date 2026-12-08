@@ -2,9 +2,8 @@
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.parsers.network import parse_network
+from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os
+from os_normalizer._parsers.network import parse_network
 from tests.case_utils import assert_osdata, build_params
 
 NETWORK_OSDATA_CASES = [

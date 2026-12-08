@@ -4,16 +4,16 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer import datastore
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import (
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import PrecisionLevel
+from os_normalizer._helpers import (
     mark_inferred,
     os_release_from_data,
     parse_semver_like,
     precision_from_parts,
     update_confidence,
 )
-from os_normalizer.models import OSData
+from os_normalizer._models import OSData
 
 # Letter-only boundaries so "NetBSD_Secure_Shell" (an SSH banner) still names NetBSD.
 FREEBSD_RE = re.compile(r"(?<![a-z])freebsd(?![a-z])", re.IGNORECASE)

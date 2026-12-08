@@ -4,10 +4,10 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from os_normalizer import datastore
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import mark_inferred, os_release_from_data, update_confidence
-from os_normalizer.models import OSData
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import PrecisionLevel
+from os_normalizer._helpers import mark_inferred, os_release_from_data, update_confidence
+from os_normalizer._models import OSData
 
 # Regex patterns used only by the Linux parser
 KERNEL_RE = re.compile(
@@ -190,7 +190,7 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
     p.pretty_name = osrel.get("PRETTY_NAME") or osrel.get("NAME")
 
     if osrel.get("CPE_NAME"):
-        # The distro's own CPE (e.g. "cpe:/o:rocky:rocky:9::baseos"); cpe.py uses it only for unlisted distros.
+        # The distro's own CPE (e.g. "cpe:/o:rocky:rocky:9::baseos"); _cpe.py uses it only for unlisted distros.
         p.evidence["cpe_name"] = str(osrel["CPE_NAME"])
 
     # Codename precedence: a nonempty VERSION_CODENAME wins. A present-but-empty one (Fedora ships

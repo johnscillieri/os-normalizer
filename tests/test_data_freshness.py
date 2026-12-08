@@ -5,7 +5,7 @@ import warnings
 
 import pytest
 
-from os_normalizer import datastore
+from os_normalizer import _datastore as datastore
 
 MAX_AGE_DAYS = 90
 

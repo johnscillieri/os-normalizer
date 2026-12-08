@@ -10,11 +10,11 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from os_normalizer import datastore
-from os_normalizer.constants import OSFamily
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import OSFamily
 
 if TYPE_CHECKING:
-    from .models import OSData
+    from ._models import OSData
 
 # Printable ASCII punctuation other than "-", "." and "_" is quoted with a backslash (NISTIR 7695 6.2).
 _ESCAPE_CHARS = set("\\:?*(){}[]!\"#$%&'+,/;<=>@^`|~")

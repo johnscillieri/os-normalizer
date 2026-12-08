@@ -2,9 +2,8 @@
 
 import pytest
 
-from os_normalizer import normalize_os
-from os_normalizer.constants import OSFamily
-from os_normalizer.os_normalizer import detect_family
+from os_normalizer import OSFamily, normalize_os
+from os_normalizer._os_normalizer import detect_family
 
 
 @pytest.mark.parametrize(

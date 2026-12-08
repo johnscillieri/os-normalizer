@@ -400,14 +400,40 @@ macOS/Linux, `;` on Windows). Rows merge by key (`start` for builds, `name` for 
 `darwin` for macOS, `id` for distros and BSD derivatives). The library never fetches data from the
 network.
 
+## Public API
+
+Everything you need is importable from the package root, and only these names are public:
+
+| Name | What it is |
+|---|---|
+| `normalize_os` | Parse a string and/or data mapping into an `OSData` |
+| `merge_os` | Combine two results (see [Combining results](#combining-results)) |
+| `update_os` | Normalize new input and merge it into an existing result |
+| `choose_best_fact` | Pick the best of several results |
+| `load_overrides` | Add a layer of release-data overrides |
+| `clear_overrides` | Remove every override layer |
+| `OSData` | The result type |
+| `OSFamily` | The enum of `OSData.family` values |
+| `PrecisionLevel` | The enum of `OSData.precision` values |
+
+```python
+from os_normalizer import OSFamily, PrecisionLevel, normalize_os
+
+r = normalize_os("macOS 14.7.2")
+r.family is OSFamily.MACOS  # True
+r.precision is PrecisionLevel.PATCH  # True
+```
+
+Modules whose names start with an underscore (`os_normalizer._helpers`, `os_normalizer._parsers`,
+...) are internal: they can change or disappear in any release, so don't import from them.
+
 ## Versioning and stability
 
 The project follows [Semantic Versioning](https://semver.org/). From 1.0, a major release is needed
 to break any of these:
 
-- **The public API**: the names exported from `os_normalizer` (`normalize_os`, `merge_os`,
-  `update_os`, `choose_best_fact`, `load_overrides`, `clear_overrides`, `OSData`), their parameters
-  and the exceptions they raise. Other modules are internal.
+- **The public API**: the names exported from `os_normalizer` (see [Public API](#public-api)),
+  their parameters and the exceptions they raise. Modules starting with `_` are internal.
 - **The `OSData` fields**: their names, types and meanings, and the existing values of `family` and
   `precision`. A new `family` value (a newly supported OS family) is not a breaking change.
 - **The stable `evidence` keys** (`inferred`, `conflicts`, `alt`) and their shapes (see
@@ -430,15 +456,16 @@ Before 1.0, minor releases may also break the API.
 
 ## Architecture
 
-The library follows a modular architecture:
+Internal layout, for contributors (none of these modules is public):
 
-- **os_normalizer.py**: Main orchestration logic that delegates to appropriate parsers
-- **parsers/**: OS-specific parsers (macOS, Linux, Windows, Network, Mobile, BSD, Solaris, ESXi)
-- **models.py**: Data models for parsed results
+- **_os_normalizer.py**: Main orchestration logic that delegates to appropriate parsers
+- **_parsers/**: OS-specific parsers (macOS, Linux, Windows, Network, Mobile, BSD, Solaris, ESXi)
+- **_models.py**: The `OSData` result type
 - **data/*.toml**: Release data (build maps, products, codenames, distros, CPE tokens)
-- **datastore.py** / **overrides.py**: Load the release data and apply user override layers
-- **constants.py**: Enums and architecture tables; release-table names kept for compatibility
-- **helpers.py**: Utility functions (architecture extraction, confidence calculation)
+- **_datastore.py** / **_overrides.py**: Load the release data and apply user override layers
+- **_constants.py**: Enums and architecture tables
+- **_cpe.py**: Build the CPE 2.3 `os_key`
+- **_helpers.py**: Utility functions (architecture extraction, confidence calculation)
 
 ## Testing
 

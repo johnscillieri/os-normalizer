@@ -6,14 +6,14 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from os_normalizer import datastore
-from os_normalizer.constants import PrecisionLevel
-from os_normalizer.helpers import extract_arch_from_text, mark_inferred, update_confidence
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import PrecisionLevel
+from os_normalizer._helpers import extract_arch_from_text, mark_inferred, update_confidence
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from os_normalizer.models import OSData
+    from os_normalizer._models import OSData
 
 VERSION_PATTERN = re.compile(r"\b(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?\b")
 NT_PATTERN = re.compile(r"\bnt\s*(\d+)(?:\.(\d+))?", re.IGNORECASE)

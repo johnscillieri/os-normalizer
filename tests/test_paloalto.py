@@ -2,8 +2,7 @@
 
 import pytest
 
-from os_normalizer import normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSFamily, PrecisionLevel, normalize_os
 
 ANY_PANOS = "cpe:2.3:o:paloaltonetworks:pan-os:*:*:*:*:*:*:*:*"
 

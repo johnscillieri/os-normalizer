@@ -2,9 +2,8 @@
 
 import pytest
 
-from os_normalizer import OSData, merge_os, normalize_os
-from os_normalizer.constants import OSFamily
-from os_normalizer.cpe import build_cpe23
+from os_normalizer import OSData, OSFamily, merge_os, normalize_os
+from os_normalizer._cpe import build_cpe23
 
 
 def test_cpe_windows_11_with_channel():

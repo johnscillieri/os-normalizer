@@ -26,10 +26,10 @@ platform version would be (product="YunShan OS", kernel_name="yunshan", kernel_v
 
 import re
 
-from os_normalizer import datastore
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
-from os_normalizer.models import OSData
+from os_normalizer import _datastore as datastore
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import update_confidence
+from os_normalizer._models import OSData
 
 HUAWEI_RE = re.compile(r"\bhuawei\b|\bvrp\b|\byunshan\b|\bversatile (?:routing|security) platform\b", re.IGNORECASE)
 

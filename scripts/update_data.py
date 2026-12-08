@@ -121,7 +121,7 @@ def new_server_releases(current: dict[str, Any], releases: list[dict[str, Any]])
 
 
 def darwin_for_macos(version: str) -> int | None:
-    """Darwin major for a macOS version (inverse of parsers/macos.py version_for_darwin)."""
+    """Darwin major for a macOS version (inverse of _parsers/macos.py version_for_darwin)."""
     parts = [int(p) for p in version.split(".") if p.isdigit()]
     if not parts:
         return None

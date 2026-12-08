@@ -36,7 +36,7 @@ _env_cache: tuple[str, list[dict[str, Any]]] | None = None
 
 
 def _datastore():  # noqa: ANN202
-    from os_normalizer import datastore  # noqa: PLC0415
+    from os_normalizer import _datastore as datastore  # noqa: PLC0415
 
     return datastore
 

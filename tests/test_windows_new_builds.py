@@ -2,8 +2,9 @@
 
 import pytest
 
-from os_normalizer import datastore, normalize_os
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer import _datastore as datastore
+from os_normalizer import normalize_os
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
 
 # Builds beyond whatever the data knows, so these stay "unknown" as the data is refreshed.
 NEWEST_CLIENT = max(end for _s, end, _p, _c in datastore.tables().windows_client_builds)

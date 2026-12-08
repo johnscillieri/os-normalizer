@@ -2,9 +2,10 @@
 
 import pytest
 
-from os_normalizer import datastore, normalize_os
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP
-from os_normalizer.parsers.macos import version_for_darwin
+from os_normalizer import _datastore as datastore
+from os_normalizer import normalize_os
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP
+from os_normalizer._parsers.macos import version_for_darwin
 
 
 @pytest.mark.parametrize(

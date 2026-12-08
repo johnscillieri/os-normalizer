@@ -19,9 +19,9 @@ Firewall`` SMTP rejects all name the vendor without being a PAN-OS host.
 
 import re
 
-from os_normalizer.constants import OSFamily, PrecisionLevel
-from os_normalizer.helpers import update_confidence
-from os_normalizer.models import OSData
+from os_normalizer._constants import OSFamily, PrecisionLevel
+from os_normalizer._helpers import update_confidence
+from os_normalizer._models import OSData
 
 # Device names that follow "Palo Alto Networks" in a sysDescr or product string
 _DEVICE = r"PA-\d{2,4}[A-Za-z]?(?:-[A-Z0-9]+)?|PA-VM|VM-Series|WildFire\s+Appliance|Panorama|M-\d{3}"

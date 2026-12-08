@@ -3,7 +3,7 @@
 import pytest
 
 from os_normalizer import normalize_os
-from os_normalizer.cpe import _vendor_product_from_cpe_name
+from os_normalizer._cpe import _vendor_product_from_cpe_name
 
 
 def _vp(text, osrel=None):

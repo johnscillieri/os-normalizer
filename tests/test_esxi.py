@@ -2,8 +2,7 @@
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os
 from tests.case_utils import assert_osdata, build_params
 
 ESXI_CASES = [
@@ -459,7 +458,7 @@ def test_vmware_vl_release_line(text, channel, os_key, release):
 
 
 def test_build_table_rows_are_well_formed():
-    from os_normalizer import datastore  # noqa: PLC0415
+    from os_normalizer import _datastore as datastore  # noqa: PLC0415
 
     builds = datastore.tables().esxi_builds
     assert len(builds) >= 400

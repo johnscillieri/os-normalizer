@@ -23,8 +23,8 @@ from hypothesis import HealthCheck, given, settings  # noqa: E402 - after the im
 from hypothesis import strategies as st  # noqa: E402
 
 from os_normalizer import normalize_os  # noqa: E402
-from os_normalizer.constants import PRECISION_ORDER, PrecisionLevel  # noqa: E402
-from os_normalizer.helpers import INFERRED_CONFIDENCE_CAP, OS_RELEASE_KEYS  # noqa: E402
+from os_normalizer._constants import PRECISION_ORDER, PrecisionLevel  # noqa: E402
+from os_normalizer._helpers import INFERRED_CONFIDENCE_CAP, OS_RELEASE_KEYS  # noqa: E402
 
 settings.register_profile(
     "fast",

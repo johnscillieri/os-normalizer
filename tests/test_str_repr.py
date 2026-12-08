@@ -8,8 +8,7 @@ import itertools
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
-from os_normalizer.constants import OSFamily, PrecisionLevel
+from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os
 
 
 def test_str_windows_11_build():
