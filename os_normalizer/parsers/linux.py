@@ -13,8 +13,9 @@ KERNEL_RE = re.compile(
     r"\b(kernel|uname)\b.*?\b(\d+\.\d+(?:\.\d+)?(?:-\S+)?)",
     re.IGNORECASE,
 )
+# "Linux <release>"; the suffix may carry "+" ("6.12.113-production+truenas", "5.10.142+truenas").
 LINUX_VER_FALLBACK_RE = re.compile(
-    r"\bLinux\b[^\n]*?\b(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9._-]+)?)\b",
+    r"\bLinux\b[^\n]*?\b(\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9._+-]*[A-Za-z0-9])?)\b",
     re.IGNORECASE,
 )
 
@@ -25,13 +26,19 @@ def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
 
     osrel = _coerce_os_release(data.get("os_release")) if isinstance(data, dict) else None
 
-    # 1) Kernel version extraction
-    p.kernel_version = _extract_kernel_version(text)
+    # 1) A distro named in the text, and where its release number sits
+    named = _distro_named_in_text(text)
 
-    # 2) Apply os-release information when present, else look for a distro in the text
+    # 2) Kernel version, ignoring the distro's own release ("Rocky Linux 9.3" is not kernel 9.3)
+    p.kernel_version = _extract_kernel_version(text, named[1] if named else None)
+
+    # 3) Apply os-release information when present, else the distro named in the text or a kernel tag
     inferred = None
     if not osrel:
-        osrel, source, inferred = _distro_from_text(text, p.kernel_version)
+        if named:
+            osrel, source = named[0], "text"
+        else:
+            osrel, source, inferred = _distro_from_kernel_tag(p.kernel_version)
         if osrel:
             p.evidence["distro_source"] = source
     if osrel:
@@ -86,16 +93,16 @@ def _alias_re(alias: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)")
 
 
-def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, Any] | None, str | None, str | None]:
-    """Build os-release-like fields from a distro named in free text, or from a kernel release tag.
+def _distro_named_in_text(text: str) -> tuple[dict[str, Any], tuple[int, int] | None] | None:
+    """Build os-release-like fields from a distro named in free text.
 
-    Returns (fields, source, inferred_reason).
+    Returns (fields, span), where span is where the distro's release number sits in `text` (None without one).
     """
-    tables = datastore.tables()
-    # In `uname -a` output the 2nd field is the hostname ("Linux debian 6.1.0-18-amd64"); drop it so a
+    # In `uname -a` output the 2nd field is the hostname ("Linux debian 6.1.0-18-amd64"); blank it so a
     # host named after a distro isn't read as one, and its kernel version as the distro version.
-    tl = UNAME_HOST_RE.sub(r"\1", text.lower())
-    for alias, row in tables.distro_aliases:
+    # Blanking (not deleting) keeps match offsets valid in `text`.
+    tl = UNAME_HOST_RE.sub(lambda m: m.group(1) + " " * (m.end() - m.end(1)), text.lower())
+    for alias, row in datastore.tables().distro_aliases:
         m = _version_pattern(alias).search(tl)
         if not m:
             continue
@@ -108,8 +115,16 @@ def _distro_from_text(text: str, kernel_version: str | None) -> tuple[dict[str, 
             codename = _codename_for(row, version)
             if codename:
                 fields["VERSION_CODENAME"] = codename
-        return fields, "text", None
+        return fields, (m.span(1) if m.group(1) else None)
+    return None
 
+
+def _distro_from_kernel_tag(kernel_version: str | None) -> tuple[dict[str, Any] | None, str | None, str | None]:
+    """Build os-release-like fields from a kernel release tag ("5.14.0-362.el9" is RHEL 9).
+
+    Returns (fields, source, inferred_reason).
+    """
+    tables = datastore.tables()
     if kernel_version:
         for tag in tables.kernel_tags:
             km = re.search(rf"[.-]{re.escape(tag['tag'])}(\d+)(?:[._]|$)", kernel_version)
@@ -152,10 +167,15 @@ def _coerce_os_release(obj: object) -> dict[str, Any] | None:
     return None
 
 
-def _extract_kernel_version(text: str) -> str | None:
+def _extract_kernel_version(text: str, distro_span: tuple[int, int] | None = None) -> str | None:
     m = KERNEL_RE.search(text)
     if m:
         return m.group(2)
+    if distro_span:
+        # Blank the distro's release so "Linux Mint 21.3" or "Rocky Linux 9.3" isn't a kernel. Only the number:
+        # a bare name can sit inside the kernel release ("6.12.15-production+truenas").
+        start, end = distro_span
+        text = text[:start] + " " * (end - start) + text[end:]
     m2 = LINUX_VER_FALLBACK_RE.search(text)
     if m2:
         return m2.group(1)

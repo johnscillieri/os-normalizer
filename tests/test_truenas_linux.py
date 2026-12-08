@@ -14,31 +14,31 @@ TRUENAS_LINUX_CASES = [
     (
         "TrueNAS-25.10.8. Hardware: x86_64 Intel(R) Xeon(R) Silver 4210 CPU @ 2.20GHz. Software: Linux "
         "6.12.113-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Tue Nov  3 20:40:38 UTC 2026)",
-        ("TrueNAS", 25, 10, 8, "6.12.113-production", "patch"),
+        ("TrueNAS", 25, 10, 8, "6.12.113-production+truenas", "patch"),
         "cpe:2.3:o:ixsystems:truenas:25.10.8:*:*:*:*:*:x64:*",
     ),
     (
         "TrueNAS-25.04.2.6. Hardware: x86_64 QEMU Virtual CPU version 2.5+. Software: Linux "
         "6.12.15-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Wed Oct 29 14:40:06 UTC 2025)",
-        ("TrueNAS", 25, 4, 2, "6.12.15-production", "patch"),
+        ("TrueNAS", 25, 4, 2, "6.12.15-production+truenas", "patch"),
         "cpe:2.3:o:ixsystems:truenas:25.04.2:*:*:*:*:*:x64:*",
     ),
     (
         "TrueNAS-27.0.0-RC.1. Hardware: x86_64 Intel(R) Xeon(R) CPU E3-1235L v5 @ 2.00GHz. Software: Linux "
         "6.18.52-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Mon Oct  5 15:57:16 UTC 2026)",
-        ("TrueNAS", 27, 0, 0, "6.18.52-production", "patch"),
+        ("TrueNAS", 27, 0, 0, "6.18.52-production+truenas", "patch"),
         "cpe:2.3:o:ixsystems:truenas:27.0.0:*:*:*:*:*:x64:*",
     ),
     (
         "TrueNAS-SCALE-24.10.2. Hardware: x86_64 Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz. Software: Linux "
         "6.6.44-production+truenas (revision #1 SMP PREEMPT_DYNAMIC Tue Jan 28 03:14:06 UTC 2025)",
-        ("TrueNAS SCALE", 24, 10, 2, "6.6.44-production", "patch"),
+        ("TrueNAS SCALE", 24, 10, 2, "6.6.44-production+truenas", "patch"),
         "cpe:2.3:o:ixsystems:truenas_scale:24.10.2:*:*:*:*:*:x64:*",
     ),
     (
         "TrueNAS-SCALE-22.02.4. Hardware: x86_64 QEMU Virtual CPU version 2.5+. Software: Linux "
         "5.10.142+truenas (revision #1 SMP Mon Sep 26 18:20:46 UTC 2022)",
-        ("TrueNAS SCALE", 22, 2, 4, "5.10.142", "patch"),
+        ("TrueNAS SCALE", 22, 2, 4, "5.10.142+truenas", "patch"),
         "cpe:2.3:o:ixsystems:truenas_scale:22.02.4:*:*:*:*:*:x64:*",
     ),
     # Without "Linux" in the text, a Linux-era release still names it
@@ -55,7 +55,7 @@ TRUENAS_LINUX_CASES = [
     # Redis INFO "os:" line: only the kernel's +truenas tag names it
     (
         "Linux 6.12.15-production+truenas x86_64",
-        ("TrueNAS", None, None, None, "6.12.15-production", "family"),
+        ("TrueNAS", None, None, None, "6.12.15-production+truenas", "family"),
         "cpe:2.3:o:ixsystems:truenas:*:*:*:*:*:*:x64:*",
     ),
 ]
