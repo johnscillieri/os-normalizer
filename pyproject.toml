@@ -32,7 +32,6 @@ Changelog = "https://github.com/johnscillieri/os-normalizer/releases"
 dev = [
     "ipython>=9.5.0",
     "nox>=2025.5.1",
-    "nox-uv>=0.6.2",
     "pytest>=8.4.2",
     "ruff>=0.12.10",
 ]
