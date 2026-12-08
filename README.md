@@ -142,8 +142,7 @@ each and combine them:
     input's value currently replaces the base's ([#80](https://github.com/johnscillieri/os-normalizer/issues/80) will pin this down).
   - `precision` is recomputed from the merged version fields, `confidence` is the higher of the two
     (raised to the floor for the new precision, see below), and `os_key` is rebuilt.
-  - The `policy` argument is reserved; `"auto"` is the only behavior.
-- `update_os(existing, text=None, data=None, inplace=False)` runs `normalize_os(text, data)` and
+- `update_os(existing, text=None, data=None, *, inplace=False)` runs `normalize_os(text, data)` and
   merges the result into `existing` with `merge_os`. By default it returns a new object; with
   `inplace=True` it copies the merged fields onto `existing` and returns it.
 
