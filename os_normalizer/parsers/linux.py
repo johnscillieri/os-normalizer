@@ -185,7 +185,7 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
 
     like = osrel.get("ID_LIKE")
     if like:
-        p.like_distros = [s.lower() for s in like] if isinstance(like, list) else [str(like).lower()]
+        p.like_distros = list(like) if isinstance(like, list) else [str(like).lower()]
 
     p.pretty_name = osrel.get("PRETTY_NAME") or osrel.get("NAME")
 

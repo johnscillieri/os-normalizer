@@ -76,6 +76,16 @@ def extract_arch_from_text(text: str) -> str | None:
     return ARCH_SYNONYMS.get(raw, raw)
 
 
+def split_id_like(value: str | list[Any] | tuple[Any, ...]) -> list[str]:
+    """Split an ID_LIKE value into lower-case distro IDs, dropping empty ones.
+
+    Accepts the file's space-separated string ("rhel fedora") or a list/tuple of IDs; each item is split
+    the same way, so ``["rhel fedora"]`` and ``[" RHEL ", "", "Fedora"]`` both give ``["rhel", "fedora"]``.
+    """
+    items = [value] if isinstance(value, str) else value
+    return [s.lower() for item in items for s in re.split(r"[\s,]+", str(item)) if s]
+
+
 def parse_os_release(blob_text: str) -> dict[str, Any]:
     """Parse the contents of an /etc/os-release style file.
 
@@ -89,7 +99,7 @@ def parse_os_release(blob_text: str) -> dict[str, Any]:
         k, v = clean.split("=", 1)
         k = k.strip().upper()
         if k == "ID_LIKE":
-            out[k] = [s.strip().lower() for s in re.split(r"[ ,]+", v.strip("\"'").strip()) if s]
+            out[k] = split_id_like(v.strip("\"'"))
         else:
             out[k] = v.strip("\"'")
     return out
@@ -114,8 +124,8 @@ def os_release_from_data(data: Mapping[str, Any]) -> dict[str, Any] | None:
     if not osrel:
         osrel = {k: data[k] for k in OS_RELEASE_KEYS if k in data}
     like = osrel.get("ID_LIKE")
-    if isinstance(like, str):  # a mapping can hold the file's space-separated form
-        osrel["ID_LIKE"] = [s.lower() for s in re.split(r"[ ,]+", like.strip()) if s]
+    if isinstance(like, (str, list, tuple)):  # a mapping can hold the file's space-separated form or a list
+        osrel["ID_LIKE"] = split_id_like(like)
     return osrel or None
 
 
