@@ -1,0 +1,13 @@
+# Apple release data (test baseline, issue #86).
+
+# Darwin kernel major -> macOS version and codename.
+macos = [
+  { darwin = 18, version = "10.14", codename = "Mojave" },
+  { darwin = 20, version = "11", codename = "Big Sur", aliases = ["bigsur"] },
+  { darwin = 25, version = "26", codename = "Tahoe" },
+  { darwin = 26, version = "27", codename = "Golden Gate" },
+]
+
+[meta]
+generated_at = "2000-01-01"
+sources = ["https://example.invalid/macos"]

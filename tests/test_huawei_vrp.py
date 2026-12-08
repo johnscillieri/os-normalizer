@@ -6,7 +6,7 @@ from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.cpe import _huawei_candidates
 from os_normalizer.datastore import tables
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 S5720_DISPLAY_VERSION = """\
 Huawei Versatile Routing Platform Software
@@ -201,8 +201,7 @@ HUAWEI_CASES = [
 @pytest.mark.parametrize(("text", "data", "expected"), build_params("huawei", HUAWEI_CASES))
 def test_huawei_display_version(text: str, data: dict | None, expected: OSData) -> None:
     result = normalize_os(text, data)
-    assert result == expected
-    assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # Version shapes seen in NVD's Huawei CPEs: (input, version_patch, precision, os_key version)

@@ -41,8 +41,15 @@ def test_unknown_server_name_beats_build_guess():
     assert normalize_os("Windows Server 2031 Standard 10.0.30100").product == "Windows Server 2031"
 
 
-@pytest.mark.parametrize("text", ["Windows 32-bit", "Windows 10.0.19045", "Windows 11 Pro"])
-def test_generic_fallback_does_not_misfire(text):
+@pytest.mark.parametrize(
+    ("text", "product"),
+    [
+        ("Windows 32-bit", "Windows"),
+        ("Windows 10.0.19045", "Windows 10"),
+        ("Windows 11 Pro", "Windows 11"),
+    ],
+)
+def test_generic_fallback_does_not_misfire(text, product):
     r = normalize_os(text)
     assert "inferred" not in r.evidence
-    assert r.product in ("Windows", "Windows 10", "Windows 11")
+    assert r.product == product

@@ -4,7 +4,7 @@ import pytest
 
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 LINUX_OSDATA_CASES = [
     (
@@ -249,6 +249,7 @@ LINUX_OSDATA_CASES = [
             precision=PrecisionLevel.FAMILY,
             confidence=0.6,
             evidence={"hit": "linux"},
+            os_key="cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -266,6 +267,7 @@ LINUX_OSDATA_CASES = [
             precision=PrecisionLevel.MAJOR,
             confidence=0.7,
             evidence={"hit": "linux"},
+            os_key="cpe:2.3:o:fedoraproject:fedora:33:*:*:*:*:*:*:*",
         ),
     ),
     (
@@ -343,10 +345,7 @@ LINUX_OSDATA_CASES = [
 def test_linux_normalize_os(text: str, data: dict | None, expected: OSData) -> None:
     """Ensure linux inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # Codename precedence in os-release (#79): a nonempty VERSION_CODENAME wins; a present-but-empty one means

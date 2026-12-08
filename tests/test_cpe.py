@@ -2,7 +2,7 @@
 
 import pytest
 
-from os_normalizer import OSData, normalize_os
+from os_normalizer import OSData, merge_os, normalize_os
 from os_normalizer.constants import OSFamily
 from os_normalizer.cpe import build_cpe23
 
@@ -53,11 +53,42 @@ def test_cpe_fortinet_fortios():
         # OSData.family is typed OSFamily, but a caller-built OSData may hold the plain string.
         ("windows", "cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:*:*"),
         ("Windows", "cpe:2.3:o:microsoft:windows_10:*:*:*:*:*:*:*:*"),
-        # A family OSFamily doesn't know becomes the vendor; no family at all becomes "unknown".
+        # A family OSFamily doesn't know becomes the vendor; with no family the vendor is unknown (#102).
         ("plan9", "cpe:2.3:o:plan9:windows_10:*:*:*:*:*:*:*:*"),
-        (None, "cpe:2.3:o:unknown:windows_10:*:*:*:*:*:*:*:*"),
+        (None, None),
     ],
 )
 def test_cpe_accepts_family_as_enum_or_string(family, expected):
     p = OSData(family=family, product="Windows 10")
+    assert build_cpe23(p) == expected
+
+
+@pytest.mark.parametrize("text", ["", "aaaa", "\x00", "!!!", "firmware v1.2.3"])
+def test_unrecognized_input_has_no_os_key(text):
+    """Unknown vendor/product gives os_key=None, not a cpe:2.3:o:unknown:unknown placeholder (#102)."""
+    p = normalize_os(text)
+    assert p.family is None
+    assert p.os_key is None
+
+
+def test_merge_of_unknown_results_has_no_os_key():
+    assert merge_os(normalize_os("aaaa"), normalize_os("")).os_key is None
+
+
+@pytest.mark.parametrize(
+    ("p", "expected"),
+    [
+        # A known family with no product keeps its family key: it names a real vendor/product.
+        (OSData(family=OSFamily.LINUX), "cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*"),
+        # ... even when the vendor/product text has nothing usable as a CPE token.
+        (OSData(family=OSFamily.LINUX, vendor="!!!", product="???"), "cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*"),
+        # No family: a key only when both vendor and product are known.
+        (OSData(vendor="Acme", product="Thing OS"), "cpe:2.3:o:acme:thing_os:*:*:*:*:*:*:*:*"),
+        (OSData(vendor="Acme"), None),
+        (OSData(product="Thing OS"), None),
+        (OSData(vendor="!!!", product="Thing OS"), None),
+        (OSData(), None),
+    ],
+)
+def test_build_cpe23_unknown_vendor_or_product(p, expected):
     assert build_cpe23(p) == expected

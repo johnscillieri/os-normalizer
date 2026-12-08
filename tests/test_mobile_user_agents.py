@@ -78,12 +78,12 @@ def test_missing_platform_version_stays_unknown(ua, family):
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "family"),
     [
-        "Cisco IOS Software, Version 15.2(4)M",
-        "Cisco IOS XE Software, Version 17.9.4a",
-        "Darwin 24.0.0; macOS Sequoia arm64",
+        ("Cisco IOS Software, Version 15.2(4)M", "network-os"),
+        ("Cisco IOS XE Software, Version 17.9.4a", "network-os"),
+        ("Darwin 24.0.0; macOS Sequoia arm64", "macos"),
     ],
 )
-def test_non_mobile_unaffected(text):
-    assert normalize_os(text).family in ("network-os", "macos")
+def test_non_mobile_unaffected(text, family):
+    assert normalize_os(text).family == family

@@ -5,7 +5,7 @@ import pytest
 from os_normalizer import OSData, normalize_os
 from os_normalizer.constants import OSFamily, PrecisionLevel
 from os_normalizer.parsers.network import parse_network
-from tests.case_utils import build_params
+from tests.case_utils import assert_osdata, build_params
 
 NETWORK_OSDATA_CASES = [
     (
@@ -125,6 +125,7 @@ NETWORK_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os"},
+            os_key="cpe:2.3:o:netgear:firmware:1.0.9.88_10.2.88:*:*:*:*:*:*:*",
         ),
     ),
     # Legacy generator coverage (network vendors). Each vendor once crossed every version with every
@@ -625,10 +626,7 @@ NETWORK_OSDATA_CASES = [
 def test_network_normalize_os(text: str, data: dict | None, expected: OSData) -> None:
     """Ensure network inputs normalize into the expected OSData payloads."""
     result = normalize_os(text, data)
-    assert result == expected
-    # os_key is compare=False on OSData, so == alone never checks it (#13).
-    if expected.os_key is not None:
-        assert result.os_key == expected.os_key
+    assert_osdata(result, expected)
 
 
 # A version ending in ")" keeps it (#65); a ")" closing surrounding text and a trailing "," or "." do not.
@@ -683,12 +681,12 @@ GENERIC_FIRMWARE_TEXTS = [
 @pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)
 def test_generic_firmware_is_unknown_not_netgear(text: str) -> None:
     r = normalize_os(text)
-    # Fallback: no family, vendor or product; the generic unknown key, as for any unrecognized text.
+    # Fallback: no family, vendor or product; no os_key, as for any unrecognized text (#102).
     assert r.family is None
     assert r.vendor is None
     assert r.product is None
     assert r.precision == "unknown"
-    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+    assert r.os_key is None
 
 
 @pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)
@@ -776,7 +774,7 @@ def test_netgear_model_alone_is_not_netgear(text: str) -> None:
     r = normalize_os(text)
     assert r.vendor is None
     assert r.hw_model is None
-    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+    assert r.os_key is None  # unrecognized text has no os_key (#102)
 
 
 # Netgear banners seen on Shodan (#147): ProSAFE switch sysDescr (which never says "NETGEAR"),
