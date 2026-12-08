@@ -48,19 +48,6 @@ def precision_from_parts(
     return PrecisionLevel.PRODUCT
 
 
-def canonical_key(p: OSData) -> str:
-    """Generate a deterministic key for an OSData instance.
-
-    The function expects the object to have vendor, product, version_* and edition fields.
-    """
-    vendor = (p.vendor or "-").lower()
-    product = (p.product or "-").lower()
-    version = ".".join([str(x) for x in [p.version_major, p.version_minor, p.version_patch] if x is not None]) or "-"
-    edition = (p.edition or "-").lower()
-    codename = (p.codename or "-").lower()
-    return f"{vendor}:{product}:{version}:{edition}:{codename}"
-
-
 # Regex for extracting an architecture token from free-form text
 _ARCH_PATTERN = "|".join(sorted((re.escape(token) for token in ARCHITECTURE_TOKENS), key=len, reverse=True))
 # ESXi's "OS Type: vmnix-x86" names the platform family, not a 32-bit CPU, so it isn't an arch.
