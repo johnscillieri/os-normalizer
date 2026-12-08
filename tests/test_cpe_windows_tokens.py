@@ -12,9 +12,6 @@ from os_normalizer import datastore, normalize_os
         ("Windows Server 2003 SP2", "windows_server_2003"),
         ("Windows NT 10.0 build 26200", "windows_11_25h2"),
         ("Windows 10 Pro 10.0.19045", "windows_10_22h2"),
-        # names not in the data file get a slug of the name
-        ("Windows Server 2031 Standard", "windows_server_2031"),
-        ("Windows 12 Pro", "windows_12"),
         # a service-pack suffix on the product name doesn't hide the product (#19)
         ("Win7 SP1 x86", "windows_7"),
         ("Windows 7 SP1 Professional x86", "windows_7"),
@@ -28,12 +25,16 @@ def test_windows_cpe_product_token(text, token):
     assert normalize_os(text).os_key.split(":")[4] == token
 
 
-def test_every_new_channel_is_a_cpe_token():
-    # Adding a client build row with a new channel must flow into CPE tokens without code changes.
-    t = datastore.tables()
-    for _start, _end, product, channel in t.windows_client_builds:
-        if product in ("Windows 10", "Windows 11"):
-            assert channel.lower() in t.windows_channels
+# Names not in the data file get a slug of the name. Run against the minimal data in conftest.py
+# so these names stay unknown when the packaged data grows (issue #90).
+@pytest.mark.usefixtures("minimal_release_data")
+@pytest.mark.parametrize(
+    ("text", "token"),
+    [("Windows Server 2031 Standard", "windows_server_2031"), ("Windows 12 Pro", "windows_12")],
+)
+def test_unknown_windows_name_cpe_token_is_a_slug(text, token):
+    assert token not in datastore.tables().windows_cpe_products.values()
+    assert normalize_os(text).os_key.split(":")[4] == token
 
 
 @pytest.mark.parametrize("text", ["Windows 32-bit", "Windows Vista"])

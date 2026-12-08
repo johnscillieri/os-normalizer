@@ -2,7 +2,7 @@
 
 import pytest
 
-from os_normalizer import normalize_os
+from os_normalizer import datastore, normalize_os
 
 
 @pytest.mark.parametrize(
@@ -22,6 +22,9 @@ def test_server_2025_detected_by_name(text, edition):
     assert "inferred" not in r.evidence
 
 
+# Unknown-name tests use the minimal data in conftest.py, so adding these releases to the packaged
+# data later can't break them (issue #90).
+@pytest.mark.usefixtures("minimal_release_data")
 @pytest.mark.parametrize(
     ("text", "product"),
     [
@@ -31,11 +34,13 @@ def test_server_2025_detected_by_name(text, edition):
     ],
 )
 def test_unknown_product_names_are_taken_from_text_and_marked_inferred(text, product):
+    assert product not in datastore.tables().windows_product_defaults
     r = normalize_os(text)
     assert r.product == product
     assert "not in the Windows data file" in r.evidence["inferred"]["product"]
 
 
+@pytest.mark.usefixtures("minimal_release_data")
 def test_unknown_server_name_beats_build_guess():
     # Build 30100 alone would be inferred as the newest known server; the explicit name wins.
     assert normalize_os("Windows Server 2031 Standard 10.0.30100").product == "Windows Server 2031"
