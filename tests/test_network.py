@@ -3,6 +3,7 @@
 import pytest
 
 from os_normalizer import OSData, normalize_os
+from os_normalizer.parsers.network import parse_network
 from tests.case_utils import build_params
 
 NETWORK_OSDATA_CASES = [
@@ -1771,3 +1772,47 @@ def test_cisco_ios_version_keeps_closing_paren(text: str, version_build: str, os
     assert result.version_build == version_build
     assert result.evidence["version_raw"] == version_build
     assert result.os_key == os_key
+
+
+# Generic firmware mentions name no vendor (#77): they used to become Netgear with a Netgear CPE.
+GENERIC_FIRMWARE_TEXTS = [
+    "Acme firmware V1.2.3",
+    "Firmware V2.0.1 build 5",
+    "Unknown router, firmware v1.4.2",
+    "Printer firmware version 3.1",
+    "ACME-CAM firmware: V5.6.7_1.0.2",
+]
+
+
+@pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)
+def test_generic_firmware_is_unknown_not_netgear(text: str) -> None:
+    r = normalize_os(text)
+    # Fallback: no family, vendor or product; the generic unknown key, as for any unrecognized text.
+    assert r.family is None
+    assert r.vendor is None
+    assert r.product is None
+    assert r.precision == "unknown"
+    assert r.os_key == "cpe:2.3:o:unknown:unknown:*:*:*:*:*:*:*:*"
+
+
+@pytest.mark.parametrize("text", GENERIC_FIRMWARE_TEXTS)
+def test_network_dispatch_keeps_generic_firmware_coarse(text: str) -> None:
+    # Reached with the network family already known, a firmware mention still names no vendor.
+    r = parse_network(text, None, OSData(family="network-os"))
+    assert r.vendor == "Unknown-Network"
+    assert r.product == "Network OS"
+    assert r.precision == "family"
+
+
+@pytest.mark.parametrize(
+    ("text", "vendor"),
+    [
+        ("Cisco IOS Software, firmware V15.2.4", "Cisco"),
+        ("MikroTik RouterOS 7.14.3, current-firmware: 7.14.3", "MikroTik"),
+        ("netgear R7000", "Netgear"),
+    ],
+)
+def test_firmware_mention_keeps_vendor_signal(text: str, vendor: str) -> None:
+    r = normalize_os(text)
+    assert r.family == "network-os"
+    assert r.vendor == vendor
