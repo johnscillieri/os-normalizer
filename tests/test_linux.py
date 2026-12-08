@@ -290,6 +290,7 @@ LINUX_OSDATA_CASES = [
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "linux"},
+            os_key="cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:*:*:x64:*",
         ),
     ),
     # Legacy generator coverage (Linux)

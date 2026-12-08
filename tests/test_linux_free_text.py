@@ -6,10 +6,29 @@ from os_normalizer import normalize_os
 
 
 @pytest.mark.parametrize(
-    ("text", "distro", "product", "version", "codename", "kernel_version"),
+    ("text", "distro", "product", "version", "codename", "channel", "kernel_version", "os_key"),
     [
-        ("Linux 6.8.0-45-generic Ubuntu 24.04", "ubuntu", "Ubuntu", (24, 4, None), "Noble", "6.8.0-45-generic"),
-        ("Ubuntu 22.04.4 LTS Linux", "ubuntu", "Ubuntu", (22, 4, 4), "Jammy", None),
+        (
+            "Linux 6.8.0-45-generic Ubuntu 24.04",
+            "ubuntu",
+            "Ubuntu",
+            (24, 4, None),
+            "Noble",
+            None,
+            "6.8.0-45-generic",
+            "cpe:2.3:o:canonical:ubuntu_linux:24.04:*:*:*:*:*:*:*",
+        ),
+        # "LTS" in the text becomes the channel.
+        (
+            "Ubuntu 22.04.4 LTS Linux",
+            "ubuntu",
+            "Ubuntu",
+            (22, 4, 4),
+            "Jammy",
+            "LTS",
+            None,
+            "cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:*:*:*:*",
+        ),
         (
             "Red Hat Enterprise Linux release 9.4 (Plow) Linux",
             "rhel",
@@ -17,14 +36,52 @@ from os_normalizer import normalize_os
             (9, 4, None),
             None,
             None,
+            None,
+            "cpe:2.3:o:redhat:enterprise_linux:9:*:*:*:*:*:*:*",
         ),
-        ("CentOS Linux release 7.9.2009 (Core) Linux 3.10.0", "centos", "CentOS Linux", (7, 9, 2009), None, "3.10.0"),
-        ("Debian GNU/Linux 12 (bookworm) Linux", "debian", "Debian GNU/Linux", (12, None, None), "Bookworm", None),
-        ("Rocky Linux 9.3 Linux 5.14.0", "rocky", "Rocky Linux", (9, 3, None), None, "5.14.0"),
-        ("Oracle Linux Server release 8.9 Linux", "ol", "Oracle Linux Server", (8, 9, None), None, None),
+        (
+            "CentOS Linux release 7.9.2009 (Core) Linux 3.10.0",
+            "centos",
+            "CentOS Linux",
+            (7, 9, 2009),
+            None,
+            None,
+            "3.10.0",
+            "cpe:2.3:o:centos:centos:7.9.2009:*:*:*:*:*:*:*",
+        ),
+        (
+            "Debian GNU/Linux 12 (bookworm) Linux",
+            "debian",
+            "Debian GNU/Linux",
+            (12, None, None),
+            "Bookworm",
+            None,
+            None,
+            "cpe:2.3:o:debian:debian_linux:12:*:*:*:*:*:*:*",
+        ),
+        (
+            "Rocky Linux 9.3 Linux 5.14.0",
+            "rocky",
+            "Rocky Linux",
+            (9, 3, None),
+            None,
+            None,
+            "5.14.0",
+            "cpe:2.3:o:resf:rocky_linux:9.3:*:*:*:*:*:*:*",
+        ),
+        (
+            "Oracle Linux Server release 8.9 Linux",
+            "ol",
+            "Oracle Linux Server",
+            (8, 9, None),
+            None,
+            None,
+            None,
+            "cpe:2.3:o:oracle:linux:8.9:*:*:*:*:*:*:*",
+        ),
     ],
 )
-def test_distro_from_text(text, distro, product, version, codename, kernel_version):
+def test_distro_from_text(text, distro, product, version, codename, channel, kernel_version, os_key):
     r = normalize_os(text)
     assert r.kernel_version == kernel_version
     assert r.family == "linux"
@@ -32,18 +89,10 @@ def test_distro_from_text(text, distro, product, version, codename, kernel_versi
     assert r.product == product
     assert (r.version_major, r.version_minor, r.version_patch) == version
     assert r.codename == codename
+    assert r.channel == channel
+    assert r.os_key == os_key
     assert r.evidence["distro_source"] == "text"
     assert "inferred" not in r.evidence
-
-
-def test_lts_channel_from_text():
-    assert normalize_os("Ubuntu 22.04.4 LTS Linux").channel == "LTS"
-
-
-def test_ubuntu_cpe_from_text():
-    assert normalize_os("Linux 6.8.0-45-generic Ubuntu 24.04").os_key.startswith(
-        "cpe:2.3:o:canonical:ubuntu_linux:24.04:"
-    )
 
 
 def test_uname_hostname_is_not_a_distro():

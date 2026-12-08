@@ -6,18 +6,20 @@ from os_normalizer import normalize_os
 
 
 @pytest.mark.parametrize(
-    "text",
-    ["Windows Server 2025 Datacenter", "Microsoft Windows 2025 Standard", "win2k25 x64", "WIN2025"],
+    ("text", "edition"),
+    [
+        ("Windows Server 2025 Datacenter", "Datacenter"),
+        ("Microsoft Windows 2025 Standard", "Standard"),
+        ("win2k25 x64", None),
+        ("WIN2025", None),
+    ],
 )
-def test_server_2025_detected_by_name(text):
+def test_server_2025_detected_by_name(text, edition):
     r = normalize_os(text)
     assert r.product == "Windows Server 2025"
     assert (r.version_major, r.version_minor) == (10, 0)
+    assert r.edition == edition
     assert "inferred" not in r.evidence
-
-
-def test_server_2025_keeps_edition():
-    assert normalize_os("Windows Server 2025 Datacenter").edition == "Datacenter"
 
 
 @pytest.mark.parametrize(

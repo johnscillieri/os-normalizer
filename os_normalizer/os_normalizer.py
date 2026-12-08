@@ -255,16 +255,12 @@ def _union_unique(values: Iterable[str]) -> list[str]:
     return out
 
 
-def merge_os(  # noqa: C901 - one fill/conflict step per field group
-    a: OSData,
-    b: OSData,
-    policy: str = "auto",  # noqa: ARG001 - public API; reserved for future merge policies
-) -> OSData:
+def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict step per field group
     """Merge two OSData objects into a new one.
 
-    Default policy 'auto' keeps the base object with higher (precision, confidence)
-    and fills missing details from the other. Conflicts are recorded under
-    evidence['conflicts'] and evidence['alt'].
+    The input with higher (precision, confidence) is the base; missing details are
+    filled from the other. Conflicts are recorded under evidence['conflicts'] and
+    evidence['alt'].
     """
     base, other = (a, b) if _score(a) >= _score(b) else (b, a)
     r = replace(base)
@@ -360,8 +356,8 @@ def update_os(
     existing: OSData,
     text: str | None = None,
     data: Mapping[str, Any] | None = None,
-    policy: str = "auto",
-    inplace: bool = False,  # noqa: FBT001, FBT002 - public API; keyword-only would break positional callers
+    *,
+    inplace: bool = False,
 ) -> OSData:
     """Parse new input, merge into existing OSData, and return the result.
 
@@ -370,7 +366,7 @@ def update_os(
     """
     _check_inputs("update_os", text, data, text_optional=True)
     incoming = normalize_os(text or "", data or {}) if (text or data) else OSData()
-    merged = merge_os(existing, incoming, policy=policy)
+    merged = merge_os(existing, incoming)
     if inplace:
         # Generic copy of dataclass fields with shallow copy for common containers
         for f in fields(OSData):

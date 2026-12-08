@@ -70,6 +70,7 @@ BSD_OSDATA_CASES = [
             precision=PrecisionLevel.MINOR,
             confidence=0.75,
             evidence={"hit": "bsd"},
+            os_key="cpe:2.3:o:freebsd:freebsd:13.2:rc1:*:*:*:*:*:*",
         ),
     ),
     (
@@ -252,12 +253,7 @@ BSD_FORMAT_CASES: list[tuple[str, dict | None, tuple, str]] = [
         ("FreeBSD", 14, 0, None, None, "BETA3", "minor"),
         "cpe:2.3:o:freebsd:freebsd:14.0:beta3:*:*:*:*:*:*",
     ),
-    (
-        "FreeBSD 13.2-RC1",
-        None,
-        ("FreeBSD", 13, 2, None, None, "RC1", "minor"),
-        "cpe:2.3:o:freebsd:freebsd:13.2:rc1:*:*:*:*:*:*",
-    ),
+    # FreeBSD 13.2-RC1 is in BSD_OSDATA_CASES, with its CPE.
     (
         "FreeBSD 14.0-RC4-p1",
         None,
@@ -730,6 +726,19 @@ BSD_DERIVATIVE_CASES: list[tuple[str, dict | None, tuple, str]] = [
 ]
 
 
+# Rows whose derivative comes only from a source branch name, with the branch the evidence must cite.
+# Every other derivative row is named in the text and must not be marked inferred.
+BSD_DERIVATIVE_INFERRED_BRANCH = {
+    "FreeBSD host 14.2-RELEASE-p3 FreeBSD 14.2-RELEASE-p3 stable/25.1-n269769-0381600e81a4 SMP amd64": "stable/25.1",
+    "FreeBSD OPNsense.home.arpa 15.1-RELEASE-p3 FreeBSD 15.1-RELEASE-p3 stable/26.7-n283797-10516aac4165 SMP amd64": (
+        "stable/26.7"
+    ),
+    "FreeBSD host 15.0-STABLE FreeBSD 15.0-STABLE #0 hardened/15-stable/main-n300000-0123456789ab GENERIC amd64": (
+        "hardened/"
+    ),
+}
+
+
 @pytest.mark.parametrize(
     ("text", "data", "fields", "os_key"),
     [
@@ -749,31 +758,22 @@ def test_bsd_derivatives(text: str, data: dict | None, fields: tuple, os_key: st
     assert (result.kernel_name, result.kernel_version) == (kernel_name, kernel_version)
     assert result.precision == precision
     assert result.os_key == os_key
+    # A derivative read only from a source branch name is marked inferred, with capped confidence.
+    branch = BSD_DERIVATIVE_INFERRED_BRANCH.get(text)
+    if branch is None:
+        assert "inferred" not in result.evidence
+    else:
+        assert branch in result.evidence["inferred"]["product"]
+        assert result.confidence <= INFERRED_CONFIDENCE_CAP
 
 
-@pytest.mark.parametrize(
-    ("text", "branch"),
-    [
-        (
-            "FreeBSD host 14.2-RELEASE-p3 FreeBSD 14.2-RELEASE-p3 stable/25.1-n269769-0381600e81a4 SMP amd64",
-            "stable/25.1",
-        ),
-        (
-            "FreeBSD host 15.0-STABLE FreeBSD 15.0-STABLE #0 hardened/15-stable/main-n300000-0123456789ab GENERIC amd64",
-            "hardened/",
-        ),
-    ],
-)
-def test_bsd_derivative_from_branch_is_inferred(text: str, branch: str) -> None:
-    """A derivative read only from a source branch name is marked inferred, with capped confidence."""
-    result = normalize_os(text)
-    assert branch in result.evidence["inferred"]["product"]
-    assert result.confidence <= INFERRED_CONFIDENCE_CAP
+def test_bsd_derivative_inferred_branch_rows_exist() -> None:
+    """Every row named in BSD_DERIVATIVE_INFERRED_BRANCH is a derivative case, so none is silently skipped."""
+    assert set(BSD_DERIVATIVE_INFERRED_BRANCH) <= {case[0] for case in BSD_DERIVATIVE_CASES}
 
 
-def test_bsd_derivative_named_in_text_is_not_inferred() -> None:
+def test_bsd_derivative_named_in_text_sets_distro() -> None:
     result = normalize_os("pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT amd64")
-    assert "inferred" not in result.evidence
     assert result.distro == "pfsense"
 
 
