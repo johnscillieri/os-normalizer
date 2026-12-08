@@ -387,6 +387,12 @@ dependencies into `.venv` on first use.
 `tests/test_readme.py` runs the Python examples in this README and checks each `# value` comment
 against the real output, so update those comments when the output changes.
 
+`tests/test_properties.py` uses [Hypothesis](https://hypothesis.readthedocs.io/) to check
+guarantees that hold for every input: `normalize_os` never raises, `os_key` is `None` or a
+well-formed CPE 2.3 string, `precision` agrees with the version fields, `confidence` stays in range,
+and long repetitive input stays fast. The default run is a few seconds; for a deeper search run
+`OS_NORMALIZER_HYPOTHESIS_PROFILE=long uv run pytest -q tests/test_properties.py`.
+
 ### Using Nox
 
 Nox runs the test suite on every supported Python version: 3.11 through 3.15, plus the free-threaded

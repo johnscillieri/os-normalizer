@@ -71,7 +71,9 @@ def parse_juniper(text: str, p: OSData) -> OSData:
     pkg = JUNOS_PKG_RE.search(text)
     if pkg:
         p.build_id = pkg.group(1)
-        p.precision = PrecisionLevel.BUILD
+        # A package name is a build beyond the version, so only "build" precision when there's a version.
+        if p.version_major is not None:
+            p.precision = PrecisionLevel.BUILD
 
     mdl = JUNOS_MODEL_RE.search(text)
     if mdl:
