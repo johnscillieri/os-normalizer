@@ -586,6 +586,7 @@ WINDOWS_OSDATA_CASES = [
             vendor="Microsoft",
             product="Windows 11",
             edition="Enterprise",
+            channel="LTSC",
             version_major=10,
             version_minor=0,
             version_build="25395",

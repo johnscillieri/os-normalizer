@@ -18,9 +18,9 @@ class OSData:
     family: OSFamily | None = None  # windows, linux, macos, ios, android, bsd, solaris, esxi, network-os
     vendor: str | None = None  # Microsoft, Apple, Canonical, Cisco, Juniper, Fortinet, Huawei, Netgear…
     product: str | None = None  # Windows 11, Ubuntu, macOS, IOS XE, Junos, FortiOS, VRP, YunShan OS, Firmware
-    edition: str | None = None  # Pro/Enterprise/LTSC; universalk9/ipbase; etc.
+    edition: str | None = None  # Pro/Enterprise; universalk9/ipbase; etc.
     codename: str | None = None  # Sequoia; Ubuntu codename; Cisco train
-    channel: str | None = None  # LTS/Beta/GA/R3-S3 etc.
+    channel: str | None = None  # LTS/Beta/GA/R3-S3, Windows LTSC 2021 etc.
 
     # Versions
     version_major: int | None = None

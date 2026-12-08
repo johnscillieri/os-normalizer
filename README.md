@@ -241,7 +241,12 @@ its CPEs (`cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631`).
   (`10.0.26100.2605` → `2605`).
 - `kernel_name`: `nt`.
 - `kernel_version`: for NT 10.0, the feature update (`23H2`, `1809`) when it is known from the build
-  or the text. For older releases it is the NT version (`6.1`).
+  or the text (`Windows 11 24H2`). A feature update in the text counts only if it is a known
+  release of that product, and a build number wins over it. For older releases it is the NT
+  version (`6.1`).
+- `channel`: the Long-Term Servicing release (`LTSC 2021`, `LTSB 2016`, or `LTSC` without a year).
+  When the input has no build, a known LTSC release also gives its feature update
+  (`Windows 10 Enterprise LTSC 2021` → `21H2`).
 
 ```python
 from os_normalizer import normalize_os
