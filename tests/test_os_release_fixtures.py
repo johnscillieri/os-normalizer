@@ -172,7 +172,7 @@ OS_RELEASE_CASES = [
         "Fedora Project",
         "Fedora Linux",
         (41, None, None),
-        "Container Image",
+        None,  # VARIANT="Container Image" and VERSION_CODENAME="": a variant, not a codename
         "cpe:2.3:o:fedoraproject:fedora:41:*:*:*:*:*:*:*",
     ),
     (

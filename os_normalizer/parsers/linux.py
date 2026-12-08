@@ -56,6 +56,9 @@ def parse_linux(text: str, data: dict[str, Any], p: OSData) -> OSData:
 # `uname -a`: "Linux <hostname> <kernel release>". The release has a third number or a suffix
 # ("6.1.0-18-amd64", "5.15.0-122-generic"), which tells it apart from "Linux Mint 21.3".
 UNAME_HOST_RE = re.compile(r"^(\s*linux\s+)\S+\s+(?=\d+\.\d+(?:\.\d|-))")
+# A PRETTY_NAME parenthetical naming an edition or image ("Workstation Edition", "Container Image"),
+# not a release codename.
+VARIANT_LABEL_RE = re.compile(r"\b(?:edition|image|spin)$", re.IGNORECASE)
 
 
 def _version_pattern(alias: str) -> re.Pattern[str]:
@@ -197,19 +200,19 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
         # The distro's own CPE (e.g. "cpe:/o:rocky:rocky:9::baseos"); cpe.py uses it only for unlisted distros.
         p.evidence["cpe_name"] = str(osrel["CPE_NAME"])
 
-    if not p.codename and p.pretty_name:
-        # Fallback: try to extract codename from parenthetical in pretty name (e.g. "Debian ... (buster)")
-        m = re.search(r"\(([^)]+)\)", str(p.pretty_name))
-        if m:
-            candidate = m.group(1).strip()
-            if candidate:
-                p.codename = candidate.title()
+    # Codename precedence: a nonempty VERSION_CODENAME wins. A present-but-empty one (Fedora ships
+    # VERSION_CODENAME="") means the distro has none, so don't guess. Otherwise fall back to the
+    # PRETTY_NAME parenthetical ("Debian GNU/Linux 10 (buster)"), unless it names a variant or edition
+    # ("Fedora Linux 41 (Container Image)") rather than a release.
+    vcode = osrel.get("VERSION_CODENAME")
+    if vcode is not None and str(vcode).strip():
+        p.codename = str(vcode).strip().title()
+    elif vcode is None and not p.codename and p.pretty_name:
+        candidate = _pretty_name_codename(str(p.pretty_name), osrel.get("VARIANT"))
+        if candidate:
+            p.codename = candidate.title()
 
     _apply_version_id(osrel.get("VERSION_ID"), p)
-
-    vcode = osrel.get("VERSION_CODENAME")
-    if vcode:
-        p.codename = str(vcode).title()
 
     if p.pretty_name and "LTS" in str(p.pretty_name).upper():
         p.channel = "LTS"
@@ -230,6 +233,19 @@ def _apply_os_release(osrel: dict[str, Any], p: OSData) -> None:  # noqa: C901 -
         p.precision = PrecisionLevel.MAJOR
     else:
         p.precision = PrecisionLevel.FAMILY
+
+
+def _pretty_name_codename(pretty_name: str, variant: object) -> str | None:
+    """Return the PRETTY_NAME parenthetical if it reads as a release codename, else None."""
+    m = re.search(r"\(([^)]+)\)", pretty_name)
+    candidate = m.group(1).strip() if m else ""
+    if not candidate:
+        return None
+    if variant and candidate.casefold() == str(variant).strip().casefold():
+        return None
+    if VARIANT_LABEL_RE.search(candidate):
+        return None
+    return candidate
 
 
 def _apply_version_id(vid: object, p: OSData) -> None:
