@@ -5,6 +5,36 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+## `v0.10.0` — [2026-12-09]
+
+The last planned release before 1.0. It finishes the pre-1.0 API and behavior changes, so code
+written against 0.10 should need no changes for 1.0.
+
+### Upgrading from 0.9
+
+- **Import only from `os_normalizer`** (#99). The submodules are private now (`os_normalizer.models`
+  → `os_normalizer._models`, and so on) and the old paths raise `ModuleNotFoundError`.
+  `from os_normalizer import OSData, OSFamily, PrecisionLevel, normalize_os, merge_os, update_os,
+  choose_best_fact, load_overrides, clear_overrides` covers the public API. The release-table
+  snapshots in `constants` (`WINDOWS_BUILD_MAP`, `MACOS_DARWIN_MAP`, ...) and
+  `helpers.canonical_key()` are gone (#99, #165): use `OSData.os_key`, and `load_overrides` to
+  change the data.
+- **Drop `policy=`** from `merge_os` and `update_os` calls, and pass `inplace` to `update_os` by
+  keyword (#100). Both now raise `TypeError` otherwise.
+- **Unrecognized input has `os_key=None`**, not `cpe:2.3:o:unknown:unknown:…` (#102). Filter or
+  group on `None` where you relied on the placeholder.
+- **`OSData` equality includes `os_key`** (#106). `OSData.to_dict()` and `OSData.from_dict()` are
+  the supported way to serialize results.
+- **Overrides are validated** (#107). A layer with an unknown file, table or field, a wrong type
+  or an incomplete new row now raises `ValueError` instead of being ignored or breaking later
+  parses. Check override files with a `load_overrides` call in your tests.
+- **Merging keeps one OS** (#80). `merge_os`/`update_os` fill in fields only from an input that
+  describes the same OS, version-bound fields only when the versions agree, and no longer raise
+  confidence for an input that adds nothing. The base input's diagnostic evidence wins a clash.
+- **Some `os_key`s change**: every Junos (#133) and every Netgear key with a model (#147) now
+  matches NVD. `normalize_os` raises `TypeError` for a non-`str` `text` or non-mapping `data`
+  (#101).
+
 ### Added
 
 - **`OSFamily` and `PrecisionLevel` are exported from `os_normalizer`** (#99). They are the types of `OSData.family` and `OSData.precision`, so `from os_normalizer import OSFamily, PrecisionLevel` is now the supported import. The README has a "Public API" section listing every public name, and `tests/test_public_api.py` pins `os_normalizer.__all__`.
