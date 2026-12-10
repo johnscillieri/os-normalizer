@@ -155,3 +155,43 @@ tell an agent's comment from the owner's reply.
   `pyproject.toml`). Don't use 3.15-only syntax or APIs without checking with the owner.
 - Version/release lookup data lives in `os_normalizer/data/*.toml`. Regenerate it with
   `scripts/update_data.py` rather than hand-editing where a generator exists.
+- Override layers and data files are checked against `os_normalizer/_schema.py`. When you add a
+  table or field to a data file, add it to the schema in the same change.
+
+### Regexes on untrusted input
+
+`normalize_os` parses scan banners, user agents and device output that an attacker can control, so
+every regex must stay fast on huge input and every number it captures must stay convertible. #175
+and #176 fixed about 45 regexes that broke these rules; don't reintroduce the patterns below in a new
+or changed parser.
+
+- **Bound every number you pass to `int()`.** Python refuses `int()` on more than 4300 digits, so an
+  unbounded `(\d+)` crashes on a long digit run. Write version parts as `\d{1,9}`
+  (`MAX_VERSION_DIGITS` in `_helpers.py`), and anchor both ends so a longer run is never read as its
+  first or last 9 digits: a literal or `\s` before it and `\.`, `\b` or `(?!\d)` after it, or
+  `(?<!\d)` where the preceding token could be a digit. Bad: `(\d+)\.(\d+)`. Good:
+  `\s(\d{1,9})\.(\d{1,9})(?!\d)`. Do the same for numbers read from `data` without a regex (see
+  `_VERSION_ID_PART_RE` in `_parsers/linux.py`).
+- **Don't scan the rest of the line after every keyword.** `\bLinux\b[^\n]*?\b(\d+…)` restarts
+  from every `Linux`, which is quadratic on `"Linux " * N`. Stop the scan at the next keyword
+  (`\bLinux\b(?:(?!\bLinux\b)[^\n])*?\b(…)`), or find the anchor in code first and search from
+  it (see `_uptime_model` in `_parsers/network/huawei.py`).
+- **Don't let a token start anywhere inside a run.** `\b[a-z0-9][a-z0-9_.-]+\.bin\b` tries every
+  position of `"1.1.1.…"` and scans to the end from each. Start only at the beginning of the run:
+  `(?<![a-z0-9_.-])…`. Likewise `(?<!\d)\d+\.\d+-…` rather than `\d+\.\d+-…`.
+- **Give a token with a required character one way to match.** `[A-Z0-9-]*\d[A-Z0-9-]*`
+  backtracks over every split point. Exclude the required class from the first part:
+  `[A-Z-]*\d[A-Z0-9-]*` matches the same strings.
+- **Keep `^\s*` on one line under `re.MULTILINE`.** `\s` matches newlines, so `^\s*Key:` rescans
+  every following blank line from each line start. Use `^[^\S\n]*Key:`.
+- **No nested or adjacent quantifiers that can split the same text in many ways**
+  (`(\w+\s?)*`, `\S+\s*\S+`, `[\s_-]*(?:\S+\s+)?` with backtracking). Use possessive quantifiers
+  (`*+`, `++`) or atomic groups (`(?>…)`), which Python 3.11+ supports, when a separator run should
+  never be given back.
+
+**Test it.** For each new or changed regex on parser input, add adversarial inputs to `ADVERSARIAL`
+in `tests/test_properties.py` (about 200 KB: the keyword repeated, the keyword followed by a long
+run of digits, `"1."`, `"_"`, `"\n"` or `"a1"`). Each must finish within the test's time limit. Add
+9-, 10- and 5000-digit cases for each captured number to `tests/test_huge_numbers.py`. A quick check
+while writing a regex: time the input at 8 KB and 16 KB. Linear code takes about 2× as long at the
+larger size; about 4× means it's quadratic.
