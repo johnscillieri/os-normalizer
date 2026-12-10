@@ -1,8 +1,9 @@
 """Load OS release data from the packaged TOML files (``os_normalizer/data``).
 
 The TOML files are the single source of truth for version/build/codename knowledge.
-Parsers read the derived tables through :func:`tables`, which is cached; call
-:func:`reset` after changing the data layers so the next lookup rebuilds them.
+Parsers read the derived tables through :func:`tables`, which is cached (see LOCK for how
+that works across threads); call :func:`reset` after changing the data layers so the next lookup
+rebuilds them.
 Override layers (os_normalizer._overrides) are merged over the packaged files. The
 OS_NORMALIZER_DATA environment variable is read when the tables are first built;
 call reset() if it changes later.
@@ -11,9 +12,9 @@ call reset() if it changes later.
 from __future__ import annotations
 
 import re
+import threading
 import tomllib
 from dataclasses import dataclass, field
-from functools import cache
 from importlib import resources
 from typing import Any
 
@@ -28,14 +29,38 @@ def packaged(name: str) -> dict[str, Any]:
     return tomllib.loads(text)
 
 
+# Concurrency (#96). The merged data files and the tables built from them are one snapshot, built
+# under LOCK and dropped by reset(). load_overrides/clear_overrides hold LOCK while they change the
+# layers and call reset(), so a snapshot is never built from layers that an update has replaced:
+# a lookup that starts after load_overrides() returns sees its layer. Readers take the snapshot
+# without the lock once it exists. Re-entrant because load_overrides holds it while it validates.
+LOCK = threading.RLock()
+
+
+@dataclass(frozen=True)
+class _Snapshot:
+    data: dict[str, dict[str, Any]]
+    tables: Tables
+
+
+_snapshot: _Snapshot | None = None
+
+
+def _current() -> _Snapshot:
+    global _snapshot  # noqa: PLW0603
+    snap = _snapshot
+    if snap is None:
+        with LOCK:
+            snap = _snapshot
+            if snap is None:
+                data = {name: merged(name, _layers()) for name in DATA_FILES}
+                snap = _snapshot = _Snapshot(data, build_tables(data))
+    return snap
+
+
 def raw(name: str) -> dict[str, Any]:
     """Return a data file with any override layers applied."""
-    return _raw(name)
-
-
-@cache
-def _raw(name: str) -> dict[str, Any]:
-    return merged(name, _layers())
+    return _current().data[name]
 
 
 def merged(name: str, layers: list[dict[str, Any]]) -> dict[str, Any]:
@@ -172,10 +197,9 @@ def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
     return sorted(out, key=lambda b: b[0])
 
 
-@cache
 def tables() -> Tables:
     """Return the derived lookup tables (cached until :func:`reset`)."""
-    return build_tables({name: raw(name) for name in DATA_FILES})
+    return _current().tables
 
 
 def check_layers(layers: list[dict[str, Any]]) -> None:
@@ -258,5 +282,6 @@ def build_tables(data: dict[str, dict[str, Any]]) -> Tables:
 
 def reset() -> None:
     """Drop cached data so the next lookup re-reads files and override layers."""
-    _raw.cache_clear()
-    tables.cache_clear()
+    global _snapshot  # noqa: PLW0603
+    with LOCK:
+        _snapshot = None

@@ -438,6 +438,21 @@ changing it afterwards has no effect. An invalid `OS_NORMALIZER_DATA` file makes
 `normalize_os` call (and `load_overrides`) raise the same `ValueError` until the file is fixed or
 the variable unset.
 
+### Threads
+
+`normalize_os`, `merge_os`, `update_os`, `load_overrides` and `clear_overrides` can be called from
+several threads at once, on the regular and the free-threaded (no-GIL) CPython builds:
+
+- Each lookup reads a complete, valid snapshot of the release data. The snapshot is built once,
+  on first use, and rebuilt after an override changes.
+- `load_overrides` and `clear_overrides` run one at a time. A call made after one of them returns
+  sees its change, and a rejected layer never becomes visible.
+- A single `normalize_os` call that overlaps an override change may use the data from before the
+  change for some lookups and from after it for others. Load overrides before parsing if that
+  matters.
+- `OSData` results are plain objects with no locking: don't change one from one thread while
+  another reads it.
+
 ## Public API
 
 Everything you need is importable from the package root, and only these names are public:
