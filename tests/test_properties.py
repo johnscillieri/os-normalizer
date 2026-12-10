@@ -268,7 +268,6 @@ def test_generated_repetitive_input_is_fast(unit, prefix):
     assert time.perf_counter() - start < TIME_LIMIT_S
 
 
-@pytest.mark.xfail(strict=True, raises=ValueError, reason="#175: int() refuses strings over 4300 digits")
 def test_huge_number_does_not_raise():
     check_invariants("Ubuntu " + "1" * 5000 + ".04", None)
 

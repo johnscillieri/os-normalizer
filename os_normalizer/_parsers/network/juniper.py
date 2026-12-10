@@ -42,7 +42,7 @@ EVO_ONLY_MODEL_RE = re.compile(r"^ACX7\d{3}", re.IGNORECASE)
 
 # ScreenOS: "ScreenOS 6.3.0r12", "Software Version: 6.3.0r12.0" (get system). NVD: screenos:6.3.0:r12.
 SCREENOS_VER_RE = re.compile(
-    r"(?:screenos|software version:?)\s*(?P<ver>\d+\.\d+\.\d+)(?P<rel>r\d+)?(?:\.\d+)?", re.IGNORECASE
+    r"(?:screenos|software version:?)\s*(?P<ver>\d{1,9}\.\d{1,9}\.\d{1,9})(?!\d)(?P<rel>r\d+)?(?:\.\d+)?", re.IGNORECASE
 )
 
 # ScreenOS hardware: NetScreen-5GT, NetScreen-ISG2000, SSG5, SSG-140, ISG1000.

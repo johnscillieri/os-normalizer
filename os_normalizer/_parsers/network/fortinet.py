@@ -7,7 +7,7 @@ from os_normalizer._helpers import apply_version_parts, update_confidence
 from os_normalizer._models import OSData
 
 FORTI_RE = re.compile(r"\bforti(os|gate)\b", re.IGNORECASE)
-FORTI_VER_RE = re.compile(r"\bv?(\d+\.\d+(?:\.\d+)?)\b", re.IGNORECASE)
+FORTI_VER_RE = re.compile(r"(?<![\w.])v?(\d{1,9}\.\d{1,9}(?:\.\d{1,9})?)\b", re.IGNORECASE)
 FORTI_BUILD_RE = re.compile(r"\bbuild\s?(\d{3,5})\b", re.IGNORECASE)
 FORTI_IMG_RE = re.compile(r"\b(FGT_[0-9.]+-build\d{3,5})\b", re.IGNORECASE)
 FORTI_MODEL_RE = re.compile(r"\b(FortiGate-?\d+[A-Z]?|FG-\d+[A-Z]?)\b", re.IGNORECASE)

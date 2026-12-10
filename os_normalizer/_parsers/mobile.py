@@ -13,12 +13,14 @@ from os_normalizer._models import OSData
 
 # Version right after the platform name; iOS user agents use underscores ("OS 17_4_1").
 IOS_VERSION_RE = re.compile(
-    r"\b(?:iphone os|cpu os|ipados|ios)[ /-]?(\d+)(?:[._](\d+))?(?:[._](\d+))?\b", re.IGNORECASE
+    r"\b(?:iphone os|cpu os|ipados|ios)[ /-]?(\d{1,9})(?:[._](\d{1,9}))?(?:[._](\d{1,9}))?\b", re.IGNORECASE
 )
 # "iOS"/"iPadOS" as whole words: the substring "ios" is in "FortiOS", "Nagios", "scenarios", "radios".
 IOS_WORD_RE = re.compile(r"\b(?:ios|ipados)\b", re.IGNORECASE)
-ANDROID_VERSION_RE = re.compile(r"\bandroid[ /-]?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
-HARMONYOS_VERSION_RE = re.compile(r"\bharmonyos[ /-]?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?\b", re.IGNORECASE)
+ANDROID_VERSION_RE = re.compile(r"\bandroid[ /-]?(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?\b", re.IGNORECASE)
+HARMONYOS_VERSION_RE = re.compile(
+    r"\bharmonyos[ /-]?(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?\b", re.IGNORECASE
+)
 
 
 def _platform_version(regex: re.Pattern[str], text: str) -> tuple[int | None, int | None, int | None] | None:

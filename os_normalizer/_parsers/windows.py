@@ -15,10 +15,10 @@ if TYPE_CHECKING:
 
     from os_normalizer._models import OSData
 
-VERSION_PATTERN = re.compile(r"\b(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?\b")
-NT_PATTERN = re.compile(r"\bnt\s*(\d+)(?:\.(\d+))?", re.IGNORECASE)
+VERSION_PATTERN = re.compile(r"\b(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?:\.(\d{1,9}))?\b")
+NT_PATTERN = re.compile(r"\bnt\s*(\d{1,9})(?:\.(\d{1,9}))?(?!\d)", re.IGNORECASE)
 BUILD_PATTERN = re.compile(r"\bbuild\s*(?:number\s*)?[:=\s-]*?(\d{3,5})\b", re.IGNORECASE)
-KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d+)(?:\.(\d+))?", re.IGNORECASE)
+KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d{1,9})(?:\.(\d{1,9}))?(?!\d)", re.IGNORECASE)
 SP_PATTERN = re.compile(r"\bsp(\d)\b", re.IGNORECASE)
 # Feature update named in the text ("24H2", "1809"); only accepted if it's a known channel of the product.
 FEATURE_UPDATE_PATTERN = re.compile(r"\b(\d{2}h[12]|\d{4})\b", re.IGNORECASE)

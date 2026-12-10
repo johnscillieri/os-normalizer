@@ -22,16 +22,16 @@ NETBSD_RE = re.compile(r"(?<![a-z])netbsd(?![a-z])", re.IGNORECASE)
 
 # Variant name then release, as in "FreeBSD 14.1-RELEASE" or "NetBSD 9.3 (GENERIC)"
 VARIANT_VERSION_RE = re.compile(
-    r"(?<![a-z])(?:freebsd|openbsd|netbsd)\s+(\d+)(?:\.(\d+))?(?:\.(\d+))?",
+    r"(?<![a-z])(?:freebsd|openbsd|netbsd)\s+(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?(?!\d)",
     re.IGNORECASE,
 )
 # uname -a: "OpenBSD fw-01.example.org 7.5 GENERIC.MP#82 amd64" (sysname, hostname, release)
 UNAME_VERSION_RE = re.compile(
-    r"^(?:freebsd|openbsd|netbsd)\s+\S+\s+(\d+)\.(\d+)(?:\.(\d+))?(?=[-_\s(]|$)",
+    r"^(?:freebsd|openbsd|netbsd)\s+\S+\s+(\d{1,9})\.(\d{1,9})(?:\.(\d{1,9}))?(?=[-_\s(]|$)",
     re.IGNORECASE | re.MULTILINE,
 )
 # Last resort: a dotted release token on its own (not a bare integer, an IP address or part of a word)
-DOTTED_VERSION_RE = re.compile(r"(?<![\w.])(\d+)\.(\d+)(?:\.(\d+))?(?![\w.]|\.\d)")
+DOTTED_VERSION_RE = re.compile(r"(?<![\w.])(\d{1,9})\.(\d{1,9})(?:\.(\d{1,9}))?(?![\w.]|\.\d)")
 # Text that carries numbers which are not the OS release: SSH protocol and OpenSSH versions,
 # and the date stamps FreeBSD and NetBSD append to their OpenSSH banners ("FreeBSD-20240104").
 SSH_NOISE_RE = re.compile(
@@ -40,7 +40,7 @@ SSH_NOISE_RE = re.compile(
 )
 # FreeBSD patch level: "14.1-RELEASE-p5", "12.4-RC2-p2"
 PATCH_LEVEL_RE = re.compile(
-    r"\d+\.\d+-(?:RELEASE|STABLE|ALPHA\d*|BETA\d*|RC\d*)-p(\d+)\b",
+    r"\d+\.\d+-(?:RELEASE|STABLE|ALPHA\d*|BETA\d*|RC\d*)-p(\d{1,9})\b",
     re.IGNORECASE,
 )
 # Channel and patch level directly after an anchored release: "14.0-CURRENT", "11.2-RELEASE-p10", "10.0_STABLE"
@@ -63,7 +63,7 @@ UNAME_HOST_RE = re.compile(
 # "OPNsense 24.10_7", "TrueNAS-13.0-U6.1", "MidnightBSD/4.1", "DragonFly v6.4.0-RELEASE", "stable/25.1-n2697",
 # and git-describe development builds ("DragonFly v6.5.0.123.gabcdef-DEVELOPMENT").
 DERIVATIVE_VERSION_RE = re.compile(
-    r"[\s_/-]*(?:(?!(?:freebsd|openbsd|netbsd)\b)\S+\s+)?v?(\d+)\.(\d+)(?:\.(\d+))?(?=[-_\s(),;]|\.[a-z]|\.\d+\.g[0-9a-f]|$)",
+    r"[\s_/-]*(?:(?!(?:freebsd|openbsd|netbsd)\b)\S+\s+)?v?(\d{1,9})\.(\d{1,9})(?:\.(\d{1,9}))?(?=[-_\s(),;]|\.[a-z]|\.\d+\.g[0-9a-f]|$)",
     re.IGNORECASE,
 )
 # Channel and patch level after a derivative's release: "2.4.5-RELEASE-p1", "13.0-U6.1" (TrueNAS update)

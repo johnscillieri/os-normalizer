@@ -7,7 +7,7 @@ from os_normalizer._helpers import apply_version_parts, update_confidence
 from os_normalizer._models import OSData
 
 NETGEAR_RE = re.compile(r"\bnetgear\b", re.IGNORECASE)  # "firmware" alone names no vendor (#77)
-NETGEAR_VER_RE = re.compile(r"\bV(\d+\.\d+\.\d+(?:\.\d+)?(?:_\d+\.\d+\.\d+)?)\b", re.IGNORECASE)
+NETGEAR_VER_RE = re.compile(r"\bV(\d{1,9}\.\d{1,9}\.\d{1,9}(?:\.\d{1,9})?(?:_\d+\.\d+\.\d+)?)\b", re.IGNORECASE)
 
 # Switch and controller models (#147): GS724Tv4, GS108PEv3, GS728TPP, GSM7248V2, XS712T, WC7500, and
 # the hyphenated M4100/M4300/M5300 and S3300 lines (M4100-D12G, M4300-8X8F, M4250-10G2F-PoE+).
@@ -41,12 +41,12 @@ _SWITCH_MODEL_RE = re.compile(rf"(?<![A-Za-z0-9])(?:{_SWITCH_MODEL})(?![A-Za-z0-
 # GSM and XS lines count here: a bare "S5735-L24T4S-A" or "M4300-..." could be another vendor's.
 _BARE_SWITCH_RE = re.compile(r"\s*(?:GSM[0-9]{4}|(?:GS|XS)[0-9]{3})[A-Z]{0,3}(?:V[0-9]{1,2})?\s*", re.IGNORECASE)
 # The ProSAFE sysDescr ends in the firmware and boot code versions: ", 6.3.1.19, B1.0.0.4".
-SWITCH_VER_RE = re.compile(r",\s*(\d+\.\d+\.\d+\.\d+)\s*,\s*B(\d+(?:\.\d+)+)\b")
+SWITCH_VER_RE = re.compile(r",\s*(\d{1,9}\.\d{1,9}\.\d{1,9}\.\d{1,9})\s*,\s*B(\d+(?:\.\d+)+)\b")
 # UPnP descriptions name the model on its own line; the Friendly Name may add a MAC suffix
 # ("Friendly Name: M4300-8X8F-746200" beside "Model Number: M4300-8X8F").
 UPNP_MODEL_NUMBER_RE = re.compile(r"^\s*Model Number:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 READYNAS_RE = re.compile(r"\breadynas\b", re.IGNORECASE)
-READYNAS_VER_RE = re.compile(r"\breadynas(?:\s+os)?\s+v?(\d+\.\d+(?:\.\d+)?)\b", re.IGNORECASE)
+READYNAS_VER_RE = re.compile(r"\breadynas(?:\s+os)?\s+v?(\d{1,9}\.\d{1,9}(?:\.\d{1,9})?)\b", re.IGNORECASE)
 # The ReadyNAS SNMP sysDescr is the bare "ReadyNAS OS" (#171), with no "NETGEAR". The product name is a
 # Netgear signal; "ReadyNAS" alone is not, since it is also a host name ("ReadyNas - Synology DiskStation").
 READYNAS_OS_RE = re.compile(r"\breadynas\s+os\b", re.IGNORECASE)
