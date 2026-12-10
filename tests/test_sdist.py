@@ -22,6 +22,7 @@ pytestmark = pytest.mark.skipif(
 # Files that exist only to develop the repository, never in the sdist.
 REPO_ONLY = {
     ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
     ".github/workflows/update-data.yml",
     ".python-version",
     "AGENTS.md",
