@@ -11,13 +11,14 @@ from os_normalizer._models import OSData
 
 # Regex patterns used only by the Linux parser
 KERNEL_RE = re.compile(
-    r"\b(kernel|uname)\b.*?\b(\d+\.\d+(?:\.\d+)?(?:-\S+)?)",
+    # The scan after the keyword stops at the next keyword, so repeated keywords stay linear (#176).
+    r"\b(kernel|uname)\b(?:(?!\b(?:kernel|uname)\b).)*?\b(\d+\.\d+(?:\.\d+)?(?:-\S+)?)",
     re.IGNORECASE,
 )
 _VERSION_ID_PART_RE = re.compile(r"\d{1,9}")
 # "Linux <release>"; the suffix may carry "+" ("6.12.113-production+truenas", "5.10.142+truenas").
 LINUX_VER_FALLBACK_RE = re.compile(
-    r"\bLinux\b[^\n]*?\b(\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9._+-]*[A-Za-z0-9])?)\b",
+    r"\bLinux\b(?:(?!\bLinux\b)[^\n])*?\b(\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9._+-]*[A-Za-z0-9])?)\b",
     re.IGNORECASE,
 )
 

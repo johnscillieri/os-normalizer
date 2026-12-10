@@ -37,7 +37,7 @@ from os_normalizer._models import OSData
 
 MIKROTIK_RE = re.compile(
     r"\bmikrotik\b|\brouteros\b|\bROSSSH\b|\broteros\.(?:jg|dll)\b"
-    r"|^\s*routerboard\s*:\s*(?:yes|no)\b|\"routerboard\"\s*:\s*\"?(?:true|false|yes|no)\b",
+    r"|^[^\S\n]*routerboard\s*:\s*(?:yes|no)\b|\"routerboard\"\s*:\s*\"?(?:true|false|yes|no)\b",
     re.IGNORECASE | re.MULTILINE,
 )
 SWOS_RE = re.compile(r"\bSwOS\b(\s+Lite\b)?", re.IGNORECASE)
@@ -55,8 +55,9 @@ MIKROTIK_VERSION_RES = (
     # Winbox package list: "roteros.jg: 7.24.4", "roteros.dll 6.49.19"
     re.compile(rf"\broteros\.(?:jg|dll):?\s+{_VER}(?![\w.])", re.IGNORECASE),
 )
-# SNMP sysDescr: "RouterOS <board>[ <version>[ (<channel>)]]"; board tokens all carry a digit or capital
-_BOARD_WORD = r"[A-Za-z0-9+^&_-]*[A-Z0-9][A-Za-z0-9+^&_-]*"
+# SNMP sysDescr: "RouterOS <board>[ <version>[ (<channel>)]]"; board tokens all carry a digit or capital.
+# Split at the first one, so a long token has one way to match (not quadratic backtracking, #176).
+_BOARD_WORD = r"[a-z+^&_-]*[A-Z0-9][A-Za-z0-9+^&_-]*"
 SNMP_SYSDESCR_RE = re.compile(
     rf"^\s*RouterOS\s+(?P<board>{_BOARD_WORD}(?:\s+{_BOARD_WORD}){{0,3}}?)(?:\s+{_VER}{_CHANNEL})?\s*$"
 )

@@ -51,20 +51,26 @@ HUAWEI_PATCH_RE = re.compile(rf"\bPatch(?:\s+Version)?\s*:\s*({_VRP_VER})\b", re
 # VRP platform version: "VRP (R) software, Version 5.170", "VRP Software Version 5.20, Release 2207P02",
 # "Versatile Routing Platform Software, Software Version 3.10, Release 2107"
 HUAWEI_PLATFORM_RE = re.compile(
-    r"\b(?:VRP|Versatile Routing Platform)\b[^\n]*?\bVersion\s+(\d+(?:\.\d+)+)", re.IGNORECASE
+    r"\b(?:VRP|Versatile Routing Platform)\b"
+    r"(?:(?!\b(?:VRP|Versatile Routing Platform)\b)[^\n])*?"  # stop at the next name (#176)
+    r"\bVersion\s+(\d+(?:\.\d+)+)",
+    re.IGNORECASE,
 )
 # YunShan OS version: "Huawei YunShan OS \r\nVersion 1.25.0.1 (AR5700 V600R025C00SPC100)"
 YUNSHAN_RE = re.compile(r"\byunshan\b", re.IGNORECASE)
 YUNSHAN_VERSION_RE = re.compile(
     r"\bYunShan(?:\s+OS)?\b[\s,]*(?:Software\b[\s,]*)?Version\s+(\d+(?:\.\d+)+)", re.IGNORECASE
 )
-# "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ..."
-HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\b[^\n]*?\buptime\s+is\b", re.IGNORECASE)
+# "HUAWEI S5720-28X-SI-AC Routing Switch uptime is ...": the model, before "uptime is" on the same line.
+# A model is a letter, then letters/hyphens up to its first digit, then anything: one way to match it,
+# so a long token can't backtrack quadratically (#176).
+HUAWEI_UPTIME_MODEL_RE = re.compile(r"\bHUAWEI\s+([A-Z][A-Z-]*\d[A-Z0-9-]*)\b", re.IGNORECASE)
+_UPTIME_RE = re.compile(r"\buptime\s+is\b", re.IGNORECASE)
 
 # sysDescr often starts with the model:
 # "S5720-56C-PWR-EI-AC\nHuawei Versatile ...", "Huawei AR1220 Huawei Versatile ...", "Quidway S9300\r\nHuawei ..."
 HUAWEI_LEADING_MODEL_RE = re.compile(
-    r"^\W*(?:(?:HUAWEI|Quidway)\s+)?([A-Z][A-Z0-9+-]*\d[A-Z0-9+-]*)\s*,?\s*Huawei\s+Versatile", re.IGNORECASE
+    r"^\W*(?:(?:HUAWEI|Quidway)\s+)?([A-Z][A-Z+-]*\d[A-Z0-9+-]*)\s*,?\s*Huawei\s+Versatile", re.IGNORECASE
 )
 # ...or ends with it on its own line: "HUAWEICE12804", "HUAWEI NE05E-SQ", "HUAWEI NetEngine 8000 M8"
 HUAWEI_TRAILING_MODEL_RE = re.compile(r"^HUAWEI\s*([A-Z][\w-]*(?: [\w-]+)*)$", re.IGNORECASE)
@@ -120,12 +126,28 @@ def parse_huawei(text: str, p: OSData) -> OSData:
     return p
 
 
+def _uptime_model(text: str) -> str | None:
+    """Return the first "HUAWEI <model>" that has "uptime is" after it on its line.
+
+    Searched up to the line's last "uptime is" rather than with a lazy scan after every "HUAWEI",
+    which is quadratic on a line that repeats it (#176).
+    """
+    for line in text.split("\n"):
+        last = None
+        for last in _UPTIME_RE.finditer(line):  # noqa: B007 - only the last match is needed
+            pass
+        if last and (m := HUAWEI_UPTIME_MODEL_RE.search(line, 0, last.start())):
+            return m.group(1)
+    return None
+
+
 def _exact_model(text: str) -> str | None:
     """Return the device model from the uptime line, the start of a sysDescr, or its last line."""
-    for regex in (HUAWEI_UPTIME_MODEL_RE, HUAWEI_LEADING_MODEL_RE):
-        m = regex.search(text)
-        if m:
-            return m.group(1)
+    if model := _uptime_model(text):
+        return model
+    m = HUAWEI_LEADING_MODEL_RE.search(text)
+    if m:
+        return m.group(1)
     lines = [line.strip(' \t"') for line in text.strip(' \t\r\n"').splitlines()]
     if len(lines) > 1:
         m = HUAWEI_TRAILING_MODEL_RE.match(lines[-1])

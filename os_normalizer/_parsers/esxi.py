@@ -47,7 +47,7 @@ ESXI_PRODUCT_RE = re.compile(
 # uname -a: "VMkernel host 7.0.3 #1 SMP Release build-20036589 ..." ("#1" is not the build). The
 # "VMkernel host" prefix is optional: some tools print the output without it.
 VMKERNEL_RE = re.compile(
-    r"(?:VMkernel\s+\S+\s+)?(\d+\.\d+\.\d+)\s+#(\d{1,9})\s+SMP\b(?:\s+Release\s+build-(\d{1,9})(?!\d))?",
+    r"(?:VMkernel\s+\S+\s+)?(?<!\d)(\d+\.\d+\.\d+)\s+#(\d{1,9})\s+SMP\b(?:\s+Release\s+build-(\d{1,9})(?!\d))?",
     re.IGNORECASE,
 )
 # key: value lines (esxcli, PowerCLI "Build : x", Shodan's summary) and SOAP AboutInfo elements.

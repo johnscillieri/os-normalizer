@@ -47,7 +47,7 @@ ASA_VERSION_RE = re.compile(
     rf"\bVersion:?\s+({_N}\.{_N}(?:\({_N}(?:\.{_N})?\)\d{{0,9}}|(?:\.{_N}){{1,2}})?)(?![\w.(])",
     re.IGNORECASE,
 )
-CISCO_IMAGE_RE = re.compile(r"\b([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
+CISCO_IMAGE_RE = re.compile(r"(?<![a-z0-9_.-])[.-]*([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
 CISCO_MODEL_RE = re.compile(
     r"\b(N9K-[A-Z0-9-]+|C\d{3,4}[\w-]+|ASR\d{3,4}[\w-]*|ISR\d{3,4}[\w/-]*|Catalyst\s?\d{3,4}[\w-]*)\b",
     re.IGNORECASE,
