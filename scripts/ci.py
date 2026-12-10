@@ -13,6 +13,17 @@ Two subcommands:
     Confirm the running interpreter matches the uv/nox request ``SPEC`` (for example ``3.14t``
     or ``3.15+gil``): same major.minor, and free-threaded exactly when ``SPEC`` asks for it.
     Exits non-zero on a mismatch so CI never silently tests the wrong build.
+
+``check-tag TAG``
+    Confirm the release tag (``v0.10.0`` or ``refs/tags/v0.10.0``) names ``project.version`` from
+    pyproject.toml, so the release workflow never publishes a build under the wrong tag.
+
+``smoke-installed VERSION --forbid-prefix DIR``
+    Run with the interpreter of a clean environment the built wheel was installed into (``python
+    -I``, from outside the checkout). Checks the package is imported from that environment, not
+    from ``DIR``, has distribution version ``VERSION``, exports its public API, ships ``py.typed``
+    and the six data files (each valid TOML), and normalizes representative input. Uses only the
+    standard library and the installed package.
 """
 
 from __future__ import annotations
@@ -22,6 +33,8 @@ import json
 import re
 import sys
 import sysconfig
+import tomllib
+from pathlib import Path
 
 GIL = "GIL"
 FREE_THREADED = "free-threaded"
@@ -111,6 +124,72 @@ def check_interpreter(spec: str, actual: tuple[str, str] | None = None) -> list[
     return problems
 
 
+def check_tag(tag: str, pyproject: Path | None = None) -> list[str]:
+    """Return why ``tag`` doesn't name the project version; empty if it does."""
+    path = pyproject or Path(__file__).resolve().parent.parent / "pyproject.toml"
+    version = tomllib.loads(path.read_text(encoding="utf-8"))["project"]["version"]
+    name = tag.removeprefix("refs/tags/")
+    if name != f"v{version}":
+        return [f"tag {name!r} does not match project.version {version!r} (expected 'v{version}')"]
+    return []
+
+
+# Public names, the data files and a few representative results the installed wheel must reproduce.
+PUBLIC_API = {
+    "OSData",
+    "OSFamily",
+    "PrecisionLevel",
+    "choose_best_fact",
+    "clear_overrides",
+    "load_overrides",
+    "merge_os",
+    "normalize_os",
+    "update_os",
+}
+DATA_FILES = {"apple.toml", "bsd.toml", "huawei.toml", "linux.toml", "vmware.toml", "windows.toml"}
+SMOKE_CASES = {
+    "Windows NT 10.0 build 22631 x64": "cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:x64:*",
+    "Ubuntu 22.04.4 LTS": "cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:*:*:*:*",
+    "Cisco IOS XE Software, Version 17.9.4a": "cpe:2.3:o:cisco:ios_xe:17.9.4a:*:*:*:*:*:*:*",
+    "FreeBSD 14.1-RELEASE": "cpe:2.3:o:freebsd:freebsd:14.1:*:*:*:*:*:*:*",
+}
+
+
+def smoke_installed(version: str, forbid_prefix: Path) -> list[str]:
+    """Return what's wrong with the installed os_normalizer; empty if the wheel works."""
+    import importlib  # noqa: PLC0415 - imported here so the other subcommands never load the package
+    from importlib import metadata, resources  # noqa: PLC0415
+
+    problems: list[str] = []
+    package = importlib.import_module("os_normalizer")
+    origin = Path(package.__file__ or "").resolve()
+    if origin.is_relative_to(forbid_prefix.resolve()):
+        problems.append(f"imported from the checkout ({origin}), not the installed wheel")
+    if (installed := metadata.version("os-normalizer")) != version:
+        problems.append(f"installed version {installed!r} != {version!r}")
+    if missing := sorted(PUBLIC_API - set(package.__all__)):
+        problems.append(f"missing public names: {missing}")
+    problems.extend(
+        f"os_normalizer.{name} is not importable" for name in sorted(PUBLIC_API) if not hasattr(package, name)
+    )
+    root = resources.files("os_normalizer")
+    if not root.joinpath("py.typed").is_file():
+        problems.append("py.typed is missing")
+    found = {entry.name for entry in root.joinpath("data").iterdir() if entry.name.endswith(".toml")}
+    if found != DATA_FILES:
+        problems.append(f"data files {sorted(found)} != {sorted(DATA_FILES)}")
+    for name in sorted(found & DATA_FILES):
+        try:
+            tomllib.loads(root.joinpath("data", name).read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError as exc:
+            problems.append(f"data/{name} is not valid TOML: {exc}")
+    for text, expected in SMOKE_CASES.items():
+        got = package.normalize_os(text).os_key
+        if got != expected:
+            problems.append(f"normalize_os({text!r}).os_key = {got!r}, expected {expected!r}")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -118,11 +197,25 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("matrix", help="print the tests matrix from `nox -l --json` on stdin")
     check = sub.add_parser("check-interpreter", help="verify the running interpreter matches SPEC")
     check.add_argument("spec")
+    tag = sub.add_parser("check-tag", help="verify TAG names project.version")
+    tag.add_argument("tag")
+    smoke = sub.add_parser("smoke-installed", help="check the installed wheel works")
+    smoke.add_argument("version")
+    smoke.add_argument("--forbid-prefix", type=Path, required=True)
     args = parser.parse_args(argv)
 
     if args.command == "matrix":
         print(json.dumps(build_matrix(json.load(sys.stdin))))
         return 0
+    if args.command in ("check-tag", "smoke-installed"):
+        if args.command == "check-tag":
+            problems = check_tag(args.tag)
+        else:
+            problems = smoke_installed(args.version, args.forbid_prefix)
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
+        print("ok" if not problems else f"{len(problems)} problem(s)")
+        return 1 if problems else 0
 
     _, build = running_interpreter()
     print(f"requested: {args.spec}")

@@ -22,6 +22,16 @@ REQUIRED = [
 ]
 
 
+# Building the package is a repository check (issue #112): it needs uv and the git checkout, which a
+# downstream packager running the suite from the unpacked sdist doesn't have. There the build tests
+# skip and test_required_files_exist_in_source still runs; CI runs them from the checkout, and the
+# `sdist` job runs the sdist's suite with uv off PATH to prove the rest needs only pytest.
+requires_build = pytest.mark.skipif(
+    not (ROOT / ".git").exists() or shutil.which("uv") is None,
+    reason="builds the package from a git checkout with uv",
+)
+
+
 @pytest.fixture(scope="module")
 def dist(tmp_path_factory) -> Path:
     """Build the sdist, then the wheel from it (as `uv build` does), into a temporary directory."""
@@ -39,6 +49,7 @@ def test_required_files_exist_in_source():
     assert len(REQUIRED) > 1, "expected data/*.toml files"
 
 
+@requires_build
 def test_wheel_contains_marker_and_data(dist):
     (wheel,) = dist.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
@@ -46,6 +57,7 @@ def test_wheel_contains_marker_and_data(dist):
     assert [name for name in REQUIRED if name not in names] == []
 
 
+@requires_build
 def test_sdist_contains_marker_and_data(dist):
     (sdist,) = dist.glob("*.tar.gz")
     with tarfile.open(sdist) as archive:
@@ -69,6 +81,7 @@ def _metadata(dist: Path) -> tuple[Message, Message]:
     return Parser().parsestr(wheel_meta), Parser().parsestr(sdist_meta)
 
 
+@requires_build
 def test_built_metadata(dist):
     # Issue #110: SPDX license with its file, current classifiers, changelog URL, no runtime deps.
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -90,6 +103,7 @@ def test_built_metadata(dist):
         assert "CPE" in meta["Summary"]
 
 
+@requires_build
 def test_built_archives_ship_the_license(dist):
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     (wheel,) = dist.glob("*.whl")

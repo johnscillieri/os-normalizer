@@ -1,12 +1,17 @@
-"""scripts/ci.py: CI matrix from the noxfile and the interpreter build check (issue #97)."""
+"""scripts/ci.py: CI matrix, interpreter build check (issue #97), release tag and installed-wheel checks (#112)."""
 
 import importlib.util
 import json
 import subprocess
 import sys
+import tomllib
+from importlib import metadata
 from pathlib import Path
 
 import pytest
+
+import os_normalizer
+from os_normalizer import normalize_os
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -115,3 +120,50 @@ def test_check_interpreter_cli_fails_on_wrong_build(capsys):
     wrong = f"{version}+gil" if build == "free-threaded" else f"{version}t"
     assert ci.main(["check-interpreter", wrong]) == 1
     assert "build != requested" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- check-tag and smoke-installed (#112)
+
+
+def _pyproject(tmp_path: Path, version: str) -> Path:
+    path = tmp_path / "pyproject.toml"
+    path.write_text(f'[project]\nname = "os-normalizer"\nversion = "{version}"\n', encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("tag", ["v0.10.0", "refs/tags/v0.10.0"])
+def test_check_tag_accepts_the_project_version(tmp_path, tag):
+    assert ci.check_tag(tag, _pyproject(tmp_path, "0.10.0")) == []
+
+
+@pytest.mark.parametrize("tag", ["v0.10.1", "0.10.0", "v0.10", "refs/heads/v0.10.0", "v0.10.0rc1"])
+def test_check_tag_rejects_other_tags(tmp_path, tag):
+    (problem,) = ci.check_tag(tag, _pyproject(tmp_path, "0.10.0"))
+    assert "'0.10.0'" in problem
+
+
+def test_check_tag_reads_the_real_pyproject():
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    assert ci.check_tag(f"v{version}") == []
+    assert ci.main(["check-tag", f"v{version}"]) == 0
+    assert ci.main(["check-tag", "v0.0.0-nope"]) == 1
+
+
+def test_smoke_installed_passes_for_the_running_package(tmp_path):
+    version = metadata.version("os-normalizer")
+    assert ci.smoke_installed(version, forbid_prefix=tmp_path) == []
+
+
+def test_smoke_installed_reports_checkout_import_and_wrong_version(capsys):
+    checkout = ROOT
+    assert ci.main(["smoke-installed", "0.0.0", "--forbid-prefix", str(checkout)]) == 1
+    err = capsys.readouterr().err
+    assert "imported from the checkout" in err
+    assert "installed version" in err
+
+
+def test_smoke_cases_match_the_package():
+    for text, expected in ci.SMOKE_CASES.items():
+        assert normalize_os(text).os_key == expected
+    assert set(os_normalizer.__all__) == ci.PUBLIC_API
+    assert {p.name for p in (Path(os_normalizer.__file__).parent / "data").glob("*.toml")} == ci.DATA_FILES

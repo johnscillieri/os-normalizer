@@ -1,0 +1,135 @@
+# Release: on a pushed v* tag, check the tagged revision, build the sdist and wheel once, check
+# those exact files, and publish them to PyPI with trusted publishing (OIDC, no stored token).
+# RELEASING.md describes the whole process. Nothing is rebuilt after the checks: every job downloads
+# the same `dist` artifact that the build job uploaded.
+#
+# Publishing is off until the owner sets the repository variable PYPI_PUBLISH to "true", after
+# configuring the trusted publisher on PyPI (project os-normalizer, workflow release.yml,
+# environment pypi). Until then the workflow stops after the checks, and the verified artifacts can
+# be downloaded from the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The full CI (every interpreter in noxfile.py, coverage, Ruff, ty, the sdist suite) on the tag.
+  ci:
+    name: CI on the tag
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build and check the artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      - name: The tag names project.version
+        run: uv run --locked python scripts/ci.py check-tag "$GITHUB_REF"
+
+      - name: Build the sdist and the wheel (from the sdist)
+        run: uv build --out-dir dist
+
+      - name: Check the metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Record the checksums
+        run: |
+          cd dist
+          sha256sum * | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Install the built wheel into a clean environment outside the checkout and use it, on the oldest
+  # and newest supported interpreters and the free-threaded build.
+  wheel:
+    name: Installed wheel on ${{ matrix.python }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15+gil", "3.15t"]
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+      PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: checkout
+
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Install the wheel and smoke-test it from outside the checkout
+        run: |
+          version="${GITHUB_REF_NAME#v}"  # the build job checked that the tag names project.version
+          uv python install "${PYTHON%+gil}"
+          uv venv --python "$PYTHON" "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" --no-deps dist/*.whl
+          mkdir "$RUNNER_TEMP/elsewhere" && cd "$RUNNER_TEMP/elsewhere"
+          "$RUNNER_TEMP/venv/bin/python" -I "$GITHUB_WORKSPACE/checkout/scripts/ci.py" check-interpreter "$PYTHON"
+          "$RUNNER_TEMP/venv/bin/python" -I "$GITHUB_WORKSPACE/checkout/scripts/ci.py" smoke-installed "$version" \
+            --forbid-prefix "$GITHUB_WORKSPACE"
+
+  # Run the built sdist's own test suite the way a downstream packager does: pytest only, no uv.
+  sdist:
+    name: Built sdist's test suite without uv
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no moving v10 tag
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Run the suite from the unpacked sdist
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar xzf dist/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          uv venv --python 3.11 "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" pytest
+          cd "$RUNNER_TEMP"/unpacked/*/
+          env PATH=/usr/bin:/bin sh -c '! command -v uv'
+          env PATH=/usr/bin:/bin "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider -rs
+
+  publish:
+    name: Publish to PyPI
+    needs: [ci, build, wheel, sdist]
+    if: vars.PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/os-normalizer/
+    permissions:
+      id-token: write  # trusted publishing; the only job with any write permission
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - uses: pypa/gh-action-pypi-publish@v1.14.3

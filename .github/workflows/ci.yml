@@ -1,4 +1,5 @@
 # Test suite on every supported interpreter, plus Ruff and ty, for pull requests and pushes to main.
+# release.yml also calls it (workflow_call) on the tagged revision before building a release.
 # The interpreter list comes from noxfile.py (`nox -l --json`), so add or drop versions there.
 # Runs untrusted PR code, so: pull_request (never pull_request_target), read-only token, no secrets.
 name: CI
@@ -8,6 +9,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -67,7 +69,9 @@ jobs:
         run: uv run --locked --python "$INTERPRETER" pytest -q
 
   # Downstream packagers run the suite from the sdist, so it must carry everything the tests need
-  # and pass with nothing but pytest installed. tests/test_sdist.py checks the member list.
+  # and pass with nothing but pytest installed, and without uv (issue #112): the environment is made
+  # with uv, then pytest runs with a PATH that has no uv on it. tests/test_sdist.py checks the
+  # member list; the build tests in tests/test_packaging.py skip here and run in the test jobs.
   sdist:
     name: pytest from the sdist
     runs-on: ubuntu-latest
@@ -86,7 +90,10 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar xzf "$RUNNER_TEMP"/dist/*.tar.gz -C "$RUNNER_TEMP/unpacked"
           cd "$RUNNER_TEMP"/unpacked/*/
-          uv run --no-project --isolated --with pytest pytest -q -p no:cacheprovider
+          uv venv --python 3.11 "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" pytest
+          env PATH=/usr/bin:/bin sh -c '! command -v uv' # uv must be unreachable for the run
+          env PATH=/usr/bin:/bin "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider -rs
 
   # Line and branch coverage of os_normalizer, failing below `fail_under` in pyproject.toml. One
   # interpreter is enough: the measured coverage is identical across the supported versions.
