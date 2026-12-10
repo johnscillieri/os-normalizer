@@ -68,15 +68,21 @@ def load_overrides(source: str | os.PathLike[str] | Mapping[str, Any]) -> None:
     was. A dict is copied, so changing it afterwards has no effect.
     """
     layer = _read(source)
-    _datastore().check_layers([*active_layers(), layer])
-    _LAYERS.append(layer)
-    _datastore().reset()
+    datastore = _datastore()
+    # Check, add and publish as one step, so concurrent loads and clears can't interleave with it or
+    # with a lookup building the tables (#96).
+    with datastore.LOCK:
+        datastore.check_layers([*active_layers(), layer])
+        _LAYERS.append(layer)
+        datastore.reset()
 
 
 def clear_overrides() -> None:
     """Remove layers added with :func:`load_overrides` (``OS_NORMALIZER_DATA`` files still apply)."""
-    _LAYERS.clear()
-    _datastore().reset()
+    datastore = _datastore()
+    with datastore.LOCK:
+        _LAYERS.clear()
+        datastore.reset()
 
 
 def _env_layers() -> list[dict[str, Any]]:
@@ -90,4 +96,5 @@ def _env_layers() -> list[dict[str, Any]]:
 
 def active_layers() -> list[dict[str, Any]]:
     """Return override layers in the order they apply: environment files, then loaded layers."""
-    return [*_env_layers(), *_LAYERS]
+    with _datastore().LOCK:
+        return [*_env_layers(), *_LAYERS]
