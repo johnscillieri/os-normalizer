@@ -7,6 +7,11 @@ from typing import Any
 from ._constants import ARCH_SYNONYMS, ARCHITECTURE_TOKENS, PrecisionLevel
 from ._models import OSData
 
+# Version number parts are read with at most this many digits ("\d{1,9}" in the parsers' regexes), and a
+# part is never taken from inside a longer run of digits. A longer run is not a version: it gives no
+# version part instead of int() raising on more than sys.get_int_max_str_digits() digits (#175).
+MAX_VERSION_DIGITS = 9
+
 
 def norm_arch(s: str | None) -> str | None:
     """Normalise an architecture string using ARCH_SYNONYMS."""
@@ -21,7 +26,9 @@ def parse_semver_like(text: str) -> tuple[int | None, int | None, int | None]:
 
     Returns (major, minor, patch) where missing parts are None.
     """
-    m = re.search(r"\b(\d+)(?:\.(\d+))?(?:\.(\d+))?\b", text)
+    # Each part is 1-9 digits (see MAX_VERSION_DIGITS), and a part is never taken from inside a longer
+    # run of digits, so an absurd number gives no version rather than int() raising or a piece of it.
+    m = re.search(r"\b(?<!\d\.)(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?\b", text)
     if not m:
         return None, None, None
     major = int(m.group(1))

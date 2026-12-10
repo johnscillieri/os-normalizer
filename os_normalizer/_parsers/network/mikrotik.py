@@ -43,7 +43,7 @@ MIKROTIK_RE = re.compile(
 SWOS_RE = re.compile(r"\bSwOS\b(\s+Lite\b)?", re.IGNORECASE)
 
 # 6.49.10 / 7.15 / 7.15rc2 / 7.0beta3, optionally followed by "(long-term)"
-_VER = r"(?P<ver>\d+\.\d+(?:\.\d+)?)(?P<pre>(?:rc|beta|alpha)\d+)?"
+_VER = r"(?P<ver>\d{1,9}\.\d{1,9}(?:\.\d{1,9})?)(?P<pre>(?:rc|beta|alpha)\d+)?"
 _CHANNEL = r"(?:\s*\((?P<channel>[a-z][a-z -]*)\))?"
 # The value of a "version" field: "7.13 (stable)", "v6.46.8", "7.15.1 (stable) 2024-06-07 12:49:11"
 VERSION_VALUE_RE = re.compile(rf"^v?{_VER}(?![\w.]){_CHANNEL}", re.IGNORECASE)

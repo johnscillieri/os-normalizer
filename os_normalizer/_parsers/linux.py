@@ -14,6 +14,7 @@ KERNEL_RE = re.compile(
     r"\b(kernel|uname)\b.*?\b(\d+\.\d+(?:\.\d+)?(?:-\S+)?)",
     re.IGNORECASE,
 )
+_VERSION_ID_PART_RE = re.compile(r"\d{1,9}")
 # "Linux <release>"; the suffix may carry "+" ("6.12.113-production+truenas", "5.10.142+truenas").
 LINUX_VER_FALLBACK_RE = re.compile(
     r"\bLinux\b[^\n]*?\b(\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9._+-]*[A-Za-z0-9])?)\b",
@@ -65,7 +66,7 @@ VARIANT_LABEL_RE = re.compile(r"\b(?:edition|image|spin)$", re.IGNORECASE)
 def _version_pattern(alias: str) -> re.Pattern[str]:
     # "<alias> [linux|server|release|lts|os ...] [v]<version>", e.g. "Red Hat Enterprise Linux release 9.4"
     return re.compile(
-        rf"(?<!\w){re.escape(alias)}(?!\w)(?:[\s-]+(?:linux|server|release|lts|os))*[\s-]*v?(\d+(?:\.\d+){{0,2}})?\b",
+        rf"(?<!\w){re.escape(alias)}(?!\w)(?:[\s-]+(?:linux|server|release|lts|os))*[\s-]*v?(\d{{1,9}}(?:\.\d{{1,9}}){{0,2}})?\b",
         re.IGNORECASE,
     )
 
@@ -245,10 +246,11 @@ def _apply_version_id(vid: object, p: OSData) -> None:
     if not vid:
         return
     # Fill from the left and stop at the first part that isn't a number, so ".0." or "1.x.3" never sets
-    # a minor or patch without the parts before it. isdecimal, not isdigit: int() rejects "²".
+    # a minor or patch without the parts before it. \d (not isdigit) because int() rejects "²"; at most
+    # 9 digits, so an absurd VERSION_ID stops there instead of int() raising.
     parts = str(vid).split(".")
     for name, part in zip(("version_major", "version_minor", "version_patch"), parts, strict=False):
-        if not part.isdecimal():
+        if not _VERSION_ID_PART_RE.fullmatch(part):
             break
         setattr(p, name, int(part))
 

@@ -35,7 +35,7 @@ HUAWEI_RE = re.compile(r"\bhuawei\b|\bvrp\b|\byunshan\b|\bversatile (?:routing|s
 
 # Product version: V200R011 plus any suffix (C10, SPC500, SPH017, SPCc00, PWE, T, B023, ...)
 _VRP_VER = r"V\d{3}R\d{3}[A-Z0-9]*"
-HUAWEI_VER_RE = re.compile(r"\b(V(\d{3})R(\d{3})([A-Z0-9]*))\b", re.IGNORECASE)
+HUAWEI_VER_RE = re.compile(r"\b(V(\d{3})R(\d{3})(?!\d)([A-Z0-9]*))\b", re.IGNORECASE)
 # Series and version together, after "(", "Software Version:" or "Version X.Y". Examples seen in real banners:
 # Version 5.170 (S5720 V200R011C10SPC500) / Software Version: USG6000V1 V500R001C20SPC300 /
 # Version 5.170 USG6500 V500R001C60SPC500 / Version 3.30 Eudemon 1000E V100R002C01SPC200 /
@@ -69,7 +69,7 @@ HUAWEI_LEADING_MODEL_RE = re.compile(
 # ...or ends with it on its own line: "HUAWEICE12804", "HUAWEI NE05E-SQ", "HUAWEI NetEngine 8000 M8"
 HUAWEI_TRAILING_MODEL_RE = re.compile(r"^HUAWEI\s*([A-Z][\w-]*(?: [\w-]+)*)$", re.IGNORECASE)
 
-_C_RE = re.compile(r"^C(\d+)", re.IGNORECASE)
+_C_RE = re.compile(r"^C(\d{1,9})(?!\d)", re.IGNORECASE)
 _SPC_RE = re.compile(r"SPC[0-9A-Z]\d{2}", re.IGNORECASE)
 _SPH_RE = re.compile(r"SPH\d+", re.IGNORECASE)
 

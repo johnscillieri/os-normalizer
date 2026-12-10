@@ -12,17 +12,19 @@ CISCO_IOS_XE_RE = re.compile(r"(ios[\s-]?xe)", re.IGNORECASE)
 CISCO_IOS_XR_RE = re.compile(r"\bios[\s-]?xrv?\b", re.IGNORECASE)
 CISCO_IOS_RE = re.compile(r"\bios\b(?![\s-]?x[er])", re.IGNORECASE)
 CISCO_NXOS_RE = re.compile(r"\bnx-?os\b|\bNexus Operating System\b", re.IGNORECASE)
+# A version number part: at most 9 digits, never part of a longer run (an absurd number gives no version).
+_N = r"(?<!\d)\d{1,9}(?!\d)"
 # "Version 12.4(25d)", "15.0(2)", "15.2(4)M7", "7.0(3)I7(5a)", "16.9.4". Parentheses match only as a
 # closed group, so the version keeps its ")" but not one that closes surrounding text, and a "."
 # must be followed by a letter or digit, so a sentence-ending "." is left out.
 CISCO_VERSION_RE = re.compile(
-    r"\bVersion\s+(\d+\.(?:[0-9a-zA-Z]+|\.(?=[0-9a-zA-Z])|\([0-9a-zA-Z.]*\))+)"
-    r"|\bnxos\.(\d+\.\d+(?:\.\d+|\(\d+\)))",
+    rf"\bVersion\s+({_N}\.(?:[a-zA-Z]|{_N}|\.(?=[0-9a-zA-Z])|\((?:[a-zA-Z.]|{_N})*\))+)"
+    rf"|\bnxos\.({_N}\.{_N}(?:\.{_N}|\({_N}\)))",
     re.IGNORECASE,
 )
 # IOS XR: "Version 6.1.4[Default]", "Version 7.3.2 LNT", "Version 5.3.3.CSCvd12345", "Version 24.3.2"
 IOS_XR_VERSION_RE = re.compile(
-    r"\bVersion\s+(\d+(?:\.\d+){1,3})((?:\[[^\]\r\n]*\]|\.CSC[a-z]{2}\d+)*)(?:\s+(LNT)\b)?",
+    rf"\bVersion\s+({_N}(?:\.{_N}){{1,3}})((?:\[[^\]\r\n]*\]|\.CSC[a-z]{{2}}\d+)*)(?:\s+(LNT)\b)?",
     re.IGNORECASE,
 )
 # Platform, only where an XR banner puts it (anything else in parentheses, e.g. HTTP headers, is ignored):
@@ -42,7 +44,7 @@ ASA_WEBVPN_RE = re.compile(r"^Set-Cookie:\s*webvpn(?:login|_portal)=", re.IGNORE
 CISCO_FTD_RE = re.compile(r"\bFirepower Threat Defense\b", re.IGNORECASE)
 # "Version 9.16(4)19", interim "Version 9.12(4.37)", AnyConnect "Version: 9.3(1)", dotted "Version 9.20.2"
 ASA_VERSION_RE = re.compile(
-    r"\bVersion:?\s+(\d+\.\d+(?:\(\d+(?:\.\d+)?\)\d*|(?:\.\d+){1,2})?)(?![\w.(])",
+    rf"\bVersion:?\s+({_N}\.{_N}(?:\({_N}(?:\.{_N})?\)\d{{0,9}}|(?:\.{_N}){{1,2}})?)(?![\w.(])",
     re.IGNORECASE,
 )
 CISCO_IMAGE_RE = re.compile(r"\b([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
@@ -99,7 +101,7 @@ def parse_cisco(text: str, p: OSData) -> OSData:  # noqa: C901, PLR0912 - one br
 
     # If NX-OS and only got version via filename, parse nxos.A.B.C.bin
     if not p.version_major and p.build_id:
-        m = re.search(r"nxos\.(\d+)\.(\d+)\.(\d+)", p.build_id, re.IGNORECASE)
+        m = re.search(r"nxos\.(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?!\d)", p.build_id, re.IGNORECASE)
         if m:
             p.version_major = int(m.group(1))
             p.version_minor = int(m.group(2))

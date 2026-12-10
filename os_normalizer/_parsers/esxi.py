@@ -40,21 +40,21 @@ if TYPE_CHECKING:
 # and ESXi 9's "VMware ESXi 9.1.0.0200.25557999" (version, patch level, build).
 ESXI_PRODUCT_RE = re.compile(
     r"VMware\s+(ESXi|ESX\s+Server\s+3i|ESX)\s+(\d+\.\d+(?:\.\d+)?)"
-    r"(?:\.(\d{1,4})\.(\d{6,})\b|\.\d+)?"
-    r"(?:\s+(?:build|Build)\s*[-#]?(\d+))?",
+    r"(?:\.(\d{1,4})\.(\d{6,9})\b|\.\d+)?"
+    r"(?:\s+(?:build|Build)\s*[-#]?(\d{1,9})(?!\d))?",
     re.IGNORECASE,
 )
 # uname -a: "VMkernel host 7.0.3 #1 SMP Release build-20036589 ..." ("#1" is not the build). The
 # "VMkernel host" prefix is optional: some tools print the output without it.
 VMKERNEL_RE = re.compile(
-    r"(?:VMkernel\s+\S+\s+)?(\d+\.\d+\.\d+)\s+#(\d+)\s+SMP\b(?:\s+Release\s+build-(\d+))?",
+    r"(?:VMkernel\s+\S+\s+)?(\d+\.\d+\.\d+)\s+#(\d{1,9})\s+SMP\b(?:\s+Release\s+build-(\d{1,9})(?!\d))?",
     re.IGNORECASE,
 )
 # key: value lines (esxcli, PowerCLI "Build : x", Shodan's summary) and SOAP AboutInfo elements.
 _FIELD = r"(?:^[ \t]*{name}[ \t]*[:=][ \t]*|<{name}>)"
 VERSION_LINE_RE = re.compile(_FIELD.format(name="Version") + r"(\d+(?:\.\d+){1,3})", re.IGNORECASE | re.MULTILINE)
 BUILD_LINE_RE = re.compile(
-    _FIELD.format(name="Build") + r"(?:Releasebuild-|build-)?(\d+)", re.IGNORECASE | re.MULTILINE
+    _FIELD.format(name="Build") + r"(?:Releasebuild-|build-)?(\d{1,9})(?!\d)", re.IGNORECASE | re.MULTILINE
 )
 UPDATE_LINE_RE = re.compile(_FIELD.format(name="Update") + r"(\d+)\s*$", re.IGNORECASE | re.MULTILINE)
 PATCH_LINE_RE = re.compile(_FIELD.format(name="Patch") + r"(\d+)\s*$", re.IGNORECASE | re.MULTILINE)

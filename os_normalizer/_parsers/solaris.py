@@ -17,11 +17,11 @@ if TYPE_CHECKING:
 SUNOS_5 = 5
 
 SUNOS_UNAME_RE = re.compile(
-    r"SunOS\s+\S+\s+(\d+(?:\.\d+)+)(?:\s+(\d+(?:\.\d+){1,4}))?",
+    r"SunOS\s+\S+\s+(\d{1,9}(?:\.\d{1,9})+)(?!\d)(?:\s+(\d{1,9}(?:\.\d{1,9}){1,4})(?!\d))?",
     re.IGNORECASE,
 )
 SOLARIS_RELEASE_RE = re.compile(
-    r"(?:Oracle\s+)?Solaris\s+(\d+(?:\.\d+){0,4})",
+    r"(?:Oracle\s+)?Solaris\s+(\d{1,9}(?:\.\d{1,9}){0,4})(?!\d)",
     re.IGNORECASE,
 )
 GENERIC_BUILD_RE = re.compile(r"\bGeneric_(\S+)", re.IGNORECASE)
