@@ -24,10 +24,14 @@ Nothing is fetched from the network.
 
 from __future__ import annotations
 
+import copy
 import os
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+
+from os_normalizer._schema import validate_layer
 
 ENV_VAR = "OS_NORMALIZER_DATA"
 
@@ -41,25 +45,31 @@ def _datastore():  # noqa: ANN202
     return datastore
 
 
-def _read(source: str | os.PathLike[str] | dict[str, Any]) -> dict[str, Any]:
-    if isinstance(source, dict):
-        layer = source
+def _read(source: str | os.PathLike[str] | Mapping[str, Any]) -> dict[str, Any]:
+    """Return a validated layer the caller can't change afterwards (a dict is deep-copied)."""
+    if isinstance(source, Mapping):
+        layer = copy.deepcopy(dict(source))
+        name = "override"
     else:
         with Path(source).open("rb") as fh:
             layer = tomllib.load(fh)
-    unknown = set(layer) - set(_datastore().DATA_FILES)
-    if unknown:
-        msg = f"unknown data file(s) in override: {sorted(unknown)}; expected {list(_datastore().DATA_FILES)}"
-        raise ValueError(msg)
+        name = f"override {os.fspath(source)}"
+    validate_layer(layer, name)
     return layer
 
 
-def load_overrides(source: str | os.PathLike[str] | dict[str, Any]) -> None:
+def load_overrides(source: str | os.PathLike[str] | Mapping[str, Any]) -> None:
     """Apply an override layer (a TOML file path or an equivalent dict) on top of current data.
 
-    Later layers win. Takes effect for the next parse.
+    Later layers win. Takes effect for the next parse. The layer is checked against the data
+    schema, alone and merged with the data and earlier layers, before it is added: a misspelled
+    table or field, a row without its key, a value of the wrong type or an incomplete new row
+    raises ValueError naming the file, table, row and field, and leaves the current data as it
+    was. A dict is copied, so changing it afterwards has no effect.
     """
-    _LAYERS.append(_read(source))
+    layer = _read(source)
+    _datastore().check_layers([*active_layers(), layer])
+    _LAYERS.append(layer)
     _datastore().reset()
 
 

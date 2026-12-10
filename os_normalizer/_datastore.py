@@ -17,6 +17,8 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
+from os_normalizer._schema import ROW_KEYS, validate_data
+
 DATA_FILES = ("windows", "apple", "linux", "huawei", "vmware", "bsd")
 
 
@@ -33,10 +35,23 @@ def raw(name: str) -> dict[str, Any]:
 
 @cache
 def _raw(name: str) -> dict[str, Any]:
+    return merged(name, _layers())
+
+
+def merged(name: str, layers: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return the packaged data file with ``layers`` merged over it, checked against the schema.
+
+    Raises ValueError when the result is invalid, e.g. a new row an override added is incomplete.
+    """
     data = packaged(name)
-    for layer in _layers():
+    for layer in layers:
         if name in layer:
             data = merge(data, layer[name])
+    try:
+        validate_data(name, data)
+    except ValueError as exc:
+        msg = f"release data with override layers applied: {exc}" if layers else str(exc)
+        raise ValueError(msg) from None
     return data
 
 
@@ -48,16 +63,7 @@ def _layers() -> list[dict[str, Any]]:
 
 
 # Keys that identify a row in each list, so an override replaces the matching row instead of duplicating it.
-_ROW_KEYS = {
-    "client_builds": "start",
-    "server_builds": "start",
-    "products": "name",
-    "macos": "darwin",
-    "distros": "id",
-    "series": "prefix",
-    "esxi_builds": "build",
-    "derivatives": "id",
-}
+_ROW_KEYS = ROW_KEYS
 
 
 def merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -108,7 +114,11 @@ class BsdDerivative:
 
 def _bsd_derivative(row: dict[str, Any]) -> BsdDerivative:
     def compile_all(key: str) -> tuple[re.Pattern[str], ...]:
-        return tuple(re.compile(pattern, re.IGNORECASE) for pattern in row.get(key, []))
+        try:
+            return tuple(re.compile(pattern, re.IGNORECASE) for pattern in row.get(key, []))
+        except re.error as exc:
+            msg = f"bsd.derivatives (id={row.get('id')!r}).{key}: invalid regular expression: {exc}"
+            raise ValueError(msg) from None
 
     return BsdDerivative(row, compile_all("match"), compile_all("inferred"), compile_all("exclude"))
 
@@ -165,12 +175,22 @@ def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
 @cache
 def tables() -> Tables:
     """Return the derived lookup tables (cached until :func:`reset`)."""
-    win = raw("windows")
-    apple = raw("apple")
-    linux = raw("linux")
-    huawei = raw("huawei")
-    vmware = raw("vmware")
-    bsd = raw("bsd")
+    return build_tables({name: raw(name) for name in DATA_FILES})
+
+
+def check_layers(layers: list[dict[str, Any]]) -> None:
+    """Raise ValueError unless ``layers`` merge into valid data files that the tables can be built from."""
+    build_tables({name: merged(name, layers) for name in DATA_FILES})
+
+
+def build_tables(data: dict[str, dict[str, Any]]) -> Tables:
+    """Build the lookup tables from validated data files (``{file name: data}``)."""
+    win = data["windows"]
+    apple = data["apple"]
+    linux = data["linux"]
+    huawei = data["huawei"]
+    vmware = data["vmware"]
+    bsd = data["bsd"]
 
     client = _builds(win.get("client_builds", []))
     products = win.get("products", [])

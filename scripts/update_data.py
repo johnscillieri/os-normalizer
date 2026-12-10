@@ -36,6 +36,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))  # run as a script from a checkout: use this checkout's package
+
+from os_normalizer._schema import validate_data  # noqa: E402 - needs the path above
+
 DATA_DIR = ROOT / "os_normalizer" / "data"
 
 SOURCES = {
@@ -356,8 +360,9 @@ def update(data_dir: Path, cache: Path | None, today: str) -> tuple[dict[str, st
     out["vmware.toml"], vmware_summary = update_vmware(data_dir, cache, today)
     summary += vmware_summary
 
-    for new_text in out.values():
-        tomllib.loads(new_text)  # never write a file that doesn't parse
+    for file_name, new_text in out.items():
+        # Never write a file that doesn't parse or doesn't match the data schema the package checks.
+        validate_data(file_name.removesuffix(".toml"), tomllib.loads(new_text))
     return out, summary
 
 

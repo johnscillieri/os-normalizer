@@ -396,9 +396,47 @@ clear_overrides()
 ```
 
 Or set `OS_NORMALIZER_DATA=/path/to/my-os-data.toml` (several files separated by `:` on
-macOS/Linux, `;` on Windows). Rows merge by key (`start` for builds, `name` for products,
-`darwin` for macOS, `id` for distros and BSD derivatives). The library never fetches data from the
-network.
+macOS/Linux, `;` on Windows). The library never fetches data from the network.
+
+### Override format
+
+An override uses the tables and fields of the packaged files. Rows in these tables merge by a key:
+a row whose key matches an existing row changes only the fields it gives, and a row with a new key
+is added and must then have every required field.
+
+| Table | Key | Required in a new row | Optional |
+|---|---|---|---|
+| `windows.client_builds`, `windows.server_builds` | `start` | `product` | `end`, `channel` |
+| `windows.products` | `name` | | `aliases`, `nt`, `cpe`, `build`, `kernel` |
+| `apple.macos` | `darwin` | `version`, `codename` | `aliases` |
+| `linux.distros` | `id` | | `name`, `aliases`, `codenames`, `vendor`, `cpe_vendor`, `cpe_product` (needs `cpe_vendor`), `cpe_strategy`, `ids`, `min_major` |
+| `huawei.series` | `prefix` | `cpe` | |
+| `vmware.esxi_builds` | `build` | `version`, `name` | `release`, `level`, `date`, `bulletin` |
+| `bsd.derivatives` | `id` | `name`, `vendor`, `kernel`, `match`, `cpe_vendor`, `cpe_product` | `inferred`, `exclude`, `cpe_part`, `cpe_minor_width`, `cpe_legacy`, `version_from_base` |
+
+`windows.ltsc` and `linux.kernel_tags` have no key: an override replaces the whole list, so give
+every row in full. `windows.nt_client`/`nt_server` (`"10.0" = "Windows 10"`),
+`windows.windows11_min_build`, `huawei.firmware` and `linux.distros.codenames` are replaced or
+merged as plain values. The types are those of the packaged files: build numbers, `darwin`,
+`year` and `min_major` are integers, lists hold strings.
+
+Every layer is checked before it is used. A misspelled file, table or field, a row without its
+key, a value of the wrong type or an incomplete new row raises `ValueError` naming the file,
+table, row and field:
+
+```text
+>>> load_overrides({"windows": {"client_buildz": [{"start": 26300}]}})
+ValueError: override: windows: unknown table(s) windows.client_buildz; expected some of [...]
+>>> load_overrides({"windows": {"client_builds": [{"start": 26300}]}})
+ValueError: release data with override layers applied: windows.client_builds[34] (start=26300):
+missing required field(s) ['product'] (a new row must be complete)
+```
+
+`load_overrides` checks the layer on its own and merged with the data and the earlier layers, so
+a rejected layer leaves the data exactly as it was. A dict is copied when it is loaded, so
+changing it afterwards has no effect. An invalid `OS_NORMALIZER_DATA` file makes every
+`normalize_os` call (and `load_overrides`) raise the same `ValueError` until the file is fixed or
+the variable unset.
 
 ## Public API
 
