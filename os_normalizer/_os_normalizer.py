@@ -300,115 +300,175 @@ def _merge_inferred(r: OSData, a: OSData, b: OSData) -> dict[str, str]:
     return kept
 
 
-def _prefer_longer_kernel(
-    r: OSData, base: OSData, other: OSData, conflicts: dict[str, list], alts: dict[str, object]
-) -> None:
-    """Take the other input's kernel_version when it is longer (more specific) than the base's.
+# Field groups for merge_os (issue #80). An input donates identity and host fields only when it describes
+# the same OS as the base, and version-bound fields only when its version also agrees.
+_IDENTITY_FIELDS = ("family", "vendor", "product", "distro", "kernel_name")
+_HOST_FIELDS = ("edition", "arch", "hw_model")
+_VERSION_BOUND_FIELDS = ("codename", "channel", "pretty_name", "kernel_version", "build_id")
+_VERSION_PARTS = ("version_major", "version_minor", "version_patch")
+# Families where a distribution or derivative (distro set) refines the base OS (distro unset).
+_DISTRO_FAMILIES = (OSFamily.LINUX, OSFamily.BSD)
 
-    The conflict is then recorded the other way round, so ``conflicts`` stays ``[kept, other]`` and
-    ``alt`` the value not kept (issue #103).
+
+def _has_identity(p: OSData) -> bool:
+    return p.family is not None or p.product is not None
+
+
+def _same_os(x: OSData, y: OSData) -> bool:
+    """Return True when x and y can describe the same OS, so one may fill in the other's details.
+
+    Different families never are. Within a family, different products are only when one is generic
+    (precision "family", e.g. plain "Linux") or one is a distribution/derivative of the other's base
+    OS (Linux + Ubuntu, FreeBSD + pfSense).
     """
-    if base.kernel_version and other.kernel_version and len(other.kernel_version) > len(base.kernel_version):
-        r.kernel_version = other.kernel_version
-        conflicts["kernel_version"] = [other.kernel_version, base.kernel_version]
-        alts["kernel_version"] = base.kernel_version
+    if not _has_identity(x) or not _has_identity(y):
+        return True
+    if x.family is not None and y.family is not None and x.family != y.family:
+        return False
+    if x.product is None or y.product is None or x.product == y.product:
+        return True
+    if PrecisionLevel.FAMILY in (_ensure_precision_enum(x.precision), _ensure_precision_enum(y.precision)):
+        return True
+    family = x.family or y.family
+    return family in _DISTRO_FAMILIES and (x.distro is None) != (y.distro is None)
 
 
-def merge_os(a: OSData, b: OSData) -> OSData:  # noqa: C901 - one fill/conflict step per field group
-    """Merge two OSData objects into a new one.
+def _same_version(x: OSData, y: OSData) -> bool:
+    """Return True when every version part both give agrees (a missing part agrees with anything).
 
-    The input with higher (precision, confidence) is the base; missing details are
-    filled from the other. Conflicts are recorded under evidence['conflicts'] and
-    evidence['alt'].
+    Builds agree when one contains the other: parsers write the same build differently
+    ("+build.1600" from an image name, "7.2.7+build.1600" from a banner).
     """
-    base, other = (a, b) if _score(a) >= _score(b) else (b, a)
-    r = replace(base)
+    for name in _VERSION_PARTS:
+        xv, yv = getattr(x, name), getattr(y, name)
+        if xv is not None and yv is not None and xv != yv:
+            return False
+    xb, yb = (str(p.version_build).lower() if p.version_build else None for p in (x, y))
+    return xb is None or yb is None or xb in yb or yb in xb
 
-    # Ensure evidence containers exist
-    r.evidence = dict(r.evidence or {})
-    conflicts = dict(r.evidence.get("conflicts", {}))
-    alts = dict(r.evidence.get("alt", {}))
 
-    def fill(field: str) -> None:
-        av = getattr(r, field)
-        bv = getattr(other, field)
-        if av is None and bv is not None:
-            setattr(r, field, bv)
-        elif bv is not None and av is not None and av != bv:
-            # Conflict: keep current, store alternative
-            alts[field] = bv
+def _merge_evidence(base: OSData, other: OSData | None) -> dict[str, Any]:
+    """Independent copy of the base's evidence, with the other input's diagnostic keys it lacks.
+
+    The base wins a diagnostic key both have. ``conflicts`` and ``alt`` from earlier merges are kept
+    from both (the base's entry wins a field both name); ``inferred`` is recomputed by the caller.
+    """
+    out = copy.deepcopy(dict(base.evidence or {}))
+    if other is None or not other.evidence:
+        return out
+    theirs = copy.deepcopy(dict(other.evidence))
+    for key in ("conflicts", "alt"):
+        prior = {**(theirs.pop(key, None) or {}), **(out.get(key) or {})}
+        if prior:
+            out[key] = prior
+    theirs.pop("inferred", None)
+    for key, value in theirs.items():
+        out.setdefault(key, value)
+    return out
+
+
+def _fill_fields(
+    r: OSData, other: OSData, *, same_os: bool, same_version: bool
+) -> tuple[dict[str, list], dict[str, object], set[str]]:
+    """Fill r's missing fields from ``other`` where allowed; return (conflicts, alts, filled fields)."""
+    conflicts: dict[str, list] = {}
+    alts: dict[str, object] = {}
+    filled: set[str] = set()
+    groups = (
+        ((*_IDENTITY_FIELDS, *_HOST_FIELDS), same_os, True),
+        (_VERSION_BOUND_FIELDS, same_version, True),
+        (("version_build", *_VERSION_PARTS), same_version, False),
+    )
+    for names, allowed, alt in groups:
+        for field in names:
+            av, bv = getattr(r, field), getattr(other, field)
+            if bv is None or av == bv:
+                continue
+            if av is None:
+                if allowed:
+                    setattr(r, field, bv)
+                    filled.add(field)
+                continue
             conflicts[field] = [av, bv]
+            if alt:
+                alts[field] = bv
+    return conflicts, alts, filled
 
-    # Identity & descriptive fields
-    for f in (
-        "family",
-        "vendor",
-        "product",
-        "edition",
-        "codename",
-        "channel",
-        "distro",
-        "pretty_name",
-        "kernel_name",
-        "kernel_version",
-        "arch",
-        "hw_model",
-        "build_id",
-    ):
-        fill(f)
 
-    _prefer_longer_kernel(r, base, other, conflicts, alts)
+def _prefer_longer_kernel(  # noqa: PLR0913 - the merge state it updates
+    r: OSData, base: OSData, other: OSData, conflicts: dict[str, list], alts: dict[str, object], filled: set[str]
+) -> None:
+    """Take the other input's kernel_version when it is longer (more specific), e.g. 5.15 -> 5.15.0-122-generic.
 
-    # like_distros union
-    if other.like_distros:
-        r.like_distros = _union_unique([*(r.like_distros or []), *other.like_distros])
+    The conflict is then recorded the other way round, so it stays ``[kept, other]`` (issue #103).
+    """
+    bk, ok = base.kernel_version, other.kernel_version
+    if bk and ok and len(ok) > len(bk):
+        r.kernel_version = ok
+        conflicts["kernel_version"] = [ok, bk]
+        alts["kernel_version"] = bk
+        filled.add("kernel_version")
 
-    # Version components: fill missing; record conflicts if both present and differ
-    def choose_versions(x: OSData, y: OSData) -> tuple[str | None, int | None, int | None, int | None]:
-        build = x.version_build or y.version_build
-        maj = x.version_major if x.version_major is not None else y.version_major
-        minr = x.version_minor if x.version_minor is not None else y.version_minor
-        pat = x.version_patch if x.version_patch is not None else y.version_patch
-        for name, xa, ya in (
-            ("version_build", x.version_build, y.version_build),
-            ("version_major", x.version_major, y.version_major),
-            ("version_minor", x.version_minor, y.version_minor),
-            ("version_patch", x.version_patch, y.version_patch),
-        ):
-            if xa is not None and ya is not None and xa != ya:
-                conflicts[name] = [xa, ya]
-        return build, maj, minr, pat
 
-    vb, vmaj, vmin, vpat = choose_versions(base, other)
-    r.version_build, r.version_major, r.version_minor, r.version_patch = vb, vmaj, vmin, vpat
+def _merge_precision(r: OSData, base: OSData, other: OSData, filled: set[str]) -> None:
+    """Set r's precision, confidence and evidence["inferred"] after merging ``other`` into ``base``.
 
-    # Merge evidence (shallow)
-    if other.evidence:
-        r.evidence.update(other.evidence)
-
-    # Precision & confidence: recompute based on version parts
-    new_prec = precision_from_parts(r.version_major, r.version_minor, r.version_patch, r.version_build)
-    if new_prec == PrecisionLevel.PRODUCT and not r.product:
-        new_prec = PrecisionLevel.FAMILY if r.family else PrecisionLevel.UNKNOWN
-    r.precision = new_prec
-    r.confidence = max(a.confidence, b.confidence)
-    update_confidence(r, r.precision)
-
-    # Inference survives the merge unless the other input confirmed the value (issue #73)
-    inferred = _merge_inferred(r, a, b)
+    The base has the higher precision, so it keeps its precision and confidence unless the other
+    input contributed: an input that adds nothing (no identity, another OS, or nothing new) can't
+    raise either. A filled version part can raise the precision. Inference survives unless the other
+    input confirmed the value (issue #73); confirming it lifts the inference cap.
+    """
+    base_prec = _ensure_precision_enum(base.precision)
+    r.precision, r.confidence = base_prec, base.confidence
+    if filled:
+        r.confidence = max(base.confidence, other.confidence)
+    if filled & {"version_build", *_VERSION_PARTS}:
+        parts_prec = precision_from_parts(r.version_major, r.version_minor, r.version_patch, r.version_build)
+        if PRECISION_ORDER[parts_prec] > PRECISION_ORDER[base_prec]:
+            r.precision = parts_prec
+    inferred = _merge_inferred(r, base, other)
+    changed = filled or len(inferred) < len(_inferred(base)) or r.precision != base_prec
+    if changed and r.precision != PrecisionLevel.UNKNOWN:
+        update_confidence(r, r.precision)
     if inferred:
         r.evidence["inferred"] = inferred
         r.confidence = min(r.confidence, INFERRED_CONFIDENCE_CAP)
     else:
         r.evidence.pop("inferred", None)
 
-    # Attach conflicts/alternates
-    if conflicts:
-        r.evidence["conflicts"] = conflicts
-    if alts:
-        r.evidence["alt"] = alts
 
-    # Refresh CPE key
+def merge_os(a: OSData, b: OSData) -> OSData:
+    """Merge two OSData objects into a new one.
+
+    The input with higher (precision, confidence) is the base, the first one on a tie. The other
+    fills in what the base lacks, but only when both can describe the same OS (see _same_os), and
+    version parts and the fields tied to them (codename, channel, pretty_name, kernel_version,
+    build_id) only when their versions also agree. Every field both give differently is recorded
+    under evidence["conflicts"] as [kept, other], identity and descriptive fields also under
+    evidence["alt"]. Neither input is changed, and the result shares no lists or dicts with them.
+    """
+    base, other = (a, b) if _score(a) >= _score(b) else (b, a)
+    same_os = _same_os(base, other)
+    same_version = same_os and _same_version(base, other)
+    r = replace(base, like_distros=list(base.like_distros or []))
+    r.evidence = _merge_evidence(base, other if same_os else None)
+    conflicts, alts, filled = _fill_fields(r, other, same_os=same_os, same_version=same_version)
+    if same_version:
+        _prefer_longer_kernel(r, base, other, conflicts, alts, filled)
+    if same_os and other.like_distros:
+        union = _union_unique([*r.like_distros, *other.like_distros])
+        if union != r.like_distros:
+            r.like_distros = union
+            filled.add("like_distros")
+
+    _merge_precision(r, base, other if same_os else OSData(), filled)
+
+    # This merge's conflicts replace earlier entries for the same field.
+    if conflicts:
+        r.evidence["conflicts"] = {**r.evidence.get("conflicts", {}), **conflicts}
+    if alts:
+        r.evidence["alt"] = {**r.evidence.get("alt", {}), **alts}
+
     try:
         r.os_key = build_cpe23(r)
     except Exception:  # noqa: BLE001 - never fail a merge over the CPE key; leave it unset
