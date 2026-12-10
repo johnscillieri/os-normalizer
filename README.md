@@ -159,18 +159,39 @@ each and combine them:
 - `choose_best_fact(candidates)` returns the candidate with the highest `precision`, breaking ties
   by `confidence`, then by list order (the earlier one wins). It raises `ValueError` for an empty
   list. Nothing is merged.
-- `merge_os(a, b)` returns a new `OSData` and leaves both inputs unchanged:
-  - The input that ranks higher (as in `choose_best_fact`; `a` on a tie) is the base. Each of its
-    fields that is `None` is filled from the other.
-  - When both have a different value, the base's value is kept. `evidence["conflicts"][field]`
-    records `[kept, other]`, and for descriptive fields (not the `version_*` fields)
-    `evidence["alt"][field]` records the other value (see [Evidence](#evidence)).
-  - Exceptions: the longer `kernel_version` wins (`5.15.0-122-generic` over `5.15.0`), and
-    `like_distros` is the union of both lists, in order, without duplicates.
-  - The other evidence keys are combined key by key. When both inputs have the same key, the other
-    input's value currently replaces the base's ([#80](https://github.com/johnscillieri/os-normalizer/issues/80) will pin this down).
-  - `precision` is recomputed from the merged version fields, `confidence` is the higher of the two
-    (raised to the floor for the new precision, see below), and `os_key` is rebuilt.
+- `merge_os(a, b)` returns a new `OSData`. It leaves both inputs unchanged, and the result shares no
+  lists or dicts with them, so changing the result (its `like_distros` or nested `evidence`) never
+  changes an input.
+  - The input that ranks higher (as in `choose_best_fact`: precision, then confidence, then `a` on
+    an exact tie) is the base. The other input fills in only what the base lacks, and only when it
+    is compatible:
+    - **Same OS.** The two inputs have the same `family` (or one has none), and the same `product`,
+      or one is generic (precision `family`, such as plain `Linux`), or one is a distribution or
+      derivative of the other's base OS (a Linux or BSD result with `distro` set merged with one
+      without: `Linux` + `Ubuntu`, `FreeBSD` + `pfSense`). An input with no family and no product
+      is compatible with anything. A different OS (Windows and Ubuntu, Ubuntu and Debian, IOS and
+      IOS XE) fills in nothing.
+    - **Same version.** The version-bound fields (`version_*`, `codename`, `channel`, `pretty_name`,
+      `kernel_version`, `build_id`) are filled in only when the inputs are the same OS and every
+      version part both give is equal (one build string containing the other counts as equal).
+      The other identity and host fields (`vendor`, `distro`, `kernel_name`, `edition`, `arch`,
+      `hw_model`, `like_distros`) need the same OS only.
+  - When both have a different value, the base's value is kept, compatible or not.
+    `evidence["conflicts"][field]` records `[kept, other]`, and for descriptive fields (not the
+    `version_*` fields) `evidence["alt"][field]` records the other value (see [Evidence](#evidence)).
+  - Exceptions: for the same OS and version, the longer `kernel_version` wins
+    (`5.15.0-122-generic` over `5.15.0`), and for the same OS `like_distros` is the union of both
+    lists, in order, without duplicates.
+  - Evidence: the base's diagnostic keys (`hit`, `matched_versions`, ...) win when both inputs have
+    one, and the other input's keys are added only when it is the same OS. `conflicts` and `alt`
+    entries from earlier merges are kept from both inputs (the base's wins for a field both name),
+    and a conflict found by this merge replaces an earlier entry for the same field.
+  - `precision` and `confidence` stay the base's unless the other input filled something in. Then
+    `confidence` is the higher of the two, a filled version part can raise `precision`, and the
+    confidence floor for the precision applies (see below). An input that adds nothing (no
+    identity, another OS, or nothing new) never raises either, so `update_os(result)` with no new
+    input returns an equal result. Inference is handled as described under
+    [Precision and confidence](#precision-and-confidence). `os_key` is rebuilt from the merged result.
 - `update_os(existing, text=None, data=None, *, inplace=False)` runs `normalize_os(text, data)` and
   merges the result into `existing` with `merge_os`. By default it returns a new object; with
   `inplace=True` it copies the merged fields onto `existing` and returns it.
@@ -305,7 +326,8 @@ major release. Each one is present only when it has an entry.
   result with `inferred` has `confidence` capped at 0.65.
 - `conflicts`: the keys are the `OSData` fields both inputs set to different values, the
   `version_*` fields included. Each value is a two-item list: the value `merge_os` kept, then the
-  value it set aside. Entries the base input already had from an earlier merge are kept.
+  value it set aside. Entries from earlier merges are kept, and a new conflict for the same field
+  replaces the earlier one.
 - `alt`: the same keys as `conflicts`, except the `version_*` fields. Each value is the one set
   aside (the second item of the `conflicts` entry).
 - The values in `conflicts` and `alt` have the field's own type: `str`, `int`, or `OSFamily` for
