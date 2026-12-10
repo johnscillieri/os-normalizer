@@ -9,7 +9,7 @@ from os_normalizer._models import OSData
 # Telnet banner: "DD-WRT v3.0-r44715 std (c) 2020 NewMedia-NET GmbH\r\nRelease: 11/03/20\r\nBoard: Netgear R7000".
 DDWRT_RE = re.compile(r"\bDD-WRT\b", re.IGNORECASE)
 DDWRT_VER_RE = re.compile(r"\bDD-WRT\s+v(\d{1,9})\.(\d{1,9})-r(\d+)", re.IGNORECASE)
-DDWRT_BOARD_RE = re.compile(r"^\s*Board:\s*(\S[^\r\n]*?)\s*$", re.IGNORECASE | re.MULTILINE)
+DDWRT_BOARD_RE = re.compile(r"^[^\S\n]*Board:\s*(\S[^\r\n]*?)\s*$", re.IGNORECASE | re.MULTILINE)
 
 
 def parse_ddwrt(text: str, p: OSData) -> OSData:

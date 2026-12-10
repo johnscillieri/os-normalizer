@@ -11,7 +11,7 @@ from os_normalizer._models import OSData
 
 # Regex patterns used only by the macOS parser
 DARWIN_RE = re.compile(
-    r"\bdarwin\b[^\d\n]*?(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?\b",
+    r"\bdarwin\b(?:(?!\bdarwin\b)[^\d\n])*?(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?\b",
     re.IGNORECASE,
 )
 # "macOS 14.7.2", "Mac OS X 10.6.8", "MacOSX 10.15", "OS X 10.9", "macOS-14.1-arm64" (the spellings

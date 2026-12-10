@@ -200,11 +200,6 @@ TIME_LIMIT_S = 2.0
 LONG = 200_000
 
 
-def _quadratic(text: str) -> object:
-    """Mark a known-slow input (issue #176) without running it: each takes seconds to minutes today."""
-    return pytest.param(text, marks=pytest.mark.xfail(run=False, reason="#176: quadratic-time regex"))
-
-
 ADVERSARIAL = [
     "a" * LONG,
     "(" * LONG,
@@ -227,18 +222,27 @@ ADVERSARIAL = [
     "android " + "1." * (LONG // 2),
     "junos " + "1" * LONG,
     "FreeBSD " + "1.0-RELEASE-p" * (LONG // 13),
-    _quadratic("Linux " * (LONG // 6)),
-    _quadratic("linux uname " * (LONG // 12)),
-    _quadratic("Cisco IOS Software, Version " + "1." * (LONG // 2)),
-    _quadratic("DD-WRT\n" + "\n" * LONG + "x"),
-    _quadratic("NETGEAR" + "\n" * LONG + "x"),
-    _quadratic("pfSense " + "_" * LONG),
-    _quadratic("pfSense" + "\n" * LONG + "x"),
-    _quadratic("FreeBSD " + "1." * (LONG // 2)),
-    _quadratic("Huawei " + "vrp " * (LONG // 4)),
-    _quadratic("VMkernel " + "1" * LONG),
-    _quadratic("macOS darwin " * (LONG // 13)),
-    _quadratic("Windows 10" + " " * LONG + "x"),
+    "Linux " * (LONG // 6),
+    "linux uname " * (LONG // 12),
+    "Cisco IOS Software, Version " + "1." * (LONG // 2),
+    "DD-WRT\n" + "\n" * LONG + "x",
+    "NETGEAR" + "\n" * LONG + "x",
+    "pfSense " + "_" * LONG,
+    "pfSense" + "\n" * LONG + "x",
+    "FreeBSD " + "1." * (LONG // 2),
+    "Huawei " + "vrp " * (LONG // 4),
+    "VMkernel " + "1" * LONG,
+    "macOS darwin " * (LONG // 13),
+    "Windows 10" + " " * LONG + "x",
+    # Found by scanning the suite's inputs repeated or padded to 8 and 16 KB (#176).
+    "FreeBSD " + "1" * LONG,
+    "Huawei " + "a1" * (LONG // 2),
+    "Huawei AC6605-26-PWR Huawei Versatile Routing Platform Software " * (LONG // 66),
+    "HUAWEI S5720-28X uptime " * (LONG // 24),
+    "Huawei NE40E V800R007SPH017 " * (LONG // 28),
+    "RouterOS " + "1" * LONG,
+    "RouterOS " + "a1" * (LONG // 2),
+    "RouterOS x" + "1" * (LONG // 2) + " " + "1" * (LONG // 2) + ".1.1",
 ]
 
 

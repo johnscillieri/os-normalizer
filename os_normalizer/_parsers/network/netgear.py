@@ -44,7 +44,7 @@ _BARE_SWITCH_RE = re.compile(r"\s*(?:GSM[0-9]{4}|(?:GS|XS)[0-9]{3})[A-Z]{0,3}(?:
 SWITCH_VER_RE = re.compile(r",\s*(\d{1,9}\.\d{1,9}\.\d{1,9}\.\d{1,9})\s*,\s*B(\d+(?:\.\d+)+)\b")
 # UPnP descriptions name the model on its own line; the Friendly Name may add a MAC suffix
 # ("Friendly Name: M4300-8X8F-746200" beside "Model Number: M4300-8X8F").
-UPNP_MODEL_NUMBER_RE = re.compile(r"^\s*Model Number:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
+UPNP_MODEL_NUMBER_RE = re.compile(r"^[^\S\n]*Model Number:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 READYNAS_RE = re.compile(r"\breadynas\b", re.IGNORECASE)
 READYNAS_VER_RE = re.compile(r"\breadynas(?:\s+os)?\s+v?(\d{1,9}\.\d{1,9}(?:\.\d{1,9})?)\b", re.IGNORECASE)
 # The ReadyNAS SNMP sysDescr is the bare "ReadyNAS OS" (#171), with no "NETGEAR". The product name is a
