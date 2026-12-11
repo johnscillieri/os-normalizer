@@ -22,7 +22,7 @@ ESXI_CASES = [
             arch="x86_64",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            channel="Update 3i",
+            release="Update 3i",
             evidence={"hit": "esxi", "release": "Update 3i", "release_name": "ESXi 7.0 Update 3i"},
             os_key="cpe:2.3:o:vmware:esxi:7.0:update_3i:*:*:*:*:x64:*",
         ),
@@ -42,7 +42,7 @@ ESXI_CASES = [
             kernel_version="8.0.1",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
-            channel="Update 1c",
+            release="Update 1c",
             evidence={"hit": "esxi", "release": "Update 1c", "release_name": "ESXi 8.0 Update 1c"},
             os_key="cpe:2.3:o:vmware:esxi:8.0:update_1c:*:*:*:*:*:*",
         ),
@@ -60,7 +60,7 @@ ESXI_CASES = [
             version_build="20842708",
             kernel_name="vmkernel",
             kernel_version="7.0.3",
-            channel="Update 3i",
+            release="Update 3i",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             # "Update: 3" alone can't tell Update 3 from 3i; the build can (data/vmware.toml).
@@ -79,7 +79,7 @@ def test_esxi_normalization(text: str, data: dict | None, expected: OSData) -> N
 
 # One real string per format. Network formats are from Shodan (2026-12-06), text only: the /sdk
 # summary is Shodan's rendering of the SOAP AboutInfo plus the host's Alternate Names list.
-# Columns: text, (major, minor, patch), build, product, channel, os_key.
+# Columns: text, (major, minor, patch), build, product, release, os_key.
 LIVE_CASES = [
     # SNMP sysDescr
     (
@@ -316,25 +316,26 @@ CLI_CASES = [
 ]
 
 
-def _check(text, version, build, product, channel, os_key):
+def _check(text, version, build, product, release, os_key):
     r = normalize_os(text)
     assert r.family == "esxi"
     assert r.vendor == "VMware"
     assert r.product == product
     assert (r.version_major, r.version_minor, r.version_patch) == (version or (None, None, None))
     assert r.version_build == build
-    assert r.channel == channel
+    assert r.release == release
+    assert r.channel is None  # the update level is a release, not a channel (#190)
     assert r.os_key == os_key
 
 
-@pytest.mark.parametrize(("text", "version", "build", "product", "channel", "os_key"), LIVE_CASES)
-def test_live_banners(text, version, build, product, channel, os_key):
-    _check(text, version, build, product, channel, os_key)
+@pytest.mark.parametrize(("text", "version", "build", "product", "release", "os_key"), LIVE_CASES)
+def test_live_banners(text, version, build, product, release, os_key):
+    _check(text, version, build, product, release, os_key)
 
 
-@pytest.mark.parametrize(("text", "version", "build", "product", "channel", "os_key"), CLI_CASES)
-def test_command_output(text, version, build, product, channel, os_key):
-    _check(text, version, build, product, channel, os_key)
+@pytest.mark.parametrize(("text", "version", "build", "product", "release", "os_key"), CLI_CASES)
+def test_command_output(text, version, build, product, release, os_key):
+    _check(text, version, build, product, release, os_key)
 
 
 def test_release_level_evidence():
@@ -342,7 +343,7 @@ def test_release_level_evidence():
     assert r.evidence["release"] == "Update 3e"
     assert r.evidence["bulletin"] == "ESXi600-201803001"
     assert r.evidence["api_version"] == "6.0"
-    # a build with no lettered release name gives a channel and bulletin, but no exact release
+    # a build with no lettered release name gives a release level and bulletin, but no exact release
     r = normalize_os(CLI_CASES[0][0])
     assert "release" not in r.evidence
     assert r.evidence["bulletin"] == "ESXi670-202102001"
@@ -350,7 +351,7 @@ def test_release_level_evidence():
 
 
 # Build-only banners (issue #56): the build is looked up in data/vmware.toml.
-# Columns: text, channel, os_key, evidence subset.
+# Columns: text, release, os_key, evidence subset.
 BUILD_LOOKUP_CASES = [
     # the issue's examples: SNMP sysDescr, 7.0 and 6.0 (5.x/6.x use the patch bulletin)
     (
@@ -421,10 +422,10 @@ BUILD_LOOKUP_CASES = [
 ]
 
 
-@pytest.mark.parametrize(("text", "channel", "os_key", "evidence"), BUILD_LOOKUP_CASES)
-def test_build_lookup(text, channel, os_key, evidence):
+@pytest.mark.parametrize(("text", "release", "os_key", "evidence"), BUILD_LOOKUP_CASES)
+def test_build_lookup(text, release, os_key, evidence):
     r = normalize_os(text)
-    assert r.channel == channel
+    assert r.release == release
     assert r.os_key == os_key
     assert evidence.items() <= r.evidence.items()
     if not evidence:
@@ -432,7 +433,7 @@ def test_build_lookup(text, channel, os_key, evidence):
 
 
 @pytest.mark.parametrize(
-    ("text", "channel", "os_key", "release"),
+    ("text", "level", "os_key", "exact"),
     [
         # a lettered vmware -vl line is an exact release, even for a build the table doesn't know
         (
@@ -447,13 +448,13 @@ def test_build_lookup(text, channel, os_key, evidence):
         ("VMware ESXi 8.0.0 build-99999999\nVMware ESXi 8.0 GA", "GA", None, None),
     ],
 )
-def test_vmware_vl_release_line(text, channel, os_key, release):
+def test_vmware_vl_release_line(text, level, os_key, exact):
     r = normalize_os(text)
-    assert r.channel == channel
-    assert r.evidence.get("release") == release
+    assert r.release == level
+    assert r.evidence.get("release") == exact
     if os_key:
         assert r.os_key == os_key
-    elif release is None:
+    elif exact is None:
         assert r.os_key.split(":")[6] == "*"
 
 
@@ -470,3 +471,42 @@ def test_build_table_rows_are_well_formed():
 
 def test_vmnix_os_type_is_not_an_arch():
     assert normalize_os(LIVE_CASES[9][0]).arch is None
+
+
+@pytest.mark.parametrize(
+    ("text", "build", "release", "os_key"),
+    [
+        # The update level written in words between the version and the build (#194): the build was
+        # dropped, and with it the build lookup and the CPE update field.
+        (
+            "VMware ESXi 8.0 Update 2 build-22380479",
+            "22380479",
+            "Update 2",
+            "cpe:2.3:o:vmware:esxi:8.0:update_2:*:*:*:*:*:*",
+        ),
+        (
+            "VMware ESXi 7.0 Update 3 (build-20036589)",
+            "20036589",
+            "Update 3f",
+            "cpe:2.3:o:vmware:esxi:7.0:update_3f:*:*:*:*:*:*",
+        ),
+        (
+            "VMware ESXi 8.0 GA build-20513097",
+            "20513097",
+            "GA",
+            "cpe:2.3:o:vmware:esxi:8.0:-:*:*:*:*:*:*",
+        ),
+        # The numeric form gives the same result.
+        (
+            "VMware ESXi 8.0.2 build-22380479",
+            "22380479",
+            "Update 2",
+            "cpe:2.3:o:vmware:esxi:8.0:update_2:*:*:*:*:*:*",
+        ),
+    ],
+)
+def test_update_level_before_build(text, build, release, os_key):
+    r = normalize_os(text)
+    assert r.version_build == build
+    assert r.release == release
+    assert r.os_key == os_key

@@ -10,7 +10,7 @@ Formats handled (see tests/test_esxi.py for a real sample of each):
 - ``uname -a`` (``VMkernel host 7.0.3 #1 SMP Release build-20036589 ...``);
 - older names: ``VMware ESX Server 3i`` (ESXi 3.5) and classic ``VMware ESX 4.1.0``.
 
-The release level (``Update 3c``, ``GA``, ``8.0b``) goes in ``channel``. An exact level also goes in
+The release level (``Update 3c``, ``GA``, ``8.0b``) goes in ``release``. An exact level also goes in
 ``evidence["release"]``, which feeds the CPE update field. In order of preference, it comes from:
 
 1. the ``Alternate Names`` list, which names the installed image;
@@ -19,7 +19,7 @@ The release level (``Update 3c``, ``GA``, ``8.0b``) goes in ``channel``. An exac
    also gives the 5.x/6.x patch bulletin (``evidence["bulletin"]``).
 
 ``vmware -vl`` and esxcli usually give only the update number (a 7.0 Update 3g host prints
-``Update 3``). That sets ``channel`` alone, since it can't tell Update 3 from 3g.
+``Update 3``). That sets ``release`` alone, since it can't tell Update 3 from 3g.
 """
 
 from __future__ import annotations
@@ -37,11 +37,13 @@ if TYPE_CHECKING:
     from os_normalizer._models import OSData
 
 # "VMware ESXi 7.0.3 build-20036589", "VMware ESX 4.1.0 build-348481", "VMware ESX Server 3i 3.5.0 build-207095",
-# and ESXi 9's "VMware ESXi 9.1.0.0200.25557999" (version, patch level, build).
+# ESXi 9's "VMware ESXi 9.1.0.0200.25557999" (version, patch level, build), and a release level before the
+# build: "VMware ESXi 8.0 Update 2 build-22380479", "VMware ESXi 7.0 Update 3 (build-20036589)" (#194).
 ESXI_PRODUCT_RE = re.compile(
     r"VMware\s+(ESXi|ESX\s+Server\s+3i|ESX)\s+(\d+\.\d+(?:\.\d+)?)"
     r"(?:\.(\d{1,4})\.(\d{6,9})\b|\.\d+)?"
-    r"(?:\s+(?:build|Build)\s*[-#]?(\d{1,9})(?!\d))?",
+    r"(?:\s+(?:Update\s*\d+[a-z]?|GA)\b)?"
+    r"(?:\s+\(?\s*build\s*[-#]?(\d{1,9})(?!\d))?",
     re.IGNORECASE,
 )
 # uname -a: "VMkernel host 7.0.3 #1 SMP Release build-20036589 ..." ("#1" is not the build). The
@@ -141,38 +143,38 @@ def parse_esxi(  # noqa: C901, PLR0912, PLR0915 - one step per banner field
     p.product = p.product or product
 
     # Release level: exact from Alternate Names, otherwise the update number from vmware -vl / esxcli.
-    channel: str | None = None
+    release: str | None = None
     alt = ALT_NAMES_RE.search(text)
     if alt:
         names = [line.strip() for line in alt.group(1).splitlines() if line.strip()]
-        release, bulletin = _release_from_alternate_names(names)
-        if release:
-            channel = release
-            p.evidence["release"] = release
+        exact, bulletin = _release_from_alternate_names(names)
+        if exact:
+            release = exact
+            p.evidence["release"] = exact
         if bulletin:
             p.evidence["bulletin"] = bulletin
     line_level: str | None = None
     if rel := RELEASE_LINE_RE.search(text):
         upd_num = re.match(r"(?i)update\s*(\d+)([a-z]?)", rel.group(1))
         line_level = f"Update {upd_num.group(1)}{upd_num.group(2).lower()}" if upd_num else "GA"
-        if channel is None and upd_num and upd_num.group(2):
+        if release is None and upd_num and upd_num.group(2):
             # "Update 3d" names the exact release; a bare "Update 3" or "GA" may be any patch on it.
-            channel = line_level
+            release = line_level
             p.evidence["release"] = line_level
     # The table lists ESXi builds; NVD has no update levels for classic ESX (vmware:esx:4.1:*).
     if product == "VMware ESXi" and (row := _build_row(build, version)) is not None:
         p.evidence["release_name"] = row["name"]
-        if channel is None and row.get("release"):
-            channel = row["release"]
-            p.evidence["release"] = channel
+        if release is None and row.get("release"):
+            release = row["release"]
+            p.evidence["release"] = release
         if row.get("bulletin") and "bulletin" not in p.evidence:
             p.evidence["bulletin"] = row["bulletin"]
-        channel = channel or row.get("level")
-    channel = channel or line_level
-    if channel is None and (upd := UPDATE_LINE_RE.search(text)):
-        channel = f"Update {upd.group(1)}" if upd.group(1) != "0" else "GA"
-    if channel:
-        p.channel = channel
+        release = release or row.get("level")
+    release = release or line_level
+    if release is None and (upd := UPDATE_LINE_RE.search(text)):
+        release = f"Update {upd.group(1)}" if upd.group(1) != "0" else "GA"
+    if release:
+        p.release = release
 
     if patch := PATCH_LINE_RE.search(text):
         p.evidence["patch"] = patch.group(1)

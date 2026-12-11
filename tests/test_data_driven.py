@@ -42,7 +42,7 @@ def test_every_client_build_row(row):
         assert r.version_build == str(build)
         assert "inferred" not in r.evidence
         if product in ("Windows 10", "Windows 11"):
-            assert r.kernel_version == channel
+            assert r.release == channel
             assert r.os_key.split(":")[4] == f"{product.lower().replace(' ', '_')}_{channel.lower()}"
 
 

@@ -59,7 +59,8 @@ def test_merge_windows_build_then_title() -> None:
     merged = merge_os(p1, p2)
     assert merged.product == "Windows 11"
     assert merged.channel is None
-    assert merged.kernel_version == "23H2"
+    assert merged.release == "23H2"
+    assert merged.kernel_version == "10.0.22631.2715"
     assert merged.os_key == "cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631.2715:*:*:*:*:*:x64:*"
 
 

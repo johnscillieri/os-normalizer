@@ -21,7 +21,8 @@ class OSData:
     product: str | None = None  # Windows 11, Ubuntu, macOS, IOS XE, Junos, FortiOS, VRP, YunShan OS, Firmware
     edition: str | None = None  # Pro/Enterprise; universalk9/ipbase; etc.
     codename: str | None = None  # Sequoia; Ubuntu codename; Cisco train
-    channel: str | None = None  # LTS/Beta/GA/R3-S3, Windows LTSC 2021 etc.
+    channel: str | None = None  # LTS/Beta/GA/RELEASE/long-term, Windows LTSC 2021 etc.
+    release: str | None = None  # named release within a version line: Windows 23H2, ESXi Update 3f
 
     # Versions
     version_major: int | None = None
@@ -122,8 +123,8 @@ class OSData:
         if self.edition:
             parts.append(self.edition)
 
-        # Codename and/or channel in parentheses
-        codchan = ", ".join([x for x in (self.codename, self.channel) if x])
+        # Codename, channel and release in parentheses
+        codchan = ", ".join([x for x in (self.codename, self.channel, self.release) if x])
         if codchan:
             parts.append(f"({codchan})")
 
@@ -210,14 +211,12 @@ def _json_safe(value: object) -> Any:  # noqa: ANN401 - returns whichever JSON t
 
 def _format_windows(p: OSData) -> str:
     """Format a Windows result, printing only the version parts that are known."""
-    nt_version = f"{p.version_major}.{p.version_minor}"
-    show_kernel = p.kernel_version and p.kernel_version != nt_version
     parts = [
         p.vendor,
         p.product,
         p.edition,
         p.codename,
-        f"({p.kernel_version})" if show_kernel else None,
+        f"({p.release})" if p.release else None,
         _windows_version(p),
         p.arch,
     ]

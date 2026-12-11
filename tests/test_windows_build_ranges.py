@@ -91,7 +91,7 @@ def controlled_tables(monkeypatch):
 def test_client_build_range_boundaries(build, channel):
     r = normalize_os(f"Windows build {build}")
     assert r.version_build == str(build)
-    assert r.kernel_version == channel
+    assert r.release == channel
     if channel is None:
         assert r.product == "Windows"
         assert r.os_key == f"cpe:2.3:o:microsoft:windows:{build}:*:*:*:*:*:*:*"
@@ -119,7 +119,7 @@ def test_client_build_range_boundaries(build, channel):
 def test_server_build_range_boundaries(build, product, channel):
     r = normalize_os(f"Windows Server build {build}")
     assert r.product == product
-    assert r.kernel_version == channel
+    assert r.release == channel
     assert "inferred" not in r.evidence
 
 
@@ -127,7 +127,7 @@ def test_server_build_range_boundaries(build, product, channel):
 def test_server_build_past_last_range_is_inferred():
     r = normalize_os("Windows Server build 30040")
     assert r.product == "Windows Server 2025"
-    assert r.kernel_version is None
+    assert r.release is None
     assert "newer than the newest known server build (30039)" in r.evidence["inferred"]["product"]
 
 
@@ -136,7 +136,7 @@ def test_server_build_past_last_range_is_inferred():
 def test_client_lookup_ignores_server_ranges(build):
     r = normalize_os(f"Windows build {build}")
     assert not r.product.startswith("Windows Server")
-    assert r.kernel_version is None
+    assert r.release is None
 
 
 # Real boundaries from the audit, independent of the controlled tables.
@@ -156,5 +156,5 @@ def test_client_lookup_ignores_server_ranges(build):
 def test_packaged_build_boundaries(banner, product, channel, inferred):
     r = normalize_os(banner)
     assert r.product == product
-    assert r.kernel_version == channel
+    assert r.release == channel
     assert ("inferred" in r.evidence) is inferred

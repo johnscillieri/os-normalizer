@@ -86,7 +86,7 @@ def new_client_builds(current: dict[str, Any], releases: list[dict[str, Any]]) -
         build = _build_of(rel.get("latest"))
         if not m or build is None or build <= newest:
             continue
-        found.setdefault(build, {"start": build, "product": f"Windows {m.group(1)}", "channel": m.group(2).upper()})
+        found.setdefault(build, {"start": build, "product": f"Windows {m.group(1)}", "release": m.group(2).upper()})
     return [found[b] for b in sorted(found)]
 
 
@@ -104,7 +104,7 @@ def new_server_releases(current: dict[str, Any], releases: list[dict[str, Any]])
             continue
         year, r2 = m.group(1), bool(m.group(2))
         name = f"Windows Server {year}{' R2' if r2 else ''}"
-        builds.append({"start": build, "product": name, "channel": "RTM"})
+        builds.append({"start": build, "product": name, "release": "RTM"})
         newest = build
         if name not in known_products:
             suffix, short = (" r2", "r2") if r2 else ("", "")
@@ -203,7 +203,7 @@ def esxi_build_row(rel: dict[str, Any]) -> dict[str, Any] | None:
     """One esxi_builds row from a virten.net release, or None if it has no usable build.
 
     release: the exact release level (``Update 3f``, ``GA``, ``8.0b``), when the name gives one.
-    level: the update the build belongs to (``Update 3``), used as the channel when there is no release.
+    level: the update the build belongs to (``Update 3``), used as the release when there is no release.
     bulletin: the 5.x/6.x patch bulletin (``ESXi600-201803001``), which NVD uses as the update field.
     """
     try:
@@ -316,7 +316,7 @@ def update(data_dir: Path, cache: Path | None, today: str) -> tuple[dict[str, st
     text = insert_inline_rows(text, "server_builds", server)
     text = insert_product_blocks(text, products)
     out["windows.toml"] = set_generated_at(text, today)
-    summary += [f"- Windows client build {r['start']}: {r['product']} {r['channel']}" for r in client]
+    summary += [f"- Windows client build {r['start']}: {r['product']} {r['release']}" for r in client]
     summary += [f"- Windows Server build {r['start']}: {r['product']}" for r in server]
     summary += [f"- Windows product: {p['name']}" for p in products]
 

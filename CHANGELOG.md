@@ -5,6 +5,18 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+### Changed
+
+- **New `release` field; Windows `kernel_version` is now the NT version** (#190). **Breaking.** `OSData.release` holds the vendor's named release within a version line. Two platforms had put one in a field that means something else:
+  - **Windows:** the feature update (`23H2`, `1809`) moves from `kernel_version` to `release`. `kernel_version` is now the NT kernel version, `major.minor` plus the build and update build revision when known: `Windows NT 10.0 build 22631` gives `kernel_version="10.0.22631"`, `release="23H2"` (it was `kernel_version="23H2"`), and `Windows NT 6.1 build 7601` gives `kernel_version="6.1.7601"` (was `"6.1"`). Releases before NT 10.0 have `release=None`.
+  - **VMware ESXi:** the update level (`Update 3f`, `GA`, `8.0b`) moves from `channel` to `release`, so `channel` is `None` for ESXi.
+
+  `os_key` doesn't change. `str()` prints `release` in parentheses where it printed the Windows feature update or the ESXi channel. `merge_os`/`update_os` treat `release` as version-bound, like `channel`. **Override format:** the Windows `client_builds`/`server_builds` field `channel` is renamed `release`, and the unused `windows.products` field `kernel` is removed (it always equalled `nt`). An override file that uses either now raises `ValueError`; rename `channel` to `release` and drop `kernel`.
+
+### Fixed
+
+- **ESXi banners with the update level in words keep their build** (#194). In `VMware ESXi 8.0 Update 2 build-22380479` and `VMware ESXi 7.0 Update 3 (build-20036589)`, the words between the version and the build stopped the build from being read, so `version_build` was `None`, the build lookup was skipped and the CPE had no update field. They now give the same build, release level and `os_key` as the numeric form (`cpe:2.3:o:vmware:esxi:8.0:update_2:…`, `cpe:2.3:o:vmware:esxi:7.0:update_3f:…`).
+
 ## `v0.10.0` — [2026-12-09]
 
 The last planned release before 1.0. It finishes the pre-1.0 API and behavior changes, so code

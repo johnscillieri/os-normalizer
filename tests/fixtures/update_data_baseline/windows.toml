@@ -1,17 +1,17 @@
 # Windows release data (test baseline, issue #86).
 
-# Client builds: build number range (end defaults to start) -> product + marketing channel.
+# Client builds: build number range (end defaults to start) -> product + release (feature update).
 client_builds = [
-  { start = 7601, product = "Windows 7", channel = "SP1" },
-  { start = 19045, product = "Windows 10", channel = "22H2" },
-  { start = 26100, end = 26199, product = "Windows 11", channel = "24H2" },
-  { start = 28000, product = "Windows 11", channel = "26H1" },
+  { start = 7601, product = "Windows 7", release = "SP1" },
+  { start = 19045, product = "Windows 10", release = "22H2" },
+  { start = 26100, end = 26199, product = "Windows 11", release = "24H2" },
+  { start = 28000, product = "Windows 11", release = "26H1" },
 ]
 
 # Server builds: consulted only when the input looks server-like.
 server_builds = [
-  { start = 20348, product = "Windows Server 2022", channel = "21H2" },
-  { start = 26100, end = 26199, product = "Windows Server 2025", channel = "24H2" },
+  { start = 20348, product = "Windows Server 2022", release = "21H2" },
+  { start = 26100, end = 26199, product = "Windows Server 2025", release = "24H2" },
 ]
 
 # Products. Order matters for name matching: more specific names first.
@@ -33,7 +33,6 @@ cpe = "windows_server_2025"
 name = "Windows XP"
 nt = "5.1"
 build = "2600"
-kernel = "5.1"
 
 [meta]
 generated_at = "2000-01-01"
