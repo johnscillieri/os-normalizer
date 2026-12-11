@@ -47,7 +47,10 @@ ASA_VERSION_RE = re.compile(
     rf"\bVersion:?\s+({_N}\.{_N}(?:\({_N}(?:\.{_N})?\)\d{{0,9}}|(?:\.{_N}){{1,2}})?)(?![\w.(])",
     re.IGNORECASE,
 )
-CISCO_IMAGE_RE = re.compile(r"(?<![a-z0-9_.-])[.-]*([a-z0-9][a-z0-9_.-]+\.bin)\b", re.IGNORECASE)
+# Image file name: c2960-lanbasek9-mz.150-2.SE11.bin, cat9k_iosxe.17.03.04a.SPA.bin, nxos.9.3.10.bin,
+# asa9-16-1-smp-k8.bin and ASA's asa9-16-3-23-lfbff-k8.SPA (#192). IOS XE install mode boots
+# packages.conf, which isn't an image, so it gives none.
+CISCO_IMAGE_RE = re.compile(r"(?<![a-z0-9_.-])[.-]*([a-z0-9][a-z0-9_.-]+\.(?:bin|spa))\b", re.IGNORECASE)
 CISCO_MODEL_RE = re.compile(
     r"\b(N9K-[A-Z0-9-]+|C\d{3,4}[\w-]+|ASR\d{3,4}[\w-]*|ISR\d{3,4}[\w/-]*|Catalyst\s?\d{3,4}[\w-]*)\b",
     re.IGNORECASE,
@@ -152,6 +155,9 @@ def _parse_asa(text: str, p: OSData) -> OSData:
         p.version_build = ver
         # 9.16(4)19 and 9.12(4.37) carry a fourth number (maintenance or interim build).
         p.precision = (PrecisionLevel.BUILD, PrecisionLevel.PATCH, PrecisionLevel.MINOR)[min(max(4 - len(nums), 0), 2)]
+
+    if img := CISCO_IMAGE_RE.search(text):
+        p.build_id = img.group(1)
 
     update_confidence(p, p.precision)
     return p

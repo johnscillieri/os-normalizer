@@ -12,6 +12,8 @@
   SPH hot patch and other suffixes) -> version_major/minor/patch = V/R/C, version_build = the full string.
   It's what Huawei advisories and NVD CPEs use.
 - `S5720` is the model series; the `uptime is` line has the exact model -> hw_model.
+- The system software file (`flash:/S5720-HI-V200R011C10SPC500.cc` in `display startup`) -> build_id. It is
+  None when the text names no file: build_id is never a copy of version_build (#191).
 
 Firewalls print `Huawei Versatile Security Platform Software` / `Software Version: USG6000V1 V500R001C20SPC300`.
 
@@ -48,6 +50,9 @@ HUAWEI_SERIES_VER_RE = re.compile(
 )
 # "Patch Version: V200R005SPH005" (display version) or "Patch: V200R007C01SPH192" (some sysDescr)
 HUAWEI_PATCH_RE = re.compile(rf"\bPatch(?:\s+Version)?\s*:\s*({_VRP_VER})\b", re.IGNORECASE)
+# System software file in display startup / the boot menu (#191, #192): flash:/AR160E-V200R009C10SPC200.cc,
+# CE12800-V100R002C00SPC200.cc, s5720hi-v200r011c10spc500.cc.
+HUAWEI_IMAGE_RE = re.compile(rf"(?<![\w.-])([A-Z0-9][\w-]*?{_VRP_VER}\.cc)\b", re.IGNORECASE)
 # VRP platform version: "VRP (R) software, Version 5.170", "VRP Software Version 5.20, Release 2207P02",
 # "Versatile Routing Platform Software, Software Version 3.10, Release 2107"
 HUAWEI_PLATFORM_RE = re.compile(
@@ -118,7 +123,9 @@ def parse_huawei(text: str, p: OSData) -> OSData:
         if mdl:
             p.hw_model = mdl.group(0)
 
-    p.build_id = p.version_build or p.build_id
+    # build_id is the system software file, not a copy of version_build (#191).
+    if image := HUAWEI_IMAGE_RE.search(text):
+        p.build_id = image.group(1)
 
     if p.precision == PrecisionLevel.UNKNOWN:
         p.precision = PrecisionLevel.PRODUCT

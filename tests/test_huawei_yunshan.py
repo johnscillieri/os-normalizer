@@ -62,7 +62,7 @@ def test_yunshan_live_sysdescr(text, build, kernel, model, series, os_key):
     assert r.version_major == 600
     assert r.version_patch == 0
     assert r.version_build == build
-    assert r.build_id == build
+    assert r.build_id is None  # a sysDescr has no system software file name (#191)
     assert r.hw_model == model
     assert r.evidence.get("series") == series
     assert r.precision == "build"
