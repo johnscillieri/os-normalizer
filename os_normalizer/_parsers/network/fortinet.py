@@ -9,9 +9,15 @@ from os_normalizer._models import OSData
 FORTI_RE = re.compile(r"\bforti(os|gate)\b", re.IGNORECASE)
 FORTI_VER_RE = re.compile(r"(?<![\w.])v?(\d{1,9}\.\d{1,9}(?:\.\d{1,9})?)\b", re.IGNORECASE)
 FORTI_BUILD_RE = re.compile(r"\bbuild\s?(\d{3,5})\b", re.IGNORECASE)
-FORTI_IMG_RE = re.compile(r"\b(FGT_[0-9.]+-build\d{3,5})\b", re.IGNORECASE)
+# Firmware image file name (#192): FGT_60D-v5-build1183-FORTINET.out, FGT_101F-v7.6.0.F-build3401-FORTINET.out,
+# FGT_600E-v7.2.10.M-build1706-FORTINET.out, FGT_VM64_AWS-v7.2.5.M-build1517-FORTINET.out, FWF_ for FortiWiFi.
+FORTI_IMG_RE = re.compile(
+    r"\b((?:FGT|FWF)_[A-Z0-9_]+-v\d{1,3}(?:\.\d{1,3}){0,2}(?:\.[A-Z])?-build\d{3,5}-FORTINET\.out)\b",
+    re.IGNORECASE,
+)
 FORTI_MODEL_RE = re.compile(r"\b(FortiGate-?\d+[A-Z]?|FG-\d+[A-Z]?)\b", re.IGNORECASE)
-FORTI_CHANNEL_RE = re.compile(r"\((GA|Patch|Beta)\)", re.IGNORECASE)
+# "(GA)", and on 7.x "(GA.M)"/"(GA.F)" (mature/feature release; the letter is dropped).
+FORTI_CHANNEL_RE = re.compile(r"\((GA|Patch|Beta)(?:\.[A-Z])?\)", re.IGNORECASE)
 
 
 def parse_fortinet(text: str, p: OSData) -> OSData:
@@ -34,7 +40,7 @@ def parse_fortinet(text: str, p: OSData) -> OSData:
         )
 
     bld = FORTI_BUILD_RE.search(text)
-    if bld:
+    if bld and p.version_build:  # a build number alone is no version (#192: "+build.0523")
         p.version_build = (p.version_build or "") + f"+build.{bld.group(1)}"
         p.precision = PrecisionLevel.BUILD
 

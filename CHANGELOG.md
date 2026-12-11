@@ -15,6 +15,13 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 
+- **`build_id` is the image or package file name, checked against real names** (#191, #192). **Behavior change.** The patterns were written from made-up examples and missed real file names:
+  - **Huawei** copied `version_build` into `build_id` (`V200R011C10SPC500` in both). `build_id` is now the `.cc` system software file when the text names one (`flash:/AR160E-V200R009C10SPC200.cc`), and `None` otherwise.
+  - **Fortinet** images are named `FGT_<model>-v<version>-build<n>-FORTINET.out` (`FGT_101F-v7.6.0.F-build3401-FORTINET.out`, also `FWF_` and VM images). The pattern only accepted `FGT_7.2.7-build1600`, which no Fortinet source uses, so real names gave no `build_id`. A build number with no version (`FortiOS build0523`) no longer gives `version_build="+build.0523"`. The 7.x release types `(GA.M)`/`(GA.F)` now give `channel="GA"` like `(GA)`.
+  - **Juniper** packages named `junos-install-mx-x86-64-17.3R3.10.tgz` (and other `junos-*.tgz`/`.iso`) are read, not only `jinstall-*.tgz`.
+  - **Cisco**: ASA's image (`asa9-16-1-smp-k8.bin`) is read, and `.SPA` images (`asa9-16-3-23-lfbff-k8.SPA`) are accepted. IOS XE's `packages.conf` is still not taken as an image.
+
+  `tests/test_build_id.py` pins each vendor's names, with their public sources.
 - **ESXi banners with the update level in words keep their build** (#194). In `VMware ESXi 8.0 Update 2 build-22380479` and `VMware ESXi 7.0 Update 3 (build-20036589)`, the words between the version and the build stopped the build from being read, so `version_build` was `None`, the build lookup was skipped and the CPE had no update field. They now give the same build, release level and `os_key` as the numeric form (`cpe:2.3:o:vmware:esxi:8.0:update_2:…`, `cpe:2.3:o:vmware:esxi:7.0:update_3f:…`).
 
 ## `v0.10.0` — [2026-12-09]

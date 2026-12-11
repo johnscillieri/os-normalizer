@@ -24,7 +24,10 @@ JUNOS_VER_RE = re.compile(
     r"(?P<evo>-EVO)?(?![\w/]|\.\d)",  # not "21.4R3/junos" in a JUNOScript namespace
     re.IGNORECASE,
 )
-JUNOS_PKG_RE = re.compile(r"\b(jinstall-[a-z0-9_.-]+\.tgz)\b", re.IGNORECASE)
+# Install package file name (#192): jinstall-9.2R1.8-domestic-signed.tgz,
+# jinstall-host-qfx-5e-x86-64-20.4R3-secure-signed.tgz, junos-install-mx-x86-64-17.3R3.10.tgz
+# (Junos on FreeBSD 10+), junos-srxsme-..., junos-evo-install-...iso.
+JUNOS_PKG_RE = re.compile(r"\b((?:jinstall|junos)-[a-z0-9_.-]+\.(?:tgz|iso))\b", re.IGNORECASE)
 # hw_model keeps the full model token as written, not just the series (#82): a family and its
 # number, an optional letter suffix (SRX550M, SRX100B, SRX210HE2), then up to three hyphenated
 # suffixes (QFX5120-48Y-8C, EX2300-C-12P, SRX380-POE-AC). J-series (J6350) has no letters after the

@@ -110,11 +110,12 @@ def test_missing_version_parts_agree_with_anything() -> None:
 
 
 def test_build_strings_agree_when_one_contains_the_other() -> None:
-    # Fortinet writes the same build as "7.2.7+build.1600" from a banner, "+build.1600" from an image name.
-    r = merge_os(
-        normalize_os("FortiGate-100F v7.2.7 build1600 (GA)"), normalize_os("FortiGate image FGT_7.2.7-build1600")
-    )
-    assert r.build_id == "FGT_7.2.7-build1600"
+    # The same build written in full by one source and in part by another ("7.2.7+build.1600" and "+build.1600").
+    fortios = OSData(family=OSFamily.NETWORK, vendor="Fortinet", product="FortiOS")
+    banner = replace(fortios, version_major=7, version_minor=2, version_patch=7, version_build="7.2.7+build.1600")
+    image = replace(fortios, version_build="+build.1600", build_id="FGT_100F-v7.2.7.M-build1600-FORTINET.out")
+    r = merge_os(banner, image)
+    assert r.build_id == "FGT_100F-v7.2.7.M-build1600-FORTINET.out"
 
 
 def test_longer_kernel_needs_the_same_version() -> None:

@@ -116,7 +116,7 @@ def test_merge_juniper_version_then_pkg() -> None:
 
 def test_merge_fortinet_two_sources() -> None:
     show = "FortiGate-100F v7.2.7 build1600 (GA)"
-    img = "FortiGate image FGT_7.2.7-build1600"
+    img = "FortiGate image FGT_100F-v7.2.7.M-build1600-FORTINET.out"
     p1 = normalize_os(show)
     p2 = normalize_os(img)
     merged = merge_os(p1, p2)
@@ -125,7 +125,7 @@ def test_merge_fortinet_two_sources() -> None:
     assert (merged.version_major, merged.version_minor, merged.version_patch) == (7, 2, 7)
     assert merged.channel == "GA"
     assert merged.hw_model == "FG-100F"
-    assert merged.build_id == "FGT_7.2.7-build1600"
+    assert merged.build_id == "FGT_100F-v7.2.7.M-build1600-FORTINET.out"
     assert merged.os_key == "cpe:2.3:o:fortinet:fortios:7.2.7:*:*:*:*:*:*:*"
 
 

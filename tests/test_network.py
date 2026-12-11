@@ -68,7 +68,7 @@ NETWORK_OSDATA_CASES = [
         ),
     ),
     (
-        "FortiGate-100F v7.2.7 build1600 (GA) FGT_7.2.7-build1600",
+        "FortiGate-100F v7.2.7 build1600 (GA) FGT_100F-v7.2.7.M-build1600-FORTINET.out",
         None,
         OSData(
             family=OSFamily.NETWORK,
@@ -81,7 +81,7 @@ NETWORK_OSDATA_CASES = [
             version_build="7.2.7+build.1600",
             kernel_name="fortios",
             hw_model="FG-100F",
-            build_id="FGT_7.2.7-build1600",
+            build_id="FGT_100F-v7.2.7.M-build1600-FORTINET.out",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os"},
@@ -101,7 +101,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V800R012C00SPC500",
             kernel_name="vrp",
             hw_model="S5720-28X-SI-AC",
-            build_id="V800R012C00SPC500",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os", "vrp_version": {"v": 800, "r": 12, "c": 0, "spc": "SPC500"}},
@@ -356,7 +355,7 @@ NETWORK_OSDATA_CASES = [
     ),
     # FortiOS: GA and Patch channels; models with (60E, 80F) and without (100F, 200E) the FGT token.
     (
-        "FortiGate-60E FGT60E v7.0.13 build1520 (Patch) FGT_7.0.13-build1520",
+        "FortiGate-60E FGT60E v7.0.13 build1520 (Patch) FGT_60E-v7.0.13.M-build1520-FORTINET.out",
         None,
         OSData(
             family=OSFamily.NETWORK,
@@ -369,7 +368,7 @@ NETWORK_OSDATA_CASES = [
             version_build="7.0.13+build.1520",
             kernel_name="fortios",
             hw_model="FG-60E",
-            build_id="FGT_7.0.13-build1520",
+            build_id="FGT_60E-v7.0.13.M-build1520-FORTINET.out",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os"},
@@ -377,7 +376,7 @@ NETWORK_OSDATA_CASES = [
         ),
     ),
     (
-        "FortiGate-200E v6.4.14 build1960 (GA) FGT_6.4.14-build1960",
+        "FortiGate-200E v6.4.14 build1960 (GA) FGT_200E-v6-build1960-FORTINET.out",
         None,
         OSData(
             family=OSFamily.NETWORK,
@@ -390,7 +389,7 @@ NETWORK_OSDATA_CASES = [
             version_build="6.4.14+build.1960",
             kernel_name="fortios",
             hw_model="FG-200E",
-            build_id="FGT_6.4.14-build1960",
+            build_id="FGT_200E-v6-build1960-FORTINET.out",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os"},
@@ -398,7 +397,7 @@ NETWORK_OSDATA_CASES = [
         ),
     ),
     (
-        "FortiGate-80F FGT80F v7.4.3 build2580 (GA) FGT_7.4.3-build2580",
+        "FortiGate-80F FGT80F v7.4.3 build2580 (GA) FGT_80F-v7.4.3.F-build2580-FORTINET.out",
         None,
         OSData(
             family=OSFamily.NETWORK,
@@ -411,7 +410,7 @@ NETWORK_OSDATA_CASES = [
             version_build="7.4.3+build.2580",
             kernel_name="fortios",
             hw_model="FG-80F",
-            build_id="FGT_7.4.3-build2580",
+            build_id="FGT_80F-v7.4.3.F-build2580-FORTINET.out",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os"},
@@ -419,7 +418,7 @@ NETWORK_OSDATA_CASES = [
         ),
     ),
     (
-        "FortiGate-100F v7.2.5 build1500 (GA) FGT_7.2.5-build1500",
+        "FortiGate-100F v7.2.5 build1500 (GA) FGT_100F-v7.2.5.M-build1500-FORTINET.out",
         None,
         OSData(
             family=OSFamily.NETWORK,
@@ -432,7 +431,7 @@ NETWORK_OSDATA_CASES = [
             version_build="7.2.5+build.1500",
             kernel_name="fortios",
             hw_model="FG-100F",
-            build_id="FGT_7.2.5-build1500",
+            build_id="FGT_100F-v7.2.5.M-build1500-FORTINET.out",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os"},
@@ -454,7 +453,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V200R019C10SPC300",
             kernel_name="vrp",
             hw_model="S5720-28X-SI-AC",
-            build_id="V200R019C10SPC300",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os", "vrp_version": {"v": 200, "r": 19, "c": 10, "spc": "SPC300"}},
@@ -474,7 +472,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V800R012C00SPC500",
             kernel_name="vrp",
             hw_model="CE6857-48S6C",
-            build_id="V800R012C00SPC500",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os", "vrp_version": {"v": 800, "r": 12, "c": 0, "spc": "SPC500"}},
@@ -494,7 +491,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V300R020C00",
             kernel_name="vrp",
             hw_model="CE6857-48S6C",
-            build_id="V300R020C00",
             precision=PrecisionLevel.PATCH,
             confidence=0.8,
             evidence={"hit": "network-os", "vrp_version": {"v": 300, "r": 20, "c": 0}},
@@ -514,7 +510,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V800R012C00SPC500",
             kernel_name="vrp",
             hw_model="AR1220",
-            build_id="V800R012C00SPC500",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os", "vrp_version": {"v": 800, "r": 12, "c": 0, "spc": "SPC500"}},
@@ -534,7 +529,6 @@ NETWORK_OSDATA_CASES = [
             version_build="V500R021C00SPC200",
             kernel_name="vrp",
             hw_model="AR1220",
-            build_id="V500R021C00SPC200",
             precision=PrecisionLevel.BUILD,
             confidence=0.85,
             evidence={"hit": "network-os", "vrp_version": {"v": 500, "r": 21, "c": 0, "spc": "SPC200"}},
