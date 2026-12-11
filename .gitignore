@@ -17,3 +17,9 @@ coverage.xml
 
 # Hypothesis example database
 .hypothesis/
+
+# Nox session environments (uv run nox)
+.nox/
+
+# macOS Finder metadata
+.DS_Store
