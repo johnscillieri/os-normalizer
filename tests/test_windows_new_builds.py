@@ -14,7 +14,8 @@ NEWEST_SERVER = datastore.tables().windows_server_builds[-1][1]
 def test_windows_11_25h2_build_26200():
     r = normalize_os("Windows NT 10.0 build 26200 x64")
     assert r.product == "Windows 11"
-    assert r.kernel_version == "25H2"
+    assert r.release == "25H2"
+    assert r.kernel_version == "10.0.26200"
     assert r.os_key == "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200:*:*:*:*:*:x64:*"
     assert "inferred" not in r.evidence
 

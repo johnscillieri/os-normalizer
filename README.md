@@ -171,8 +171,8 @@ each and combine them:
       without: `Linux` + `Ubuntu`, `FreeBSD` + `pfSense`). An input with no family and no product
       is compatible with anything. A different OS (Windows and Ubuntu, Ubuntu and Debian, IOS and
       IOS XE) fills in nothing.
-    - **Same version.** The version-bound fields (`version_*`, `codename`, `channel`, `pretty_name`,
-      `kernel_version`, `build_id`) are filled in only when the inputs are the same OS and every
+    - **Same version.** The version-bound fields (`version_*`, `codename`, `channel`, `release`,
+      `pretty_name`, `kernel_version`, `build_id`) are filled in only when the inputs are the same OS and every
       version part both give is equal (one build string containing the other counts as equal).
       The other identity and host fields (`vendor`, `distro`, `kernel_name`, `edition`, `arch`,
       `hw_model`, `like_distros`) need the same OS only.
@@ -229,6 +229,7 @@ Represents structured operating system information:
 - `edition`: Edition information (Pro, Enterprise, etc.)
 - `codename`: Release codename (Sequoia, Ventura, etc.)
 - `channel`: Release channel (GA, LTS, etc.)
+- `release`: Named release within a version line (Windows `23H2`, ESXi `Update 3f`)
 - `version_major`, `version_minor`, `version_patch`, `version_build`: Version components
 - `kernel_name`, `kernel_version`: Kernel details
 - `arch`: Architecture (x86_64, arm64, etc.)
@@ -288,23 +289,25 @@ its CPEs (`cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631`).
 - `version_patch`: the update build revision (UBR), when the input has one
   (`10.0.26100.2605` → `2605`).
 - `kernel_name`: `nt`.
-- `kernel_version`: for NT 10.0, the feature update (`23H2`, `1809`) when it is known from the build
-  or the text (`Windows 11 24H2`). A feature update in the text counts only if it is a known
-  release of that product, and a build number wins over it. For older releases it is the NT
-  version (`6.1`).
+- `kernel_version`: the NT kernel version: `major.minor`, plus the build and update build revision
+  when known (`10.0.22631`, `10.0.26100.2605`, `6.1.7601`).
+- `release`: for NT 10.0, the feature update (`23H2`, `1809`) when it is known from the build or
+  the text (`Windows 11 24H2`). A feature update in the text counts only if it is a known release
+  of that product, and a build number wins over it. Older releases have no feature updates, so it
+  is `None`.
 - `channel`: the Long-Term Servicing release (`LTSC 2021`, `LTSB 2016`, or `LTSC` without a year).
-  When the input has no build, a known LTSC release also gives its feature update
+  When the input has no build, a known LTSC release also gives its feature update in `release`
   (`Windows 10 Enterprise LTSC 2021` → `21H2`).
 
 ```python
 from os_normalizer import normalize_os
 
 result = normalize_os("Microsoft Windows [Version 10.0.26100.2605]")
-print(result.product, result.kernel_version)  # Windows 11 24H2
+print(result.product, result.release, result.kernel_version)  # Windows 11 24H2 10.0.26100.2605
 print(result.version_major, result.version_minor, result.version_build, result.version_patch)  # 10 0 26100 2605
 
 result = normalize_os("Windows NT 6.1 build 7601")
-print(result.product, result.kernel_version)  # Windows 7 6.1
+print(result.product, result.release, result.kernel_version)  # Windows 7 None 6.1.7601
 ```
 
 ### Evidence
@@ -399,7 +402,7 @@ data over the packaged files. Use the same keys, nested under the file name:
 start = 26300
 end = 26399
 product = "Windows 11"
-channel = "26H2"
+release = "26H2"
 
 [[linux.distros]]
 id = "newdistro"
@@ -413,7 +416,7 @@ from os_normalizer import load_overrides, clear_overrides, normalize_os
 
 # load_overrides also accepts a dict with the same structure
 load_overrides("my-os-data.toml")
-normalize_os("Windows NT 10.0 build 26300").kernel_version  # '26H2'
+normalize_os("Windows NT 10.0 build 26300").release  # '26H2'
 clear_overrides()
 ```
 
@@ -428,8 +431,8 @@ is added and must then have every required field.
 
 | Table | Key | Required in a new row | Optional |
 |---|---|---|---|
-| `windows.client_builds`, `windows.server_builds` | `start` | `product` | `end`, `channel` |
-| `windows.products` | `name` | | `aliases`, `nt`, `cpe`, `build`, `kernel` |
+| `windows.client_builds`, `windows.server_builds` | `start` | `product` | `end`, `release` |
+| `windows.products` | `name` | | `aliases`, `nt`, `cpe`, `build` |
 | `apple.macos` | `darwin` | `version`, `codename` | `aliases` |
 | `linux.distros` | `id` | | `name`, `aliases`, `codenames`, `vendor`, `cpe_vendor`, `cpe_product` (needs `cpe_vendor`), `cpe_strategy`, `ids`, `min_major` |
 | `huawei.series` | `prefix` | `cpe` | |

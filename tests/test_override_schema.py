@@ -25,7 +25,7 @@ def _clean(monkeypatch):
 B = max(end for _s, end, _p, _c in datastore.tables().windows_client_builds) + 500
 WINDOWS = f"Windows NT 10.0 build {B}"
 UBUNTU = "Ubuntu 22.04.4 LTS"
-LAYER_A = {"windows": {"client_builds": [{"start": B, "product": "Windows 11", "channel": "99H9"}]}}
+LAYER_A = {"windows": {"client_builds": [{"start": B, "product": "Windows 11", "release": "99H9"}]}}
 
 
 def _results():
@@ -149,13 +149,13 @@ def test_partial_update_of_existing_row():
 
 def test_complete_new_row_and_later_layer_wins():
     load_overrides(LAYER_A)
-    assert normalize_os(WINDOWS).kernel_version == "99H9"
-    load_overrides({"windows": {"client_builds": [{"start": B, "channel": "99H8"}]}})
-    assert normalize_os(WINDOWS).kernel_version == "99H8"
+    assert normalize_os(WINDOWS).release == "99H9"
+    load_overrides({"windows": {"client_builds": [{"start": B, "release": "99H8"}]}})
+    assert normalize_os(WINDOWS).release == "99H8"
 
 
 def test_validate_layer_accepts_partial_rows():
-    validate_layer({"windows": {"client_builds": [{"start": 22631, "channel": "23H2"}]}})
+    validate_layer({"windows": {"client_builds": [{"start": 22631, "release": "23H2"}]}})
 
 
 # A rejected layer changes nothing.
@@ -167,7 +167,7 @@ def test_rejected_layer_leaves_previous_layers_in_place():
     _raises({"windows": {"client_builds": [{"start": B + 1}]}}, "missing required field(s) ['product']")
     _raises({"windows": {"client_buildz": []}}, "windows.client_buildz")
     assert _results() == expected
-    assert expected[0].kernel_version == "99H9"
+    assert expected[0].release == "99H9"
 
 
 def test_rejected_layer_with_no_previous_layers():
@@ -182,11 +182,11 @@ def test_rejected_layer_with_no_previous_layers():
 def test_caller_mutation_after_load_has_no_effect():
     layer = copy.deepcopy(LAYER_A)
     load_overrides(layer)
-    layer["windows"]["client_builds"][0]["channel"] = "00H0"
+    layer["windows"]["client_builds"][0]["release"] = "00H0"
     layer["windows"]["client_builds"][0].pop("product")
     layer["windows"]["client_buildz"] = []
     datastore.reset()  # even a rebuild of the tables reads the copy taken at load time
-    assert normalize_os(WINDOWS).kernel_version == "99H9"
+    assert normalize_os(WINDOWS).release == "99H9"
 
 
 # OS_NORMALIZER_DATA files use the same schema.
@@ -219,7 +219,7 @@ def test_misspelled_environment_file_names_the_file(tmp_path, monkeypatch):
 
 def test_valid_environment_file_applies(tmp_path, monkeypatch):
     path = tmp_path / "env.toml"
-    path.write_text(f'[[windows.client_builds]]\nstart = {B}\nproduct = "Windows 11"\nchannel = "99H7"\n', "utf-8")
+    path.write_text(f'[[windows.client_builds]]\nstart = {B}\nproduct = "Windows 11"\nrelease = "99H7"\n', "utf-8")
     monkeypatch.setenv(ENV_VAR, str(path))
     datastore.reset()
-    assert normalize_os(WINDOWS).kernel_version == "99H7"
+    assert normalize_os(WINDOWS).release == "99H7"

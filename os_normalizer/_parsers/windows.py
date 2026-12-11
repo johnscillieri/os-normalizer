@@ -20,7 +20,7 @@ NT_PATTERN = re.compile(r"\bnt\s*(\d{1,9})(?:\.(\d{1,9}))?(?!\d)", re.IGNORECASE
 BUILD_PATTERN = re.compile(r"\bbuild\s*(?:number\s*)?[:=\s-]*?(\d{3,5})\b", re.IGNORECASE)
 KERNEL_PATTERN = re.compile(r"\bkernel\s*[:=\s-]*?(\d{1,9})(?:\.(\d{1,9}))?(?!\d)", re.IGNORECASE)
 SP_PATTERN = re.compile(r"\bsp(\d)\b", re.IGNORECASE)
-# Feature update named in the text ("24H2", "1809"); only accepted if it's a known channel of the product.
+# Feature update named in the text ("24H2", "1809"); only accepted if it's a known release of the product.
 FEATURE_UPDATE_PATTERN = re.compile(r"\b(\d{2}h[12]|\d{4})\b", re.IGNORECASE)
 # Long-Term Servicing release: "LTSC 2021", "LTSB", "2019 LTSC".
 LTS_PATTERN = re.compile(r"\b(?:(20\d{2})\s+)?lts([bc])\b(?:\s+(20\d{2})\b)?", re.IGNORECASE)
@@ -48,22 +48,21 @@ NT_10 = 10
 
 @dataclass(frozen=True)
 class ProductDefaults:
-    """Default NT version numbers and kernel version for a Windows product."""
+    """Default NT version numbers for a Windows product."""
 
     version_major: int | None = None
     version_minor: int | None = None
     version_patch: int | None = None
     version_build: str | None = None
-    kernel_version: str | None = None
 
 
 def product_defaults(product: str) -> ProductDefaults | None:
-    """Return the default NT version/build/kernel for a product name, from the Windows data file."""
+    """Return the default NT version and build for a product name, from the Windows data file."""
     row = datastore.tables().windows_product_defaults.get(product)
     if row is None:
         return None
-    major, minor, build, kernel = row
-    return ProductDefaults(major, minor, None, build, kernel)
+    major, minor, build = row
+    return ProductDefaults(major, minor, None, build)
 
 
 @dataclass
@@ -74,9 +73,9 @@ class VersionState:
     nt_minor: int | None = None
     build: str | None = None
     patch: int | None = None
-    channel: str | None = None
+    release: str | None = None
     # Feature update named in the text or implied by an LTSC release, when no build gives one.
-    text_channel: str | None = None
+    text_release: str | None = None
     explicit: bool = False
     # Why the product was inferred from rules rather than matched in the data, if it was.
     inferred: str | None = None
@@ -100,12 +99,12 @@ def parse_windows(text: str, data: Mapping[str, Any], p: OSData) -> OSData:  # n
     product, server_hint = _apply_build_context(state, product, server_hint=server_hint)
     p.product = _finalize_product_label(tl, product, state, server_hint=server_hint) or "Windows"
     p.channel, ltsc_update = _detect_lts(tl, p.product)
-    if state.channel is None:
-        state.text_channel = _feature_update_from_text(tl, p.product) or ltsc_update
+    if state.release is None:
+        state.text_release = _feature_update_from_text(tl, p.product) or ltsc_update
 
     defaults = product_defaults(p.product or "")
     _apply_version_numbers(p, defaults, state)
-    _set_kernel_version(p, defaults, state)
+    _set_kernel_and_release(p, state)
     _finalize_precision_and_confidence(p, state)
 
     if defaults is None and not state.explicit:
@@ -176,12 +175,12 @@ def _extract_version_state(text: str) -> VersionState:
 
 
 def _apply_build_context(state: VersionState, product: str | None, *, server_hint: bool) -> tuple[str | None, bool]:
-    """Use build numbers to infer product/channel metadata and refine server hint."""
+    """Use build numbers to infer product/release metadata and refine server hint."""
     build_num = int(state.build) if state.build and state.build.isdigit() else None
     if build_num is None:
         return product, server_hint
 
-    product_from_build, channel, is_server_build = _lookup_build(build_num, server_hint=server_hint)
+    product_from_build, release, is_server_build = _lookup_build(build_num, server_hint=server_hint)
     inferred = None
     if product_from_build is None:
         product_from_build, inferred = _infer_from_build(build_num, state, server_hint=server_hint)
@@ -195,7 +194,7 @@ def _apply_build_context(state: VersionState, product: str | None, *, server_hin
             state.inferred, state.inferred_product = inferred, product
     if is_server_build:
         server_hint = True
-    state.channel = channel
+    state.release = release
     return product, server_hint
 
 
@@ -224,32 +223,28 @@ def _apply_version_numbers(p: OSData, defaults: ProductDefaults | None, state: V
     p.version_build = pick(state.build, defaults.version_build if defaults else None)
 
 
-def _set_kernel_version(p: OSData, defaults: ProductDefaults | None, state: VersionState) -> None:
-    """Populate kernel_version using explicit tokens, build channel, or defaults."""
-    kernel_version: str | None = None
-    if (
-        state.explicit
-        and state.channel
-        and (state.nt_major is None or state.nt_major >= NT_10)
-        and (defaults is None or defaults.kernel_version is None)
-    ):
-        kernel_version = state.channel
-    elif state.explicit and state.nt_major is not None:
-        if state.nt_minor is not None:
-            kernel_version = f"{state.nt_major}.{state.nt_minor}"
-        elif state.nt_major >= NT_10 and state.channel:
-            kernel_version = state.channel
-    if (
-        state.channel is None
-        and state.text_channel
-        and (state.nt_major is None or state.nt_major >= NT_10)
-        and (defaults is None or defaults.kernel_version is None)
-    ):
-        kernel_version = state.text_channel
-    if kernel_version is None and defaults and defaults.kernel_version:
-        kernel_version = defaults.kernel_version
-    if kernel_version:
-        p.kernel_version = kernel_version
+def _set_kernel_and_release(p: OSData, state: VersionState) -> None:
+    """Set kernel_version to the NT version and release to the feature update (NT 10.0 only).
+
+    kernel_version is ``major.minor`` plus the build and update revision when known (``10.0.22631``,
+    ``10.0.26100.2605``, ``6.1.7601``).
+    release is the feature update (``23H2``, ``1809``): from the build when the text has one,
+    otherwise named in the text (``Windows 11 24H2``) or implied by an LTSC release. Older releases
+    have no feature updates, so release stays None.
+    """
+    if p.version_major is not None and p.version_minor is not None:
+        kernel = f"{p.version_major}.{p.version_minor}"
+        if p.version_build and p.version_build.isdigit():
+            kernel += f".{p.version_build}"
+            if p.version_patch:
+                kernel += f".{p.version_patch}"
+        p.kernel_version = kernel
+    if p.version_major is not None and p.version_major < NT_10:
+        return
+    if state.explicit and state.release:
+        p.release = state.release
+    elif state.release is None and state.text_release:
+        p.release = state.text_release
 
 
 def _finalize_precision_and_confidence(p: OSData, state: VersionState) -> None:
@@ -274,12 +269,12 @@ def _finalize_precision_and_confidence(p: OSData, state: VersionState) -> None:
 
 
 def _feature_update_from_text(tl: str, product: str) -> str | None:
-    """Return the feature update ("24H2", "1809") named in the text, if it's a known channel of the product."""
-    known = datastore.tables().windows_product_channels.get(product, {})
+    """Return the feature update ("24H2", "1809") named in the text, if it's a known release of the product."""
+    known = datastore.tables().windows_product_releases.get(product, {})
     for m in FEATURE_UPDATE_PATTERN.finditer(tl):
-        channel = known.get(m.group(1).lower())
-        if channel:
-            return channel
+        release = known.get(m.group(1).lower())
+        if release:
+            return release
     return None
 
 
@@ -333,10 +328,10 @@ def _lookup_build(build_num: int, *, server_hint: bool) -> tuple[str | None, str
             # Newer than any known server release: don't mislabel it as a client build.
             return candidate
     tables_to_try.extend(t.windows_client_builds)
-    for start, end, prod, channel in tables_to_try:
+    for start, end, prod, release in tables_to_try:
         if start <= build_num <= end:
             is_server = prod.lower().startswith("windows server")
-            candidate = (prod, channel, is_server)
+            candidate = (prod, release, is_server)
             break
     return candidate
 

@@ -57,13 +57,13 @@ def test_adds_only_newer_windows_builds(data_dir):
     before = tomllib.loads((data_dir / "windows.toml").read_text())
     parsed, _files, _ = run(data_dir)
     new = [r for r in parsed["windows.toml"]["client_builds"] if r not in before["client_builds"]]
-    assert new == [{"start": 39500, "product": "Windows 11", "channel": "39H2"}]  # E/W variants deduped
+    assert new == [{"start": 39500, "product": "Windows 11", "release": "39H2"}]  # E/W variants deduped
 
 
 def test_adds_long_term_server_and_product_skips_annual_channel(data_dir):
     parsed, _, _ = run(data_dir)
     win = parsed["windows.toml"]
-    assert win["server_builds"][-1] == {"start": 49000, "product": "Windows Server 2028", "channel": "RTM"}
+    assert win["server_builds"][-1] == {"start": 49000, "product": "Windows Server 2028", "release": "RTM"}
     product = next(p for p in win["products"] if p["name"] == "Windows Server 2028")
     assert product["cpe"] == "windows_server_2028"
     assert "win2k28" in product["aliases"]

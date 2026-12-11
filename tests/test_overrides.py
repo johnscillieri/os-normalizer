@@ -19,14 +19,14 @@ def _clean(monkeypatch):
 
 # A build beyond the packaged data, with a channel name the data doesn't use.
 B = max(end for _s, end, _p, _c in datastore.tables().windows_client_builds) + 500
-NEW_BUILD = {"windows": {"client_builds": [{"start": B, "product": "Windows 11", "channel": "99H9"}]}}
+NEW_BUILD = {"windows": {"client_builds": [{"start": B, "product": "Windows 11", "release": "99H9"}]}}
 
 
 def test_dict_override_adds_windows_build():
     assert "inferred" in normalize_os(f"Windows NT 10.0 build {B}").evidence
     load_overrides(NEW_BUILD)
     r = normalize_os(f"Windows NT 10.0 build {B}")
-    assert r.kernel_version == "99H9"
+    assert r.release == "99H9"
     assert "inferred" not in r.evidence
     assert r.os_key.split(":")[4] == "windows_11_99h9"  # new channel flows into CPE
 
@@ -34,7 +34,7 @@ def test_dict_override_adds_windows_build():
 def test_clear_overrides_restores_packaged_data():
     load_overrides(NEW_BUILD)
     clear_overrides()
-    assert normalize_os(f"Windows NT 10.0 build {B}").kernel_version != "99H9"
+    assert normalize_os(f"Windows NT 10.0 build {B}").release != "99H9"
 
 
 def test_toml_file_override_updates_existing_row(tmp_path):
@@ -65,9 +65,9 @@ def test_env_var_layer(tmp_path, monkeypatch):
 
 
 def test_later_layers_win():
-    load_overrides({"windows": {"client_builds": [{"start": B, "product": "Windows 11", "channel": "A"}]}})
-    load_overrides({"windows": {"client_builds": [{"start": B, "channel": "B"}]}})
-    assert normalize_os(f"Windows NT 10.0 build {B}").kernel_version == "B"
+    load_overrides({"windows": {"client_builds": [{"start": B, "product": "Windows 11", "release": "A"}]}})
+    load_overrides({"windows": {"client_builds": [{"start": B, "release": "B"}]}})
+    assert normalize_os(f"Windows NT 10.0 build {B}").release == "B"
 
 
 def test_unknown_override_section_rejected():

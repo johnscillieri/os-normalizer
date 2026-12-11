@@ -304,7 +304,7 @@ def _merge_inferred(r: OSData, a: OSData, b: OSData) -> dict[str, str]:
 # the same OS as the base, and version-bound fields only when its version also agrees.
 _IDENTITY_FIELDS = ("family", "vendor", "product", "distro", "kernel_name")
 _HOST_FIELDS = ("edition", "arch", "hw_model")
-_VERSION_BOUND_FIELDS = ("codename", "channel", "pretty_name", "kernel_version", "build_id")
+_VERSION_BOUND_FIELDS = ("codename", "channel", "release", "pretty_name", "kernel_version", "build_id")
 _VERSION_PARTS = ("version_major", "version_minor", "version_patch")
 # Families where a distribution or derivative (distro set) refines the base OS (distro unset).
 _DISTRO_FAMILIES = (OSFamily.LINUX, OSFamily.BSD)
@@ -442,8 +442,8 @@ def merge_os(a: OSData, b: OSData) -> OSData:
 
     The input with higher (precision, confidence) is the base, the first one on a tie. The other
     fills in what the base lacks, but only when both can describe the same OS (see _same_os), and
-    version parts and the fields tied to them (codename, channel, pretty_name, kernel_version,
-    build_id) only when their versions also agree. Every field both give differently is recorded
+    version parts and the fields tied to them (codename, channel, release, pretty_name,
+    kernel_version, build_id) only when their versions also agree. Every field both give differently is recorded
     under evidence["conflicts"] as [kept, other], identity and descriptive fields also under
     evidence["alt"]. Neither input is changed, and the result shares no lists or dicts with them.
     """

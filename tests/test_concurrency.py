@@ -43,7 +43,7 @@ TEXTS = [
 
 
 def _layer(start: int, channel: str) -> dict:
-    return {"windows": {"client_builds": [{"start": start, "product": "Windows 11", "channel": channel}]}}
+    return {"windows": {"client_builds": [{"start": start, "product": "Windows 11", "release": channel}]}}
 
 
 def test_update_during_table_build_is_not_lost(monkeypatch):
@@ -95,7 +95,7 @@ def test_update_during_table_build_is_not_lost(monkeypatch):
         t.join(JOIN_S)
         assert not t.is_alive()
     assert not errors
-    assert normalize_os(NEW_BUILD).kernel_version == "99H9"
+    assert normalize_os(NEW_BUILD).release == "99H9"
 
 
 def test_first_use_from_many_threads_builds_once(monkeypatch):
@@ -135,13 +135,13 @@ def test_concurrent_loads_all_apply():
         list(pool.map(load, range(THREADS)))
     assert len(overrides.active_layers()) == THREADS
     for i in range(THREADS):
-        assert normalize_os(f"Windows NT 10.0 build {B + 10 * i}").kernel_version == channels[i]
+        assert normalize_os(f"Windows NT 10.0 build {B + 10 * i}").release == channels[i]
 
 
 def test_readers_during_loads_clears_and_rejected_layers():
     """Readers running through updates see valid data; after the last update, its data."""
     serial = {t: normalize_os(t) for t in TEXTS if t != NEW_BUILD}
-    unloaded = normalize_os(NEW_BUILD).kernel_version  # the packaged data's answer
+    unloaded = normalize_os(NEW_BUILD).release  # the packaged data's answer
     stop = threading.Event()
     readers_n = 4  # with the GIL, more busy readers mostly starve the writer
     barrier = threading.Barrier(readers_n + 1)
@@ -153,7 +153,7 @@ def test_readers_during_loads_clears_and_rejected_layers():
             while not stop.is_set():
                 for t, expected in serial.items():
                     assert normalize_os(t) == expected
-                assert normalize_os(NEW_BUILD).kernel_version in {"99H9", "99H8", unloaded}
+                assert normalize_os(NEW_BUILD).release in {"99H9", "99H8", unloaded}
         except BaseException as exc:  # noqa: BLE001 - reported by the main thread
             errors.append(exc)
 
@@ -166,7 +166,7 @@ def test_readers_during_loads_clears_and_rejected_layers():
             load_overrides(_layer(B, "99H9"))
             with pytest.raises(ValueError, match="missing required field"):
                 load_overrides({"windows": {"client_builds": [{"start": B + 1}]}})
-            load_overrides({"windows": {"client_builds": [{"start": B, "channel": "99H8"}]}})
+            load_overrides({"windows": {"client_builds": [{"start": B, "release": "99H8"}]}})
             clear_overrides()
         load_overrides(_layer(B, "99H9"))
     finally:
@@ -175,7 +175,7 @@ def test_readers_during_loads_clears_and_rejected_layers():
             t.join(JOIN_S)
             assert not t.is_alive()
     assert not errors
-    assert normalize_os(NEW_BUILD).kernel_version == "99H9"
+    assert normalize_os(NEW_BUILD).release == "99H9"
     assert len(overrides.active_layers()) == 1
 
 
@@ -205,7 +205,7 @@ def test_multi_file_layer_is_published_together():
 
 def test_environment_layer_first_use_from_many_threads(tmp_path, monkeypatch):
     path = tmp_path / "env.toml"
-    path.write_text(f'[[windows.client_builds]]\nstart = {B}\nproduct = "Windows 11"\nchannel = "99H7"\n', "utf-8")
+    path.write_text(f'[[windows.client_builds]]\nstart = {B}\nproduct = "Windows 11"\nrelease = "99H7"\n', "utf-8")
     monkeypatch.setenv(ENV_VAR, str(path))
     monkeypatch.setattr(overrides, "_env_cache", None)
     datastore.reset()
@@ -213,7 +213,7 @@ def test_environment_layer_first_use_from_many_threads(tmp_path, monkeypatch):
 
     def work(_i: int) -> str | None:
         barrier.wait(JOIN_S)
-        return normalize_os(NEW_BUILD).kernel_version
+        return normalize_os(NEW_BUILD).release
 
     with ThreadPoolExecutor(THREADS) as pool:
         assert set(pool.map(work, range(THREADS))) == {"99H7"}

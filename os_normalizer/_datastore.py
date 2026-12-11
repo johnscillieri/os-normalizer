@@ -158,12 +158,12 @@ class Tables:
     windows_nt_server: dict[tuple[int, int], str]
     # (product, aliases) in match order
     windows_product_patterns: list[tuple[str, tuple[str, ...]]]
-    # product -> (nt_major, nt_minor, default build, default kernel version)
-    windows_product_defaults: dict[str, tuple[int, int, str | None, str | None]]
+    # product -> (nt_major, nt_minor, default build)
+    windows_product_defaults: dict[str, tuple[int, int, str | None]]
     # lowercased product -> CPE product token
     windows_cpe_products: dict[str, str]
-    # lowercased marketing channels of NT 10+ client releases (e.g. "24h2")
-    windows_channels: frozenset[str]
+    # lowercased feature updates of NT 10+ client releases (e.g. "24h2")
+    windows_releases: frozenset[str]
     # NT 10.0 client builds at/above this are Windows 11 even when not listed
     windows11_min_build: int
     # darwin major -> ("macOS", version, codename)
@@ -186,14 +186,14 @@ class Tables:
     bsd_derivatives: tuple[BsdDerivative, ...] = ()
     # derivative id -> its bsd.toml row
     bsd_derivative_ids: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # Windows product -> {lowercased channel: channel} from both build tables (e.g. "24h2" -> "24H2")
-    windows_product_channels: dict[str, dict[str, str]] = field(default_factory=dict)
+    # Windows product -> {lowercased release: release} from both build tables (e.g. "24h2" -> "24H2")
+    windows_product_releases: dict[str, dict[str, str]] = field(default_factory=dict)
     # (Windows product, "LTSB"/"LTSC", year) -> feature update it is based on (e.g. "21H2")
     windows_ltsc: dict[tuple[str, str, int], str] = field(default_factory=dict)
 
 
 def _builds(rows: list[dict[str, Any]]) -> list[tuple[int, int, str, str]]:
-    out = [(int(r["start"]), int(r.get("end", r["start"])), r["product"], r.get("channel", "")) for r in rows]
+    out = [(int(r["start"]), int(r.get("end", r["start"])), r["product"], r.get("release", "")) for r in rows]
     return sorted(out, key=lambda b: b[0])
 
 
@@ -219,17 +219,17 @@ def build_tables(data: dict[str, dict[str, Any]]) -> Tables:
     client = _builds(win.get("client_builds", []))
     products = win.get("products", [])
 
-    defaults: dict[str, tuple[int, int, str | None, str | None]] = {}
+    defaults: dict[str, tuple[int, int, str | None]] = {}
     for prod in products:
         if "nt" in prod:
             major, minor = _nt_key(prod["nt"])
-            defaults[prod["name"]] = (major, minor, prod.get("build"), prod.get("kernel"))
+            defaults[prod["name"]] = (major, minor, prod.get("build"))
 
-    channels = frozenset(ch.lower() for _s, _e, prod, ch in client if ch and prod in ("Windows 10", "Windows 11"))
-    product_channels: dict[str, dict[str, str]] = {}
-    for _s, _e, prod, ch in [*client, *_builds(win.get("server_builds", []))]:
-        if ch:
-            product_channels.setdefault(prod, {})[ch.lower()] = ch
+    releases = frozenset(rel.lower() for _s, _e, prod, rel in client if rel and prod in ("Windows 10", "Windows 11"))
+    product_releases: dict[str, dict[str, str]] = {}
+    for _s, _e, prod, rel in [*client, *_builds(win.get("server_builds", []))]:
+        if rel:
+            product_releases.setdefault(prod, {})[rel.lower()] = rel
 
     darwin: dict[int, tuple[str, str, str]] = {}
     aliases: dict[str, str] = {}
@@ -251,9 +251,9 @@ def build_tables(data: dict[str, dict[str, Any]]) -> Tables:
         windows_product_patterns=[(p["name"], tuple(p["aliases"])) for p in products if p.get("aliases")],
         windows_product_defaults=defaults,
         windows_cpe_products={p["name"].lower(): p["cpe"] for p in products if p.get("cpe")},
-        windows_channels=channels,
+        windows_releases=releases,
         windows11_min_build=int(win.get("windows11_min_build", 22000)),
-        windows_product_channels=product_channels,
+        windows_product_releases=product_releases,
         windows_ltsc={
             (r["product"], r["channel"].upper(), int(r["year"])): r["feature_update"] for r in win.get("ltsc", [])
         },

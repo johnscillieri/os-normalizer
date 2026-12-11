@@ -6,7 +6,7 @@ from os_normalizer import normalize_os
 
 
 @pytest.mark.parametrize(
-    ("text", "product", "kernel_version", "cpe_product"),
+    ("text", "product", "release", "cpe_product"),
     [
         ("Windows 11 24H2", "Windows 11", "24H2", "windows_11_24h2"),
         ("Windows 11 version 24H2", "Windows 11", "24H2", "windows_11_24h2"),
@@ -18,9 +18,9 @@ from os_normalizer import normalize_os
         ("Windows Server 2022 21H2", "Windows Server 2022", "21H2", "windows_server_2022"),
     ],
 )
-def test_feature_update_in_text(text, product, kernel_version, cpe_product):
+def test_feature_update_in_text(text, product, release, cpe_product):
     r = normalize_os(text)
-    assert (r.product, r.kernel_version) == (product, kernel_version)
+    assert (r.product, r.release) == (product, release)
     assert r.os_key == f"cpe:2.3:o:microsoft:{cpe_product}:10.0:*:*:*:*:*:{'x64' if 'x64' in text else '*'}:*"
 
 
@@ -35,24 +35,25 @@ def test_feature_update_in_text(text, product, kernel_version, cpe_product):
 )
 def test_unknown_or_foreign_feature_update_is_ignored(text):
     r = normalize_os(text)
-    assert r.kernel_version is None
+    assert r.release is None
     assert r.os_key is not None
     assert r.os_key.split(":")[4] in {"windows_10", "windows_11", "windows_server_2016"}
 
 
 def test_build_channel_beats_feature_update_in_text():
     r = normalize_os("Windows 11 24H2 build 22631")
-    assert r.kernel_version == "23H2"
+    assert r.release == "23H2"
     assert r.os_key == "cpe:2.3:o:microsoft:windows_11_23h2:10.0.22631:*:*:*:*:*:*:*"
 
 
 def test_feature_update_text_does_not_touch_pre_nt10_products():
     r = normalize_os("Windows 7 1809")
-    assert r.kernel_version == "6.1"
+    assert r.release is None
+    assert r.kernel_version == "6.1.7601"
 
 
 @pytest.mark.parametrize(
-    ("text", "product", "edition", "channel", "kernel_version", "cpe_product"),
+    ("text", "product", "edition", "channel", "release", "cpe_product"),
     [
         ("Windows 10 Enterprise LTSC 2021", "Windows 10", "Enterprise", "LTSC 2021", "21H2", "windows_10_21h2"),
         ("Windows 10 Enterprise 2019 LTSC", "Windows 10", "Enterprise", "LTSC 2019", "1809", "windows_10_1809"),
@@ -64,12 +65,12 @@ def test_feature_update_text_does_not_touch_pre_nt10_products():
         ("Windows 11 LTSC 2021", "Windows 11", None, "LTSC 2021", None, "windows_11"),
     ],
 )
-def test_ltsc_release(text, product, edition, channel, kernel_version, cpe_product):
+def test_ltsc_release(text, product, edition, channel, release, cpe_product):
     r = normalize_os(text)
-    assert (r.product, r.edition, r.channel, r.kernel_version) == (product, edition, channel, kernel_version)
+    assert (r.product, r.edition, r.channel, r.release) == (product, edition, channel, release)
     assert r.os_key == f"cpe:2.3:o:microsoft:{cpe_product}:10.0:*:*:*:*:*:*:*"
 
 
 def test_ltsc_with_build_keeps_build_channel():
     r = normalize_os("Windows NT 10.0 Build 25395 Windows 11 IoT Enterprise LTSC x86_64")
-    assert (r.channel, r.kernel_version) == ("LTSC", "23H2")
+    assert (r.channel, r.release) == ("LTSC", "23H2")

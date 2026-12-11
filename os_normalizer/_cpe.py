@@ -78,7 +78,7 @@ def _map_vendor_product(p: OSData) -> tuple[str, str, str]:  # noqa: C901, PLR09
         name = _WINDOWS_SP_SUFFIX_RE.sub("", product)
         base = prod_map.get(name) or _windows_slug(name)
         if base in ("windows_10", "windows_11"):
-            token = _windows_channel_token(p)
+            token = _windows_release_token(p)
             if token:
                 base = f"{base}_{token}"
         return vtok, base, "windows"
@@ -234,7 +234,7 @@ def _fmt_version(  # noqa: C901, PLR0911, PLR0912, PLR0915 - one branch per CPE 
             if patch not in (None, 0):
                 ver = f"{ver}.{patch}"
         else:
-            ver = p.kernel_version or "*"
+            ver = "*"
         return ver, "*", "*"
 
     if strategy == "ubuntu":
@@ -567,13 +567,12 @@ def _windows_slug(product: str) -> str:
     return "windows"
 
 
-def _windows_channel_token(p: OSData) -> str | None:
+def _windows_release_token(p: OSData) -> str | None:
+    """Feature-update suffix of the Windows 10/11 CPE product (windows_11_23h2), from release or the build."""
     t = datastore.tables()
-    known_tokens = t.windows_channels
-
-    kv = (p.kernel_version or "").lower()
-    if kv in known_tokens:
-        return kv
+    release = (p.release or "").lower()
+    if release in t.windows_releases:
+        return release
 
     vb = p.version_build
     if vb and vb.isdigit():

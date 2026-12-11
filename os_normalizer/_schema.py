@@ -89,7 +89,7 @@ def _rows(
     return Rows(fields, frozenset(required), key, needs)
 
 
-_BUILDS = _rows({"start": INT, "end": INT, "product": STR, "channel": STR}, {"start", "product"}, "start")
+_BUILDS = _rows({"start": INT, "end": INT, "product": STR, "release": STR}, {"start", "product"}, "start")
 
 SCHEMA: dict[str, dict[str, _Type | Rows]] = {
     "windows": {
@@ -103,9 +103,7 @@ SCHEMA: dict[str, dict[str, _Type | Rows]] = {
         ),
         "nt_client": NT_MAP,
         "nt_server": NT_MAP,
-        "products": _rows(
-            {"name": STR, "aliases": STR_LIST, "nt": STR, "cpe": STR, "build": STR, "kernel": STR}, {"name"}, "name"
-        ),
+        "products": _rows({"name": STR, "aliases": STR_LIST, "nt": STR, "cpe": STR, "build": STR}, {"name"}, "name"),
     },
     "apple": {
         "meta": META,

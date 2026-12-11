@@ -9,8 +9,8 @@
 #   version disagrees.
 # name: virten.net's release name ("ESXi 7.0 Update 3f", "ESXi 6.5 Express Patch 4").
 # release: the exact release level, when the name gives one: "Update 3f", "GA", "8.0b". It sets
-#   channel and evidence["release"], which the CPE update field is built from (update_3f on 7.0+).
-# level: the update the build belongs to ("Update 3"), used as the channel when there is no release.
+#   OSData.release and evidence["release"], which the CPE update field is built from (update_3f on 7.0+).
+# level: the update the build belongs to ("Update 3"), used as OSData.release when there is no release.
 # bulletin: the 5.x/6.x patch bulletin (ESXi600-201803001), which NVD uses as the CPE update field.
 # ESXi 9 (x.y.z.patch versions) has no update levels, so its rows carry only build, version and name.
 esxi_builds = [

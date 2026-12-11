@@ -5,6 +5,7 @@ independent of parsing logic.
 """
 
 import itertools
+from dataclasses import replace
 
 import pytest
 
@@ -17,11 +18,12 @@ def test_str_windows_11_build():
         vendor="Microsoft",
         product="Windows 11",
         edition="Enterprise",
+        release="23H2",
         version_major=10,
         version_minor=0,
         version_build="22631",
         kernel_name="nt",
-        kernel_version="23H2",
+        kernel_version="10.0.22631",
         arch="x86_64",
         precision=PrecisionLevel.BUILD,
         confidence=0.85,
@@ -39,7 +41,7 @@ def test_str_windows_7_build():
         version_minor=1,
         version_build="7600",
         kernel_name="nt",
-        kernel_version="6.1",
+        kernel_version="6.1.7600",
         arch="x86_64",
         precision=PrecisionLevel.BUILD,
         confidence=0.85,
@@ -123,7 +125,7 @@ def _windows(
     major: int | None = None,
     minor: int | None = None,
     build: str | None = None,
-    kernel: str | None = None,
+    release: str | None = None,
 ) -> OSData:
     return OSData(
         family=OSFamily.WINDOWS,
@@ -132,7 +134,7 @@ def _windows(
         version_major=major,
         version_minor=minor,
         version_build=build,
-        kernel_version=kernel,
+        release=release,
     )
 
 
@@ -149,8 +151,9 @@ def test_str_windows_nt_version_without_build():
     assert str(p) == "Microsoft Windows 10 10.0"
 
 
-def test_str_windows_nt_version_matching_kernel_version_is_not_repeated():
-    p = _windows("Windows 10/11", major=10, minor=0, kernel="10.0")
+def test_str_windows_kernel_version_is_not_printed():
+    # kernel_version repeats the NT version (#190), which str() already prints.
+    p = replace(_windows("Windows 10/11", major=10, minor=0), kernel_version="10.0")
     assert str(p) == "Microsoft Windows 10/11 10.0"
 
 
@@ -167,8 +170,8 @@ def test_str_windows_build_only():
     assert str(_windows("Windows 10", build="19045")) == "Microsoft Windows 10 build 19045"
 
 
-def test_str_windows_kernel_version_without_nt_version():
-    p = _windows("Windows 10", kernel="22H2")
+def test_str_windows_release_without_nt_version():
+    p = _windows("Windows 10", release="22H2")
     assert str(p) == "Microsoft Windows 10 (22H2)"
 
 
@@ -179,16 +182,16 @@ def test_str_windows_full_build_from_parser_unchanged():
 
 
 @pytest.mark.parametrize(
-    ("major", "minor", "build", "kernel"),
-    list(itertools.product((None, 10), (None, 0), (None, "19045"), (None, "10.0", "22H2"))),
+    ("major", "minor", "build", "release"),
+    list(itertools.product((None, 10), (None, 0), (None, "19045"), (None, "22H2"))),
 )
-def test_str_windows_never_prints_none(major, minor, build, kernel):
+def test_str_windows_never_prints_none(major, minor, build, release):
     p = _windows(
         product="Windows 10",
         major=major,
         minor=minor,
         build=build,
-        kernel=kernel,
+        release=release,
     )
     text = str(p)
     assert "None" not in text
@@ -196,7 +199,7 @@ def test_str_windows_never_prints_none(major, minor, build, kernel):
     for known in (major, build):
         if known is not None:
             assert str(known) in text
-    if kernel == "22H2":
+    if release == "22H2":
         assert "(22H2)" in text
 
 
