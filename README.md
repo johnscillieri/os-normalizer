@@ -221,22 +221,49 @@ print(choose_best_fact([banner, host]).product)  # Ubuntu
 
 ### OSData
 
-Represents structured operating system information:
+Represents structured operating system information. Each field holds the same kind of value on
+every platform. When a value could fit more than one field, the rules below decide where it goes;
+[What each platform puts in each field](#what-each-platform-puts-in-each-field) shows them side by
+side. Unknown values are `None` (an empty list for `like_distros`).
 
-- `family`: OS family (windows, linux, macos, ios, android, harmonyos, bsd, solaris, esxi, network-os)
-- `vendor`: Vendor name (Microsoft, Apple, Cisco, etc.)
-- `product`: Product name (Windows 11, Ubuntu, macOS, etc.)
-- `edition`: Edition information (Pro, Enterprise, etc.)
-- `codename`: Release codename (Sequoia, Ventura, etc.)
-- `channel`: Release channel (GA, LTS, etc.)
-- `release`: Named release within a version line (Windows `23H2`, ESXi `Update 3f`)
-- `version_major`, `version_minor`, `version_patch`, `version_build`: Version components
-- `kernel_name`, `kernel_version`: Kernel details
-- `arch`: Architecture (x86_64, arm64, etc.)
-- `distro`: Distribution name
-- `like_distros`: List of similar distributions
-- `pretty_name`: Pretty formatted name
-- `hw_model`, `build_id`: Network device details
+**Identity**
+
+| Field | Holds | Examples | Not for |
+|---|---|---|---|
+| `family` | The OS family (`OSFamily`): `windows`, `linux`, `macos`, `ios`, `android`, `harmonyos`, `bsd`, `solaris`, `esxi`, `network-os`. | `linux` | |
+| `vendor` | The company or project that makes the OS. | `Microsoft`, `Canonical`, `Cisco`, `Huawei` | the hardware maker, when that's different |
+| `product` | The OS's marketing name, without its version. Windows is the exception, where the name includes the marketing version (`Windows 11`, `Windows Server 2022`) because NVD names it that way. | `Ubuntu`, `macOS`, `IOS XE`, `Junos`, `VRP` | the version, edition or device model |
+| `edition` | The SKU or feature set of the same release. | `Enterprise`, `Pro`, `universalk9` | release streams (`channel`) |
+| `codename` | The release's name. | `Sonoma`, `Jammy`, IOS XE `Amsterdam` | version labels such as `23H2` (`release`) |
+| `channel` | The release stream or maturity: which line of releases this belongs to, or how stable it is. | `LTS`, `GA`, `Patch`, `RELEASE`, `CURRENT`, `long-term`, `LTSC 2021` | a specific release in a version line (`release`) |
+| `release` | The vendor's named release or update level within a version line, when the vendor names it apart from the version numbers. | Windows `23H2`, ESXi `Update 3f`, `GA`, `8.0b` | anything already spelled out in `version_build` (Junos `R3-S3`, Huawei `SPC500`) |
+
+**Version**
+
+| Field | Holds | Examples | Not for |
+|---|---|---|---|
+| `version_major`, `version_minor`, `version_patch` | The product's own version as numbers, filled from the left: no minor without a major. Windows uses the NT version (see [Windows version fields](#windows-version-fields)). | Ubuntu `22`, `4`, `3`; Huawei `V200R011C10` → `200`, `11`, `10` | a kernel's version (`kernel_version`) |
+| `version_build` | The full version as the vendor writes it, when it has more than three numbers or carries letters (the form NVD and advisories use), or else the build number. | `15.0(2)SE11`, `15.1X49-D170.4`, `V200R011C10SPC500`, `10.2.7-h3`, Windows `22631`, ESXi `20036589`, FreeBSD `p5` | file names (`build_id`) |
+
+**Kernel and platform**
+
+| Field | Holds | Examples | Not for |
+|---|---|---|---|
+| `kernel_name` | The kernel or base platform, in lowercase. A network OS with no separate kernel uses its own short name. | `linux`, `darwin`, `nt`, `vmkernel`, `freebsd`, `vrp`, `ios-xe` | |
+| `kernel_version` | The version of that kernel or base platform, when it is versioned apart from the product. | Linux `5.15.0-91-generic`, Darwin `23.4.0`, NT `10.0.22631`, SunOS `5.11`, VRP platform `5.170`, pfSense's FreeBSD `14.0-CURRENT` | the product's version or a release label |
+| `arch` | The CPU architecture. | `x86_64`, `arm64`, `x86` | |
+| `distro`, `like_distros` | For Linux and BSD derivatives: the os-release `ID`, and `ID_LIKE` as a list. | `ubuntu`, `["debian"]`; `pfsense` | |
+| `pretty_name` | os-release `PRETTY_NAME` (or `NAME`), as given. | `Ubuntu 22.04.4 LTS` | |
+
+**Device**
+
+| Field | Holds | Examples | Not for |
+|---|---|---|---|
+| `hw_model` | The device model, as written. | `C9300-24T`, `S5720-28X-SI-AC`, `FG-100F`, `R7000` | the product series used for the CPE (in `evidence["series"]`) |
+| `build_id` | The firmware image or install package file name, when the text has one. | `cat9k_iosxe.17.03.04a.SPA.bin`, `junos-install-mx-x86-64-17.3R3.10.tgz`, `FGT_100F-v7.2.7.M-build1600-FORTINET.out`, `AR160E-V200R009C10SPC200.cc` | a version string, even one shaped like a build |
+
+**Result metadata**
+
 - `precision`: How much of the version is known (unknown, family, product, major, minor, patch, build;
   see [Precision and confidence](#precision-and-confidence))
 - `confidence`: Heuristic score from 0.0 to 1.0, for ranking results
@@ -246,6 +273,41 @@ Represents structured operating system information:
   (no family and no known vendor and product, e.g. `normalize_os("aaaa")`). A recognized family
   with no product still gets its family key: `normalize_os("Linux").os_key` is
   `cpe:2.3:o:linux:linux:*:*:*:*:*:*:*:*`.
+
+#### What each platform puts in each field
+
+One example per platform, with the fields it sets (– is `None`). `tests/test_field_reference.py`
+checks every cell against `normalize_os(example)`, so the table can't drift from the parsers. A new
+parser adds a row here.
+
+| Example | `product` | `version_*` | `version_build` | `release` | `channel` | `codename` | `kernel_name` | `kernel_version` | `hw_model` | `build_id` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `Windows NT 10.0 build 22631 Enterprise x64` | `Windows 11` | `10.0` | `22631` | `23H2` | – | – | `nt` | `10.0.22631` | – | – |
+| `Windows 10 Enterprise LTSC 2021` | `Windows 10` | `10.0` | – | `21H2` | `LTSC 2021` | – | `nt` | `10.0` | – | – |
+| `Windows NT 6.1 build 7601` | `Windows 7` | `6.1` | `7601` | – | – | – | `nt` | `6.1.7601` | – | – |
+| `macOS 14.7.2` | `macOS` | `14.7.2` | – | – | – | – | – | – | – | – |
+| `Darwin host 23.4.0 Darwin Kernel Version 23.4.0` | `macOS` | `14` | – | – | – | `Sonoma` | `darwin` | `23.4.0` | – | – |
+| `Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)` | `iOS/iPadOS` | `17.5` | – | – | – | – | – | – | – | – |
+| `Mozilla/5.0 (Linux; Android 14; Pixel 8)` | `Android` | `14` | – | – | – | – | – | – | – | – |
+| `Huawei HARMONYOS 5.0.0.107 SP8` | `HarmonyOS` | `5.0.0` | `107` | – | – | – | – | – | – | – |
+| `Red Hat Enterprise Linux release 9.4 (Plow)` | `Red Hat Enterprise Linux` | `9.4` | – | – | – | – | `linux` | – | – | – |
+| `Linux host 5.15.0-91-generic #101-Ubuntu SMP x86_64` | `Ubuntu` | – | – | – | – | – | `linux` | `5.15.0-91-generic` | – | – |
+| `FreeBSD fw-01 14.1-RELEASE-p5 FreeBSD 14.1-RELEASE-p5 GENERIC amd64` | `FreeBSD` | `14.1` | `p5` | – | `RELEASE` | – | `freebsd` | – | – | – |
+| `pfSense host 2.7.2-RELEASE FreeBSD 14.0-CURRENT` | `pfSense` | `2.7.2` | – | – | `RELEASE` | – | `freebsd` | `14.0-CURRENT` | – | – |
+| `SunOS sol11-prod 5.11 11.4.0.15.0 i86pc i386 i86pc` | `Oracle Solaris` | `11.4.0` | `15.0` | – | – | – | `sunos` | `5.11` | – | – |
+| `VMware ESXi 7.0.3 build-20036589` | `VMware ESXi` | `7.0.3` | `20036589` | `Update 3f` | – | – | `vmkernel` | `7.0.3` | – | – |
+| `Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)` | `IOS` | `15.0.2` | `15.0(2)SE11` | – | – | – | `ios` | – | `C2960` | – |
+| `Cisco IOS XE Software, Version 17.9.4a (Amsterdam) C9300-24T, universalk9` | `IOS XE` | `17.9.4` | `17.9.4a` | – | – | `Amsterdam` | `ios-xe` | – | `C9300-24T` | – |
+| `Cisco Nexus Operating System (NX-OS) Software nxos.9.3.5.bin N9K-C93180YC-FX` | `NX-OS` | `9.3.5` | `9.3.5` | – | – | – | `nx-os` | – | `N9K-C93180YC-FX` | `nxos.9.3.5.bin` |
+| `Cisco Adaptive Security Appliance Version 9.16(4)19` | `ASA` | `9.16.4` | `9.16(4)19` | – | – | – | `asa` | – | – | – |
+| `Juniper Networks, Inc. srx345 internet router, kernel JUNOS 15.1X49-D170.4` | `Junos` | `15.1` | `15.1X49-D170.4` | – | – | – | `junos` | – | `srx345` | – |
+| `Junos: 17.3R3.10 junos-install-mx-x86-64-17.3R3.10.tgz` | `Junos` | `17.3` | `17.3R3.10` | – | – | – | `junos` | – | – | `junos-install-mx-x86-64-17.3R3.10.tgz` |
+| `FortiGate-100F v7.2.7 build1600 (GA) FGT_100F-v7.2.7.M-build1600-FORTINET.out` | `FortiOS` | `7.2.7` | `7.2.7+build.1600` | – | `GA` | – | `fortios` | – | `FG-100F` | `FGT_100F-v7.2.7.M-build1600-FORTINET.out` |
+| `Huawei Versatile Routing Platform Software VRP (R) software, Version 5.170 (S5720 V200R011C10SPC500)` | `VRP` | `200.11.10` | `V200R011C10SPC500` | – | – | – | `vrp` | `5.170` | `S5720` | – |
+| `RouterOS CCR1036-8G-2S+ 7.23.8 (long-term)` | `RouterOS` | `7.23.8` | – | – | `long-term` | – | `routeros` | – | `CCR1036-8G-2S+` | – |
+| `PAN-OS 10.2.7-h3` | `PAN-OS` | `10.2.7` | `10.2.7-h3` | – | – | – | `pan-os` | – | – | – |
+| `NETGEAR Firmware V1.0.9.88_10.2.88 R7000` | `Firmware` | `1.0.9` | `1.0.9.88_10.2.88` | – | – | – | `firmware` | – | `R7000` | – |
+| `DD-WRT v3.0-r44715 std (c) 2020 NewMedia-NET GmbH` | `DD-WRT` | `3.0` | `r44715` | – | – | – | – | – | – | – |
 
 #### Equality and serialization
 

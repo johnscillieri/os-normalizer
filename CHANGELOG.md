@@ -5,6 +5,10 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- **README: what each `OSData` field holds** (#193). The field list is now a reference that says, for every field, what it holds, with examples and what doesn't belong in it (for example `release` vs `channel` vs `version_build`, and `build_id` only for file names). A new "What each platform puts in each field" table shows one example per platform. `tests/test_field_reference.py` checks every cell against `normalize_os`, so the table can't drift from the parsers. The `OSData` field comments match the README, and AGENTS.md points parser work at the reference.
+
 ### Changed
 
 - **New `release` field; Windows `kernel_version` is now the NT version** (#190). **Breaking.** `OSData.release` holds the vendor's named release within a version line. Two platforms had put one in a field that means something else:
