@@ -153,6 +153,12 @@ tell an agent's comment from the owner's reply.
   see the comment there). Don't turn a rule off globally without checking with the owner.
 - This is a library, so it also supports older Python versions (see `requires-python` in
   `pyproject.toml`). Don't use 3.15-only syntax or APIs without checking with the owner.
+- **Adding or changing a parser:** read README → Models → OSData first. It defines what each field
+  holds and where a value goes when it could fit more than one (for example `release` vs `channel`
+  vs `version_build`, `kernel_version` vs `version_*`, `build_id` only for file names). Add a row
+  for a new platform to the "What each platform puts in each field" table;
+  `tests/test_field_reference.py` checks it against the parser. Base patterns on real output, and
+  cite the source in the test, rather than on made-up examples (see #192).
 - Version/release lookup data lives in `os_normalizer/data/*.toml`. Regenerate it with
   `scripts/update_data.py` rather than hand-editing where a generator exists.
 - Override layers and data files are checked against `os_normalizer/_schema.py`. When you add a

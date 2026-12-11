@@ -13,34 +13,38 @@ from ._constants import OSFamily, PrecisionLevel
 
 @dataclass
 class OSData:
-    """Structured representation of a parsed operating system."""
+    """Structured representation of a parsed operating system.
 
-    # Core identity
-    family: OSFamily | None = None  # windows, linux, macos, ios, android, bsd, solaris, esxi, network-os
-    vendor: str | None = None  # Microsoft, Apple, Canonical, Cisco, Juniper, Fortinet, Huawei, Netgear…
-    product: str | None = None  # Windows 11, Ubuntu, macOS, IOS XE, Junos, FortiOS, VRP, YunShan OS, Firmware
-    edition: str | None = None  # Pro/Enterprise; universalk9/ipbase; etc.
-    codename: str | None = None  # Sequoia; Ubuntu codename; Cisco train
-    channel: str | None = None  # LTS/Beta/GA/RELEASE/long-term, Windows LTSC 2021 etc.
+    Each field holds the same kind of value on every platform. README.md ("OSData") has the full
+    rules for which field a value goes in, and a per-platform table that tests check.
+    """
+
+    # Identity
+    family: OSFamily | None = None  # windows, linux, macos, ios, android, harmonyos, bsd, solaris, esxi, network-os
+    vendor: str | None = None  # maker of the OS: Microsoft, Canonical, Cisco, Huawei
+    product: str | None = None  # marketing name without the version (Windows: with it, Windows 11): Ubuntu, IOS XE
+    edition: str | None = None  # SKU or feature set: Enterprise, Pro, universalk9
+    codename: str | None = None  # the release's name: Sonoma, Jammy, IOS XE Amsterdam
+    channel: str | None = None  # release stream or maturity: LTS, GA, RELEASE, long-term, LTSC 2021
     release: str | None = None  # named release within a version line: Windows 23H2, ESXi Update 3f
 
-    # Versions
+    # Version of the product itself (never a kernel's)
     version_major: int | None = None
     version_minor: int | None = None
     version_patch: int | None = None
-    version_build: str | None = None  # Windows build; network image tag
+    version_build: str | None = None  # vendor's full version (15.0(2)SE11, V200R011C10SPC500) or build number (22631)
 
-    # Kernel / image details
-    kernel_name: str | None = None
-    kernel_version: str | None = None
-    arch: str | None = None
-    distro: str | None = None
-    like_distros: list[str] = field(default_factory=list)
-    pretty_name: str | None = None
+    # Kernel or base platform, when versioned apart from the product
+    kernel_name: str | None = None  # linux, darwin, nt, vmkernel, freebsd, vrp; a network OS's own short name
+    kernel_version: str | None = None  # 5.15.0-91-generic, 23.4.0, 10.0.22631, VRP platform 5.170
+    arch: str | None = None  # x86_64, arm64, x86
+    distro: str | None = None  # os-release ID of a Linux/BSD derivative
+    like_distros: list[str] = field(default_factory=list)  # os-release ID_LIKE
+    pretty_name: str | None = None  # os-release PRETTY_NAME
 
-    # Network device extras
-    hw_model: str | None = None
-    build_id: str | None = None
+    # Device
+    hw_model: str | None = None  # device model as written: C9300-24T, S5720-28X-SI-AC
+    build_id: str | None = None  # firmware image / package file name: cat9k_iosxe.17.03.04a.SPA.bin
 
     # Meta information
     precision: PrecisionLevel = PrecisionLevel.UNKNOWN  # family|product|major|minor|patch|build
