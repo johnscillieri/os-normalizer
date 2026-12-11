@@ -5,6 +5,23 @@ This file adheres to Keep a Changelog and Semantic Versioning.
 
 ## Unreleased
 
+## `v0.11.0` — [2026-12-11]
+
+Settles what each `OSData` field means before 1.0 freezes it: a new `release` field, Windows
+`kernel_version` as the NT kernel version, `build_id` only for image file names, and a README field
+reference that tests keep in step with the parsers.
+
+### Upgrading from 0.10
+
+- **Windows:** read the feature update (`23H2`) from `release`, not `kernel_version`.
+  `kernel_version` is now the NT kernel version (`10.0.22631`) (#190).
+- **ESXi:** read the update level (`Update 3f`) from `release`, not `channel` (#190).
+- **Override files:** in `windows.client_builds`/`server_builds` rename `channel` to `release`,
+  and drop `kernel` from `windows.products` (#190). The old names now raise `ValueError`.
+- **`build_id`** is only ever an image or package file name: Huawei results no longer copy
+  `version_build` into it (#191).
+- `os_key` doesn't change for any of these.
+
 ### Added
 
 - **README: what each `OSData` field holds** (#193). The field list is now a reference that says, for every field, what it holds, with examples and what doesn't belong in it (for example `release` vs `channel` vs `version_build`, and `build_id` only for file names). A new "What each platform puts in each field" table shows one example per platform. `tests/test_field_reference.py` checks every cell against `normalize_os`, so the table can't drift from the parsers. The `OSData` field comments match the README, and AGENTS.md points parser work at the reference.

@@ -1,6 +1,6 @@
 [project]
 name = "os-normalizer"
-version = "0.10.0"
+version = "0.11.0"
 description = "Normalize raw OS strings and metadata (banners, uname, os-release, device output) into structured data with NVD CPE 2.3 keys."
 readme = "README.md"
 requires-python = ">=3.11"
