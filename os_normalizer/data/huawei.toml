@@ -66,8 +66,10 @@ firmware = [
   "cloudengine_8800_firmware",
   "cx600_firmware",
   "eudemon8000e_firmware",
+  "me906s-158_firmware",
   "ne40e_firmware",
   "ne5000e_firmware",
+  "netengine_16ex_firmware",
   "nip6000e_firmware",
   "nip6300_firmware",
   "nip6600_firmware",
@@ -148,5 +150,5 @@ firmware = [
 ]
 
 [meta]
-generated_at = "2026-12-05"
+generated_at = "2027-01-01"
 sources = ["https://nvd.nist.gov/products/cpe", "https://services.nvd.nist.gov/rest/json/cpes/2.0?cpeMatchString=cpe:2.3:o:huawei"]

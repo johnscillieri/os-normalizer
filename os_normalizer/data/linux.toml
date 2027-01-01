@@ -392,5 +392,5 @@ cpe_product = "truenas"
 cpe_strategy = "yymm"
 
 [meta]
-generated_at = "2026-12-05"
+generated_at = "2027-01-01"
 sources = ["https://www.freedesktop.org/software/systemd/man/os-release.html", "https://nvd.nist.gov/products/cpe", "https://salsa.debian.org/debian/distro-info-data"]

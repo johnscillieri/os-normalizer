@@ -418,5 +418,5 @@ esxi_builds = [
 ]
 
 [meta]
-generated_at = "2026-12-06"
+generated_at = "2027-01-01"
 sources = ["https://www.virten.net/repo/esxiReleases.json"]

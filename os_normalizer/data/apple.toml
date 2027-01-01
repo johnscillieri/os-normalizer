@@ -29,5 +29,5 @@ macos = [
 ]
 
 [meta]
-generated_at = "2026-12-05"
+generated_at = "2027-01-01"
 sources = ["https://endoflife.date/api/macos.json", "https://en.wikipedia.org/wiki/Darwin_(operating_system)#Release_history"]

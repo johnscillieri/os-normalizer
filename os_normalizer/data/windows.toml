@@ -253,7 +253,7 @@ nt = "6.1"
 build = "7601"
 
 [meta]
-generated_at = "2026-12-05"
+generated_at = "2027-01-01"
 sources = [
   "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
   "https://learn.microsoft.com/en-us/windows/release-health/release-information",
